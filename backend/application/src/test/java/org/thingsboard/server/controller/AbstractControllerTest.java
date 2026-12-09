@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: also scan org.tanuvintech.server (the server code depends on Tanuvintech security beans).
 package org.thingsboard.server.controller;
 
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ContextConfiguration(classes = AbstractControllerTest.class, loader = SpringBootContextLoader.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Configuration
-@ComponentScan({"org.thingsboard.server"})
+@ComponentScan({"org.thingsboard.server", "org.tanuvintech.server"})
 @EnableWebSocket
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Slf4j

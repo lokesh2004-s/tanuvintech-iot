@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: login rate limits and temporary lockout (LoginGuard), BCrypt cost upgrade on login.
 package org.thingsboard.server.service.security.auth.rest;
 
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
+import org.tanuvintech.server.security.PasswordRehasher;
+import org.tanuvintech.server.security.login.LoginGuard;
 import org.thingsboard.server.common.data.User;
 import org.thingsboard.server.common.data.audit.ActionType;
 import org.thingsboard.server.common.data.id.TenantId;
@@ -42,6 +45,10 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
     private final SecuritySettingsService securitySettingsService;
     private final UserService userService;
     private final TwoFactorAuthService twoFactorAuthService;
+    @Autowired
+    private LoginGuard loginGuard; // Tanuvintech
+    @Autowired
+    private PasswordRehasher passwordRehasher; // Tanuvintech
 
     @Autowired
     public RestAuthenticationProvider(final UserService userService,
@@ -69,6 +76,9 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
         if (userPrincipal.getType() == UserPrincipal.Type.USER_NAME) {
             String username = userPrincipal.getValue();
             String password = (String) authentication.getCredentials();
+            // Tanuvintech: rate limits and lockout run before anything else, for existing and unknown users alike.
+            String clientAddress = authentication.getDetails() instanceof RestAuthenticationDetails details ? details.getClientAddress() : null;
+            loginGuard.checkAllowed(username, clientAddress);
 
             SecuritySettings securitySettings = securitySettingsService.getSecuritySettings();
             UserPasswordPolicy passwordPolicy = securitySettings.getPasswordPolicy();
@@ -80,7 +90,18 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
                 }
             }
 
-            securityUser = authenticateByUsernameAndPassword(authentication, userPrincipal, username, password);
+            try {
+                securityUser = authenticateByUsernameAndPassword(authentication, userPrincipal, username, password);
+            } catch (BadCredentialsException | UsernameNotFoundException e) {
+                if (loginGuard.recordFailure(username, clientAddress)) {
+                    User lockedUser = userService.findUserByEmail(TenantId.SYS_TENANT_ID, username);
+                    if (lockedUser != null) {
+                        systemSecurityService.logLoginAction(lockedUser, authentication.getDetails(), ActionType.LOCKOUT, null);
+                    }
+                }
+                throw e;
+            }
+            loginGuard.recordSuccess(username, clientAddress);
             if (twoFactorAuthService.isTwoFaEnabled(securityUser.getTenantId(), securityUser)) {
                 return new MfaAuthenticationToken(securityUser);
             } else if (twoFactorAuthService.isEnforceTwoFaEnabled(securityUser.getTenantId(), securityUser)) {
@@ -110,6 +131,7 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
 
             try {
                 systemSecurityService.validateUserCredentials(user.getTenantId(), userCredentials, username, password);
+                passwordRehasher.upgradeIfNeeded(userCredentials, password); // Tanuvintech
             } catch (LockedException e) {
                 systemSecurityService.logLoginAction(user, authentication.getDetails(), ActionType.LOCKOUT, null);
                 throw e;

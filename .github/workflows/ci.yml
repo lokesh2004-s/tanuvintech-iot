@@ -27,7 +27,7 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Build server (monolith) and run Tanuvintech unit tests
-        # CE integration suites need PostgreSQL/Testcontainers and run from M2 on (ARCHITECTURE.md §10).
+        # Tanuvintech integration tests (*IT) run in the backend-security-it job; CE suites are not run in CI.
         run: >
           mvn -B -f backend/pom.xml -pl application -am package
           -Dtest='org/tanuvintech/**/*Test' -Dsurefire.failIfNoSpecifiedTests=false
@@ -39,6 +39,28 @@ jobs:
           name: server-jar
           path: backend/application/target/thingsboard-*-boot.jar
           retention-days: 7
+
+  backend-security-it:
+    name: Auth hardening + cross-tenant isolation (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: TvtAuthHardeningIT and TvtCrossTenantIsolationIT (TimescaleDB in Testcontainers)
+        run: >
+          mvn -B -f backend/pom.xml -pl application -am test
+          -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-tenant-report
+          path: backend/application/target/tvt-cross-tenant-report.md
+          retention-days: 30
 
   ui:
     name: UI build + brand check

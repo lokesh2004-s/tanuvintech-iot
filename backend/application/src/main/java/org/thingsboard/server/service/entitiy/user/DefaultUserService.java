@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: activation tokens are stored hashed, so showing or sending a link issues a fresh token.
 package org.thingsboard.server.service.entitiy.user;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -75,7 +76,10 @@ public class DefaultUserService extends AbstractTbEntityService implements TbUse
     public UserActivationLink getActivationLink(TenantId tenantId, CustomerId customerId, UserId userId, HttpServletRequest request) throws ThingsboardException {
         UserCredentials userCredentials = userService.findUserCredentialsByUserId(tenantId, userId);
         if (!userCredentials.isEnabled() && userCredentials.getActivateToken() != null) {
-            userCredentials = userService.checkUserActivationToken(tenantId, userCredentials);
+            // Tanuvintech: the stored token is a hash. Issue a new token (this invalidates older links) and save it
+            // hashed; the returned object carries the plaintext once, for this link only.
+            userCredentials = userService.generateUserActivationToken(userCredentials);
+            userCredentials = userService.saveUserCredentials(tenantId, userCredentials);
             String baseUrl = systemSecurityService.getBaseUrl(tenantId, customerId, request);
             String link = baseUrl + "/api/noauth/activate?activateToken=" + userCredentials.getActivateToken();
             return new UserActivationLink(link, userCredentials.getActivationTokenTtl());

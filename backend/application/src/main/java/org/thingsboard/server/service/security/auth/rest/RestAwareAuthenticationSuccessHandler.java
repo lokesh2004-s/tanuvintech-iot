@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: a refresh rotates the pair inside the same session (refresh-token family).
 package org.thingsboard.server.service.security.auth.rest;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import org.thingsboard.server.common.data.security.Authority;
 import org.thingsboard.server.common.data.security.model.JwtPair;
 import org.thingsboard.server.service.security.auth.MfaAuthenticationToken;
 import org.thingsboard.server.service.security.auth.MfaConfigurationToken;
+import org.thingsboard.server.service.security.auth.RefreshAuthenticationToken;
 import org.thingsboard.server.service.security.auth.mfa.config.TwoFaConfigManager;
 import org.thingsboard.server.service.security.model.SecurityUser;
 import org.thingsboard.server.service.security.model.token.JwtTokenFactory;
@@ -42,6 +44,8 @@ public class RestAwareAuthenticationSuccessHandler implements AuthenticationSucc
             tokenPair = createMfaTokenPair(securityUser, Authority.PRE_VERIFICATION_TOKEN);
         } else if (authentication instanceof MfaConfigurationToken) {
             tokenPair = createMfaTokenPair(securityUser, Authority.MFA_CONFIGURATION_TOKEN);
+        } else if (authentication instanceof RefreshAuthenticationToken) {
+            tokenPair = tokenFactory.rotateTokenPair(securityUser); // Tanuvintech
         } else {
             tokenPair = tokenFactory.createTokenPair(securityUser);
         }

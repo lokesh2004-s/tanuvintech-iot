@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: refresh tokens are registered (hashed) for rotation and revocation; rotateTokenPair keeps the session.
 package org.thingsboard.server.service.security.model.token;
 
 import io.jsonwebtoken.Claims;
@@ -15,7 +16,10 @@ import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.tanuvintech.server.security.token.RefreshTokenService;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
@@ -60,6 +64,10 @@ public class JwtTokenFactory {
 
     @Lazy
     private final JwtSettingsService jwtSettingsService;
+
+    // Tanuvintech: optional so upstream unit tests that construct this class directly still compile and run.
+    @Autowired
+    private ObjectProvider<RefreshTokenService> refreshTokenService;
 
     private volatile JwtParser jwtParser;
     private volatile SecretKey secretKey;
@@ -136,11 +144,21 @@ public class JwtTokenFactory {
 
     public JwtToken createRefreshToken(SecurityUser securityUser) {
         UserPrincipal principal = securityUser.getUserPrincipal();
+        if (securityUser.getSessionId() == null) {
+            securityUser.setSessionId(UUID.randomUUID().toString());
+        }
+        long refreshExpTime = jwtSettingsService.getJwtSettings().getRefreshTokenExpTime();
 
         String token = setUpToken(securityUser, Collections.singletonList(Authority.REFRESH_TOKEN.name()), jwtSettingsService.getJwtSettings().getRefreshTokenExpTime())
                 .claim(IS_PUBLIC, principal.getType() == UserPrincipal.Type.PUBLIC_ID)
                 .id(UUID.randomUUID().toString()).compact();
 
+        // Tanuvintech: register the token's hash; the session id is the refresh-token family.
+        RefreshTokenService registry = refreshTokenService != null ? refreshTokenService.getIfAvailable() : null;
+        if (registry != null) {
+            registry.register(token, securityUser.getId(), securityUser.getSessionId(),
+                    System.currentTimeMillis() + refreshExpTime * 1000L);
+        }
         return new AccessJwtToken(token);
     }
 
@@ -220,6 +238,19 @@ public class JwtTokenFactory {
 
     public JwtPair createTokenPair(SecurityUser securityUser) {
         securityUser.setSessionId(UUID.randomUUID().toString());
+        JwtToken accessToken = createAccessJwtToken(securityUser);
+        JwtToken refreshToken = createRefreshToken(securityUser);
+        return new JwtPair(accessToken.token(), refreshToken.token());
+    }
+
+    /**
+     * Tanuvintech: the pair issued on a refresh. Keeps the session id, so the new refresh token joins the same
+     * family and logout (which outdates the session id) also covers access tokens issued after rotations.
+     */
+    public JwtPair rotateTokenPair(SecurityUser securityUser) {
+        if (securityUser.getSessionId() == null) {
+            securityUser.setSessionId(UUID.randomUUID().toString());
+        }
         JwtToken accessToken = createAccessJwtToken(securityUser);
         JwtToken refreshToken = createRefreshToken(securityUser);
         return new JwtPair(accessToken.token(), refreshToken.token());

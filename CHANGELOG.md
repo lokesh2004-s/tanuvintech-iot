@@ -2,6 +2,82 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M2 — Auth hardening and tenant isolation (2026-12-09)
+
+### Authentication (server; new code in `org.tanuvintech.server.security`, changed CE files marked)
+
+- **Tokens:** access JWT 15 minutes, refresh 7 days, issuer `tanuvintech`.
+  - Refresh tokens rotate on every use. Each is recorded only as a SHA-256 hash in the new table `tvt_refresh_token`
+    (created on start).
+  - Reusing a used refresh token revokes the whole session and writes an audit entry (10 s grace for concurrent tabs).
+  - Logout revokes the session. A password change or reset revokes all of the user's sessions.
+- **Passwords:** BCrypt cost 12, with old hashes upgraded at the next login. Policy: 10–72 characters.
+- **Activation and reset tokens** are stored as SHA-256 hashes, work once and last at most 24 h. "Display activation
+  link" issues a fresh token.
+- **Lockout:** 5 failed logins in 15 minutes lock the username for 15 minutes; unknown usernames are locked the same
+  way. 20 failures from one IP lock that IP.
+- **Rate limits:** 30 login attempts per minute per IP, 10 per username. Both answer 429 with `Retry-After`. CE's
+  permanent "disable after N failures" is set to 0.
+- **2FA (D5):** TOTP only (issuer `Tanuvintech`); other providers are refused with 400.
+- **Security baseline:** applied to the stored settings on every start. Weaker security, JWT or 2FA settings are
+  refused with 400.
+- **Impersonation** (`/api/user/{id}/token`) is off.
+- Every value is set by a `TVT_SECURITY_*` variable (`thingsboard.yml` `tvt.security`, `deploy/.env.example`, prod
+  compose).
+- nginx overwrites `X-Forwarded-For` with the client address, so rate limits cannot be dodged by spoofing it.
+
+### Not done: device access-token hashing
+
+- Device tokens are still stored in plain text. ui-ngx's credentials dialog and `/api/device-connectivity` read the
+  token back, so hashing would break those screens.
+- Recorded as `tvt_m2_device_token_hashing`, to design with the UI in M3.
+
+### Docs and ledger
+
+- New `docs/SECURITY.md`: threat model, auth design, tenant isolation with the test results, secrets, headers, audit
+  log, out of scope.
+- PROVENANCE lists every changed CE file and the new files.
+- LEDGER (generator updated):
+  - 8 auth obligations closed with test links.
+  - D5–D7 applied: 2FA IN; self registration, sign-up and secrets storage OUT.
+  - `unk_79e942f7` now describes the M2 login/refresh/logout design (designed, not observed).
+  - New flagged items: `tvt_m2_device_token_hashing`, `tvt_m2_login_state_in_memory`, `tvt_m2_refresh_reuse_grace`,
+    `tvt_m2_cross_tenant_403_vs_404`, `tvt_m2_upgrade_invalidates_tokens`.
+- CI: new job `backend-security-it` runs the `*IT` suites with Testcontainers and uploads the isolation report.
+
+### Tests
+
+All of these pass locally (2026-12-09).
+
+- **Unit tests:** 32/32. These are the 9 from M0/M1 plus `LoginGuardTest` (9), `SecurityPolicyTest` (7) and
+  `RefreshTokenServiceTest` (7).
+- **`TvtAuthHardeningIT`:** 15/15, against TimescaleDB in Testcontainers. It covers:
+  - token lifetimes and issuer;
+  - expired tokens;
+  - rotation, and reuse revoking the session (with the audit entry);
+  - logout;
+  - password change revoking other sessions;
+  - hashed refresh storage;
+  - lockout, unknown-user lockout and unlock;
+  - the per-IP and per-user 429 limits;
+  - BCrypt cost 12 and the upgrade from cost 10;
+  - the password policy;
+  - activation and reset links;
+  - the TOTP-only enrolment and login;
+  - impersonation off.
+- **`TvtCrossTenantIsolationIT`:** 0 failures over 219 probes and 14 extra probes.
+  - It probes all 73 openapi.yaml operations, of which the fork serves 52. Three attackers are used: another tenant's
+    admin, another tenant's customer user, and another customer of the same tenant.
+  - Probes check reads, writes (with the victim's entity re-checked afterwards) and leaks of the victim's ids and
+    names.
+  - Results are in SECURITY.md §3; the report is at `backend/application/target/tvt-cross-tenant-report.md`.
+- **Checks:** the license check, the brand check (0 findings) and gitleaks on the changed files are clean.
+
+### Upgrade note
+
+Activation and reset links and refresh tokens issued before M2 stop working after the upgrade: users log in again,
+and pending links must be re-sent.
+
 ## M1 — Production deploy (2026-12-09)
 
 ### Production compose (`deploy/docker-compose.prod.yml`)

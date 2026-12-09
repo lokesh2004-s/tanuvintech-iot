@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: only TOTP may be enabled as a 2FA provider (D5, SecurityPolicy).
 package org.thingsboard.server.service.security.auth.mfa.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.tanuvintech.server.security.SecurityPolicy;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.AdminSettings;
 import org.thingsboard.server.common.data.User;
@@ -37,6 +40,8 @@ public class DefaultTwoFaConfigManager implements TwoFaConfigManager {
     private final AdminSettingsDao adminSettingsDao;
     @Lazy
     private final TwoFactorAuthService twoFactorAuthService;
+    @Autowired(required = false)
+    private SecurityPolicy securityPolicy; // Tanuvintech
 
     protected static final String TWO_FACTOR_AUTH_SETTINGS_KEY = "twoFaSettings";
 
@@ -150,6 +155,9 @@ public class DefaultTwoFaConfigManager implements TwoFaConfigManager {
     @Override
     public PlatformTwoFaSettings savePlatformTwoFaSettings(TenantId tenantId, PlatformTwoFaSettings twoFactorAuthSettings) throws ThingsboardException {
         ConstraintValidator.validateFields(twoFactorAuthSettings);
+        if (securityPolicy != null) {
+            securityPolicy.validate(twoFactorAuthSettings); // Tanuvintech: TOTP only
+        }
         for (TwoFaProviderConfig providerConfig : twoFactorAuthSettings.getProviders()) {
             twoFactorAuthService.checkProvider(tenantId, providerConfig.getProviderType());
         }

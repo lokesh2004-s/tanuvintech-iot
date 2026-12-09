@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: the first sysadmin comes from the seed config, not hard-coded upstream defaults.
+// Modified by Tanuvintech 2026 (M2): BCrypt cost from tvt.security.bcrypt-strength (default 12).
 package org.thingsboard.server.service.install;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -171,9 +172,12 @@ public class DefaultSystemDataLoaderService implements SystemDataLoaderService {
     @Value("${security.jwt.tokenSigningKey:thingsboardDefaultSigningKey}")
     private String tokenSigningKey;
 
+    @Value("${tvt.security.bcrypt-strength:12}")
+    private int bcryptStrength;
+
     @Bean
     protected BCryptPasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(bcryptStrength); // Tanuvintech: cost 12 by default (docs/SECURITY.md)
     }
 
     private ExecutorService tsCallBackExecutor;

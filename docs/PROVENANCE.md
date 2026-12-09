@@ -56,8 +56,20 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `pom.xml` | Monolith-only module list; deb/rpm/zip packaging skipped; second license-header set for `org.tanuvintech` |
 | `application/pom.xml` | UI no longer bundled into the jar; gradle (deb/rpm) and assembly (zip) plugins removed |
 | `application/src/main/java/org/thingsboard/server/ThingsboardServerApplication.java` | Component scan includes `org.tanuvintech.server` |
-| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials |
-| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section |
+| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials; BCrypt cost 12 (M2) |
+| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section; M2: 15-min access tokens, issuer `tanuvintech`, impersonation off, `tvt.security` section |
+| `application/src/main/java/org/thingsboard/server/config/CryptoConfig.java` | M2: BCrypt cost 12 (`tvt.security.bcrypt-strength`) |
+| `application/src/main/java/org/thingsboard/server/controller/AdminController.java` | M2: security and JWT settings checked against the security baseline before saving |
+| `application/src/main/java/org/thingsboard/server/exception/ThingsboardErrorResponseHandler.java` | M2: login throttling answers 429 with `Retry-After` |
+| `application/src/main/java/org/thingsboard/server/service/entitiy/user/DefaultUserService.java` | M2: "Display activation link" issues a fresh token (stored tokens are hashed) |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/jwt/RefreshTokenAuthenticationProvider.java` | M2: refresh tokens checked against the rotation store; reuse audited |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/mfa/config/DefaultTwoFaConfigManager.java` | M2: 2FA settings checked against the baseline (TOTP only) |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestAuthenticationProvider.java` | M2: lockout and rate limits before the password check; BCrypt rehash on login |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestAwareAuthenticationSuccessHandler.java` | M2: refresh issues a rotated pair in the same session |
+| `application/src/main/java/org/thingsboard/server/service/security/model/token/JwtTokenFactory.java` | M2: refresh tokens registered (hashed) in the rotation store; `rotateTokenPair` |
+| `dao/src/main/java/org/thingsboard/server/dao/sql/user/JpaUserCredentialsDao.java` | M2: activation and reset tokens stored as SHA-256 hashes |
+| `application/src/test/java/org/thingsboard/server/controller/AbstractControllerTest.java` | M2: test context scans `org.tanuvintech.server` |
+| `application/src/test/resources/application-test.properties` | M2: deployment guard and security baseline off for upstream tests; loopback exempt from login rate limits |
 
 ## Added files
 
@@ -66,3 +78,6 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/tanuvintech/server/config/DeploymentGuard.java` (+ test) |
 | `application/src/main/java/org/tanuvintech/server/seed/SysAdminSeed.java` (+ test) |
 | `tools/src/main/python/license-headers/templates/tanuvintech-header.txt` |
+| `common/data/src/main/java/org/tanuvintech/common/security/TokenHashes.java` (M2) |
+| `application/src/main/java/org/tanuvintech/server/security/` (M2: `SecurityPolicy`, `SecurityBaseline`, `PasswordRehasher`, `login/LoginGuard`, `login/LoginThrottledException`, `token/RefreshToken*`, `token/JdbcRefreshTokenStore`; + unit tests) |
+| `application/src/test/java/org/tanuvintech/server/it/` (M2: `TvtIntegrationTestBase`, `TvtAuthHardeningIT`, `TvtCrossTenantIsolationIT`) |

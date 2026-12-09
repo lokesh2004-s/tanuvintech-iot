@@ -153,12 +153,12 @@ plugins:
 security:
   # JWT Token parameters
   jwt: # Since 3.4.2 values are persisted in the database during installation or upgrade. On Install, the key will be generated randomly if no custom value set. You can change it later from Web UI under SYS_ADMIN
-    tokenExpirationTime: "${JWT_TOKEN_EXPIRATION_TIME:9000}" # Number of seconds (2.5 hours)
+    tokenExpirationTime: "${JWT_TOKEN_EXPIRATION_TIME:900}" # Modified by Tanuvintech: 15 minutes (docs/SECURITY.md); was 9000. Number of seconds
     refreshTokenExpTime: "${JWT_REFRESH_TOKEN_EXPIRATION_TIME:604800}" # Number of seconds (1 week).
-    tokenIssuer: "${JWT_TOKEN_ISSUER:thingsboard.io}" # User JWT Token issuer
+    tokenIssuer: "${JWT_TOKEN_ISSUER:tanuvintech}" # Modified by Tanuvintech: product issuer. User JWT Token issuer
     tokenSigningKey: "${JWT_TOKEN_SIGNING_KEY:thingsboardDefaultSigningKey}" # Base64 encoded
   # Enable/disable access to Tenant Administrators JWT token by System Administrator or Customer Users JWT token by Tenant Administrator
-  user_token_access_enabled: "${SECURITY_USER_TOKEN_ACCESS_ENABLED:true}"
+  user_token_access_enabled: "${SECURITY_USER_TOKEN_ACCESS_ENABLED:false}" # Modified by Tanuvintech: "login as" impersonation is out of scope (docs/SECURITY.md); was true
   # API key parameters
   api_key:
     # Prefix for the auto-generated API key. For example, tb_Ood4dQMxWvMH-76z3E_Cv0mZaBWT0Clk3hRSO0P_jNQ
@@ -2266,3 +2266,34 @@ tvt:
   deployment-guard:
     # Refuse to start unless monolith + in-memory queue + TimescaleDB (ARCHITECTURE.md §3, §5, §6)
     enabled: "${TVT_DEPLOYMENT_GUARD_ENABLED:true}"
+  # Authentication hardening (M2, docs/SECURITY.md). Defaults are the approved design (AUTH.md part D).
+  security:
+    # Password hashing cost. Existing lower-cost hashes are upgraded at the next successful login.
+    bcrypt-strength: "${TVT_SECURITY_BCRYPT_STRENGTH:12}"
+    baseline:
+      # Raise stored CE security, JWT and 2FA settings to the baseline on start and refuse weaker saves.
+      enabled: "${TVT_SECURITY_BASELINE_ENABLED:true}"
+      apply-on-start: "${TVT_SECURITY_BASELINE_APPLY_ON_START:true}"
+    min-password-length: "${TVT_SECURITY_MIN_PASSWORD_LENGTH:10}"
+    access-token-seconds: "${TVT_SECURITY_ACCESS_TOKEN_SECONDS:900}"
+    refresh-token-seconds: "${TVT_SECURITY_REFRESH_TOKEN_SECONDS:604800}"
+    link-ttl-hours: "${TVT_SECURITY_LINK_TTL_HOURS:24}"
+    token-issuer: "${TVT_SECURITY_TOKEN_ISSUER:tanuvintech}"
+    totp-issuer: "${TVT_SECURITY_TOTP_ISSUER:Tanuvintech}"
+    refresh:
+      # Two tabs refreshing with the same token within this many seconds is not treated as reuse.
+      reuse-grace-seconds: "${TVT_SECURITY_REFRESH_REUSE_GRACE_SECONDS:10}"
+      cleanup-interval-ms: "${TVT_SECURITY_REFRESH_CLEANUP_INTERVAL_MS:3600000}"
+    lockout:
+      # max-failures failed logins within window-seconds lock the username for duration-seconds.
+      max-failures: "${TVT_SECURITY_LOCKOUT_MAX_FAILURES:5}"
+      # ip-max-failures failed logins from one address within the window block that address.
+      ip-max-failures: "${TVT_SECURITY_LOCKOUT_IP_MAX_FAILURES:20}"
+      window-seconds: "${TVT_SECURITY_LOCKOUT_WINDOW_SECONDS:900}"
+      duration-seconds: "${TVT_SECURITY_LOCKOUT_DURATION_SECONDS:900}"
+    login-rate-limit:
+      # capacity:seconds token buckets on POST /api/auth/login
+      per-ip: "${TVT_SECURITY_LOGIN_RATE_PER_IP:30:60}"
+      per-user: "${TVT_SECURITY_LOGIN_RATE_PER_USER:10:60}"
+      # Comma-separated client addresses exempt from the per-IP limits (for example a monitoring probe)
+      exempt-ips: "${TVT_SECURITY_LOGIN_RATE_EXEMPT_IPS:}"
