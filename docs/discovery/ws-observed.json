@@ -1,0 +1,224 @@
+{
+  "endpoints": {
+    "/api/ws": 7
+  },
+  "commands": {
+    "NOTIFICATIONS_COUNT": {
+      "shape": {
+        "cmdId": "number",
+        "type": "string"
+      },
+      "evidence": "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc"
+    },
+    "__authCmd": {
+      "shape": {
+        "cmdId": "number",
+        "token": "string"
+      },
+      "evidence": "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc"
+    },
+    "ENTITY_DATA": {
+      "shape": {
+        "cmdId": "number",
+        "latestCmd": {
+          "keys": [
+            {
+              "key": "string",
+              "type": "string"
+            }
+          ]
+        },
+        "query": {
+          "entityFilter": {
+            "type": "string"
+          },
+          "latestValues": [
+            {
+              "key": "string",
+              "type": "string"
+            }
+          ],
+          "pageLink": {
+            "page": "number",
+            "pageSize": "number"
+          }
+        },
+        "type": "string"
+      },
+      "evidence": "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc"
+    },
+    "ALARM_COUNT": {
+      "shape": {
+        "cmdId": "number",
+        "query": {
+          "entityFilter": "null",
+          "severityList": [
+            "string"
+          ],
+          "statusList": [
+            "string"
+          ]
+        },
+        "type": "string"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "ENTITY_COUNT": {
+      "shape": {
+        "cmdId": "number",
+        "query": {
+          "entityFilter": {
+            "entityType": "string",
+            "type": "string"
+          }
+        },
+        "type": "string"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "ALARM_DATA": {
+      "shape": {
+        "cmdId": "number",
+        "query": {
+          "alarmFields": [],
+          "entityFields": [],
+          "entityFilter": "null",
+          "latestValues": [],
+          "pageLink": {
+            "page": "number",
+            "pageSize": "number",
+            "sortOrder": {
+              "direction": "string",
+              "key": {
+                "key": "string",
+                "type": "string"
+              }
+            },
+            "statusList": [
+              "string"
+            ]
+          }
+        },
+        "type": "string"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "NOTIFICATIONS": {
+      "shape": {
+        "cmdId": "number",
+        "limit": "number",
+        "type": "string",
+        "types": []
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    }
+  },
+  "updates": {
+    "NOTIFICATIONS_COUNT": {
+      "shape": {
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "errorCode": "number",
+        "errorMsg": "null",
+        "sequenceNumber": "number",
+        "totalUnreadCount": "number"
+      },
+      "evidence": "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc"
+    },
+    "ENTITY_DATA": {
+      "shape": {
+        "allowedEntities": "number",
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "data": {
+          "data": [
+            {
+              "aggLatest": {},
+              "entityId": {
+                "entityType": "string",
+                "id": "string"
+              },
+              "latest": {
+                "TIME_SERIES": {
+                  "aiApiState": {
+                    "ts": "number",
+                    "value": "string"
+                  },
+                  "aiCreditsCount": {
+                    "ts": "number",
+                    "value": "string"
+                  },
+                  "aiCreditsLimit": {
+                    "ts": "number",
+                    "value": "string"
+                  }
+                }
+              },
+              "readAttrs": "boolean",
+              "readTs": "boolean",
+              "timeseries": {}
+            }
+          ],
+          "hasNext": "boolean",
+          "totalElements": "number",
+          "totalPages": "number"
+        },
+        "errorCode": "number",
+        "errorMsg": "null",
+        "update": "null"
+      },
+      "evidence": "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc"
+    },
+    "ALARM_COUNT_DATA": {
+      "shape": {
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "count": "number",
+        "errorCode": "number",
+        "errorMsg": "null"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "COUNT_DATA": {
+      "shape": {
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "count": "number",
+        "errorCode": "number",
+        "errorMsg": "null"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "ALARM_DATA": {
+      "shape": {
+        "allowedEntities": "number",
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "data": {
+          "data": [],
+          "hasNext": "boolean",
+          "totalElements": "number",
+          "totalPages": "number"
+        },
+        "errorCode": "number",
+        "errorMsg": "null",
+        "totalEntities": "number",
+        "update": "null"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    },
+    "NOTIFICATIONS": {
+      "shape": {
+        "cmdId": "number",
+        "cmdUpdateType": "string",
+        "errorCode": "number",
+        "errorMsg": "null",
+        "notifications": [],
+        "sequenceNumber": "number",
+        "totalUnreadCount": "number",
+        "update": "null"
+      },
+      "evidence": "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+    }
+  }
+}

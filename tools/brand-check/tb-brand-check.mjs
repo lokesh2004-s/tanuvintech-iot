@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// SPDX-FileCopyrightText: Copyright Tanuvintech
+// SPDX-License-Identifier: Apache-2.0
+// Tanuvintech code, not derived from ThingsBoard CE.
+//
+// tb-brand-check: fails when the upstream product name, logo or marketing text appears in a built UI.
+//
+//   node tools/brand-check/tb-brand-check.mjs [distDir] [--allowlist file] [--json]
+//
+// Exit codes: 0 clean, 1 brand findings, 2 usage error (missing directory etc.).
+//
+// What fails:
+//   - the product name written as a name: "ThingsBoard", "Thingsboard", "THINGSBOARD", "Things Board"
+//   - upstream marketing / documentation domains: thingsboard.io, thingsboard.cloud
+//   - a "Powered by" credit (except "powered by Tanuvintech")
+//   - the upstream logo and favicon files, matched by SHA-256 or by file name
+// What is only reported: the lower-case identifier "thingsboard" inside code (API paths, CSS classes,
+// internal names). It is not visible branding; renaming it is tracked for branding pass 2 (M8).
+// Legal notices (LICENSE, NOTICE, 3rdpartylicenses.txt, and upstream "SPDX-FileCopyrightText" header lines)
+// are exempt: Apache-2.0 requires keeping that attribution.
+
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const NAME_PATTERNS = [
+  { id: 'name', re: /Things ?[Bb]oard|THINGS ?BOARD/g },
+  { id: 'domain', re: /thingsboard\.(?:io|cloud)/gi },
+  // a "Powered by" credit to anything other than Tanuvintech itself
+  { id: 'powered-by', re: /powered\s+by(?!\s+Tanuvintech\b)/gi },
+];
+export const IDENTIFIER_PATTERN = /thingsboard/g;
+
+// SHA-256 of the upstream logo / favicon files at the pinned CE tag (see ui/PROVENANCE.md).
+export const UPSTREAM_LOGO_SHA256 = new Map([
+  ['a44d38e34ace84179ec1ce91275b9b8e5a2ad873b50c832fbda2811fd2efeda2', 'thingsboard.ico'],
+  ['e5515fccae077f9a29dcc1eec5c240643c6164addee27c32d1ab65b664a74e6d', 'assets/logo_title_white.svg'],
+  ['87cbebcf6810a73851927af646bda8af26d6cee5d28b4a44398c016c45e6858b', 'assets/logo_white.svg'],
+]);
+export const LOGO_NAME_PATTERN = /thingsboard.*\.(?:ico|svg|png|jpe?g|gif|webp)$/i;
+
+export const LEGAL_FILES = /^(?:LICENSE|NOTICE|COPYING)(?:\..*)?$|^3rdpartylicenses\.txt$/i;
+const TEXT_EXT = /\.(?:js|mjs|cjs|css|html?|json|svg|txt|md|xml|webmanifest|map)$/i;
+
+function walk(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) walk(p, out);
+    else if (entry.isFile()) out.push(p);
+  }
+  return out;
+}
+
+/** Allowlist lines: `<path-regex> <text-regex> # reason`. The text regex must match at the finding. A reason is mandatory. */
+export function parseAllowlist(text) {
+  const rules = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const hash = line.indexOf(' # ');
+    if (hash < 0) throw new Error(`allowlist line ${i + 1}: a "# reason" is required`);
+    const [pathRe, textRe] = line.slice(0, hash).trim().split(/\s+/);
+    if (!pathRe || !textRe) throw new Error(`allowlist line ${i + 1}: expected "<path-regex> <text-regex> # reason"`);
+    rules.push({ path: new RegExp(pathRe), text: new RegExp(textRe), reason: line.slice(hash + 3).trim() });
+  });
+  return rules;
+}
+
+/**
+ * True when the match is part of an upstream copyright header kept in a built file
+ * ("SPDX-FileCopyrightText: Copyright The Thingsboard Authors"). Apache-2.0 §4(c) requires keeping it.
+ */
+export function isCopyrightNotice(text, index) {
+  const lineStart = Math.max(text.lastIndexOf('\n', index), text.lastIndexOf('*', index - 1)) + 1;
+  const before = text.slice(Math.max(lineStart, index - 60), index);
+  return /SPDX-FileCopyrightText:\s*Copyright\s+The\s+$/.test(before);
+}
+
+/** True when `re` matches `text` starting exactly at `index` (the allowlist anchors at the finding). */
+function matchesAt(re, text, index) {
+  const sticky = new RegExp(re.source, re.flags.replace(/[gy]/g, '') + 'y');
+  sticky.lastIndex = index;
+  return sticky.test(text);
+}
+
+function snippet(text, index, length) {
+  const start = Math.max(0, index - 40);
+  return text.slice(start, index + length + 40).replace(/\s+/g, ' ');
+}
+
+export function scan(distDir, allowRules = []) {
+  const findings = [];
+  const identifiers = new Map();
+  for (const file of walk(distDir)) {
+    const rel = relative(distDir, file).split(sep).join('/');
+    const name = basename(file);
+    if (LEGAL_FILES.test(name)) continue;
+    const buf = readFileSync(file);
+    const sha = createHash('sha256').update(buf).digest('hex');
+    if (UPSTREAM_LOGO_SHA256.has(sha)) {
+      findings.push({ file: rel, rule: 'logo', match: `upstream ${UPSTREAM_LOGO_SHA256.get(sha)}`, context: '' });
+    } else if (LOGO_NAME_PATTERN.test(name)) {
+      findings.push({ file: rel, rule: 'logo', match: name, context: 'file name' });
+    }
+    if (!TEXT_EXT.test(name)) continue;
+    const text = buf.toString('utf8');
+    for (const { id, re } of NAME_PATTERNS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const context = snippet(text, m.index, m[0].length);
+        if (isCopyrightNotice(text, m.index)) continue;
+        const allowed = allowRules.some((r) => r.path.test(rel) && matchesAt(r.text, text, m.index));
+        if (!allowed) findings.push({ file: rel, rule: id, match: m[0], context });
+      }
+    }
+    const ids = text.match(IDENTIFIER_PATTERN);
+    if (ids) identifiers.set(rel, ids.length);
+  }
+  return { findings, identifiers };
+}
+
+function main(argv) {
+  const args = argv.slice(2);
+  const json = args.includes('--json');
+  const allowIdx = args.indexOf('--allowlist');
+  const here = fileURLToPath(new URL('.', import.meta.url));
+  const allowFile = allowIdx >= 0 ? args[allowIdx + 1] : join(here, 'allowlist.txt');
+  const positional = args.filter((a, i) => !a.startsWith('--') && (allowIdx < 0 || i !== allowIdx + 1));
+  const dist = resolve(positional[0] || 'ui/target/generated-resources/public');
+  if (!existsSync(dist) || !statSync(dist).isDirectory()) {
+    console.error(`tb-brand-check: no such directory: ${dist} (build the UI first)`);
+    return 2;
+  }
+  const rules = existsSync(allowFile) ? parseAllowlist(readFileSync(allowFile, 'utf8')) : [];
+  const { findings, identifiers } = scan(dist, rules);
+  const idTotal = [...identifiers.values()].reduce((a, b) => a + b, 0);
+  if (json) {
+    console.log(JSON.stringify({ dist, findings, identifierCount: idTotal }, null, 2));
+  } else {
+    for (const f of findings) console.log(`FAIL ${f.rule.padEnd(10)} ${f.file}: "${f.match}"  …${f.context}…`);
+    console.log(`tb-brand-check: ${findings.length} finding(s) in ${dist}`);
+    console.log(`tb-brand-check: ${idTotal} lower-case "thingsboard" identifier(s) in ${identifiers.size} file(s) (reported, not failing; branding pass 2)`);
+  }
+  return findings.length ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exit(main(process.argv));
+}

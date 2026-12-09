@@ -1,0 +1,4 @@
+# tb-brand-check allowlist: <path-regex> <text-regex> # reason (mandatory)
+# The text regex must match at the finding. Keep entries rare: each needs a reason and review.
+^chunk-[A-Z0-9]+\.js$ thingsboard\.io\\?/svg # XML namespace URI of the SCADA symbol format (xmlns:tb), used to parse stored symbols; never displayed. Goes when SCADA (D4, OUT) is removed.
+^assets/hugerte/themes/silver/theme(\.min)?\.js$ Powered\sby\s\{0\} # Third-party rich-text editor (HugeRTE, MIT) crediting itself; not ThingsBoard branding.

@@ -1,0 +1,100 @@
+# Provenance: UI (`ui/`)
+
+| | |
+|---|---|
+| Upstream | ThingsBoard Community Edition `ui-ngx`, <https://github.com/thingsboard/thingsboard/tree/v4.3.1.9/ui-ngx> |
+| Tag | `v4.3.1.9` |
+| Commit | `d13c25a6f73880a6a4cd65fe5bcac981cda822b7` |
+| License | Apache-2.0 (`ui/LICENSE`) |
+| Imported | 2026-12-09, milestone M0 (rebrand pass 1) |
+
+Why this tag and not 4.4.x: see [docs/PROVENANCE.md](../docs/PROVENANCE.md). No proprietary PE/Cloud source is used.
+
+Rules: upstream files keep their SPDX header; changed `.ts`/`.html` files carry a `Modified by Tanuvintech: <reason>`
+comment (JSON and Markdown cannot, so their reason is recorded here only). New code lives in `src/app/tvt/`,
+brand assets in `src/assets/tvt/`. The lists below come from
+`py -3 tools/provenance/diff-upstream.py <upstream>/ui-ngx ui` (line-ending-only differences ignored).
+
+### Removed
+
+| Path |
+|---|
+| `src/assets/logo_title_white.svg` |
+| `src/assets/logo_white.svg` |
+| `src/thingsboard.ico` |
+
+### Modified (61)
+
+| File | Reason |
+|---|---|
+| `angular.json` | Upstream favicon removed from the build assets. |
+| `src/app/app.component.ts` | product name in the startup console line. |
+| `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). |
+| `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. |
+| `src/app/modules/home/components/iot-hub/iot-hub-device-update-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/iot-hub/iot-hub-pe-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/iot-hub/iot-hub-upgrade-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/iot-hub/pe-connectivity-method-prompt.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/home-page/community-grant-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/home-page/getting-started-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/home-page/version-info.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/home.component.ts` | Tanuvintech logo. |
+| `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. |
+| `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/login/pages/login/login.component.html` | the login logo no longer links to the upstream website (rebrand pass 1). |
+| `src/app/shared/components/footer.component.html` | Tanuvintech footer (rebrand pass 1). |
+| `src/app/shared/components/logo.component.ts` | Tanuvintech logo. |
+| `src/app/shared/models/ce-grant/community-grant.models.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/shared/models/constants.ts` | help links point at Tanuvintech documentation, never upstream docs. |
+| `src/assets/dashboard/customer_user_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
+| `src/assets/dashboard/sys_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
+| `src/assets/dashboard/tenant_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
+| `src/assets/help/en_US/notification/edge_connection.md` | Product name in help text. |
+| `src/assets/help/en_US/rulenode/ai_node_prompt_settings.md` | Product name in help text. |
+| `src/assets/help/en_US/rulenode/common_node_fields_templatization.md` | Product name in help text. |
+| `src/assets/help/en_US/scada/tag_click_action_fn.md` | Product name in help text. |
+| `src/assets/help/en_US/widget/editor/widget_js_existing_code.md` | Product name in help text. |
+| `src/assets/help/en_US/widget/editor/widget_js_fn.md` | Product name in help text. |
+| `src/assets/locale/locale.constant-ar_AE.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-ca_ES.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-cs_CZ.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-da_DK.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-de_DE.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-el_GR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-en_US.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-es_ES.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-fa_IR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-fr_FR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-hi_IN.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-it_IT.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-ja_JP.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-ka_GE.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-ko_KR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-lt_LT.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-lv_LV.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-nl_BE.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-nl_NL.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-no_NO.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-pl_PL.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-pt_BR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-ro_RO.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-sl_SI.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-tr_TR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-uk_UA.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-zh_CN.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-zh_TW.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/environments/environment.prod.ts` | product name from the Tanuvintech brand file. |
+| `src/environments/environment.ts` | product name from the Tanuvintech brand file. |
+| `src/index.html` | product title and favicon (rebrand pass 1). |
+
+### Added (5)
+
+| File |
+|---|
+| `src/app/tvt/brand.ts` |
+| `src/assets/tvt/README.txt` |
+| `src/assets/tvt/favicon.svg` |
+| `src/assets/tvt/logo_title_white.svg` |
+| `src/assets/tvt/logo_white.svg` |

@@ -1,0 +1,33 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+deploy/certs/
+
+# Raw discovery evidence (may contain tenant data; never commit)
+docs/discovery/evidence/
+*.har
+
+# Build output
+node_modules/
+dist/
+target/
+build/
+.gradle/
+.angular/
+coverage/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local discovery extracts (screenshots/a11y contain tenant data)
+docs/discovery/local/

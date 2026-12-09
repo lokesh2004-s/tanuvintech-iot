@@ -1,0 +1,68 @@
+# Provenance: server (`backend/`)
+
+| | |
+|---|---|
+| Upstream | ThingsBoard Community Edition, <https://github.com/thingsboard/thingsboard> |
+| Tag | `v4.3.1.9` |
+| Commit | `d13c25a6f73880a6a4cd65fe5bcac981cda822b7` |
+| License | Apache-2.0 (`backend/LICENSE`); all 8,357 SPDX headers at this tag are Apache-2.0 |
+| Imported | 2026-12-09, milestone M0 |
+| UI | same tag, see [ui/PROVENANCE.md](../ui/PROVENANCE.md) |
+
+## Why 4.3.1.9 and not 4.4.x
+
+The reference tenant runs 4.4.2, but every ThingsBoard tag from 4.4.0 on ships a **BUSL-1.1** `LICENSE`
+(3,690 files at v4.4.2 carry `SPDX-License-Identifier: BUSL-1.1`), and its use grant requires keeping the
+ThingsBoard name, logo and "Powered by" credit. 4.3.1.9 is the newest Apache-2.0 tag. Nothing from 4.4.x is used.
+Consequences are flagged in LEDGER.md: `tvt_m0_fork_base` (4.4.2 observations vs 4.3.1.9 base) and
+`tvt_m0_upstream_license` (no upstream merges after 4.3.x).
+
+No proprietary PE/Cloud source is used. Upstream has no NOTICE file; the root `NOTICE` is ours.
+
+## Rules
+
+- Upstream files keep their SPDX header. A changed upstream file gets a `Modified by Tanuvintech[ 2026]: <reason>`
+  comment and a row below. New files carry the Tanuvintech header and live under `org.tanuvintech.*`;
+  the license-header check (`mvn com.mycila:license-maven-plugin:check`) enforces both headers.
+- Regenerate the tables with `py -3 tools/provenance/diff-upstream.py <upstream-checkout> backend`
+  (exit code 1 if a changed file has no documented reason).
+
+## Removed from the upstream tree
+
+| Path | Why |
+|---|---|
+| `ui-ngx/` | Moved to `ui/` (separate build, served by nginx) |
+| `msa/` | Cluster Docker images and black-box tests (clustering is a non-goal) |
+| `monitoring/` | Separate monitoring service |
+| `transport/` | Standalone transport microservices; the monolith keeps `common/transport/*` |
+| `edqs/` | Standalone EDQS service; the monolith keeps `common/edqs` |
+| `docker/` | Upstream cluster compose files; ours is `deploy/` |
+| `img/` | Upstream logos used by the upstream README |
+| `.github/`, `README.md`, `TEST_FAST.md`, `security.md`, `pull_request_template.md` | Upstream project docs and CI that name upstream contacts |
+
+**Not committed** (the repository never commits certificates; `.gitignore` `*.pem`/`*.key`/...): upstream sample
+and test certificates under `application/src/main/data/certs/`, `application/src/test/resources/{coap,lwm2m/credentials,provision}/`,
+`rule-engine/rule-engine-components/src/test/resources/pem/`. CE tests that use them cannot run from a clean checkout.
+
+**Kept but disabled** (removal is not low-risk because the monolith links them): CoAP, LwM2M and SNMP transports,
+Edge RPC, Cassandra/Kafka code paths (unused with TimescaleDB + in-memory queue), the upstream update check,
+the community-grant licence client, the IoT Hub client (contacted only from its OUT screen), `packaging/`
+(Maven resource filtering still reads it), `rest-client` (compile dependency of `application`).
+
+## Modified upstream files
+
+| File | Reason |
+|---|---|
+| `pom.xml` | Monolith-only module list; deb/rpm/zip packaging skipped; second license-header set for `org.tanuvintech` |
+| `application/pom.xml` | UI no longer bundled into the jar; gradle (deb/rpm) and assembly (zip) plugins removed |
+| `application/src/main/java/org/thingsboard/server/ThingsboardServerApplication.java` | Component scan includes `org.tanuvintech.server` |
+| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials |
+| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section |
+
+## Added files
+
+| File |
+|---|
+| `application/src/main/java/org/tanuvintech/server/config/DeploymentGuard.java` (+ test) |
+| `application/src/main/java/org/tanuvintech/server/seed/SysAdminSeed.java` (+ test) |
+| `tools/src/main/python/license-headers/templates/tanuvintech-header.txt` |

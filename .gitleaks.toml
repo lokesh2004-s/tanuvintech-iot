@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# gitleaks configuration: default rules plus a short, reviewed allowlist.
+title = "Tanuvintech gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed exceptions"
+paths = [
+  # Local-development demo login, documented as demo-only (README, CHANGELOG M0).
+  '''^deploy/seed/demo\.env$''',
+  # Upstream CE test fixtures and sample certificates (no production secrets).
+  '''^backend/.*/src/test/''',
+  '''^backend/application/src/main/data/certs/''',
+  # Third-party lock file (integrity hashes look like keys).
+  '''^ui/yarn\.lock$''',
+  # Unchanged upstream CE files (reviewed in M0, 730 findings): public default map-provider keys that upstream
+  # ships in system widget definitions and map models, documentation examples of API keys, and a PEM marker
+  # string. None is a Tanuvintech secret. Replacing the upstream map keys with owner-configured ones is
+  # tracked in CHANGELOG (M0 known gaps, due M5).
+  '''^backend/application/src/main/data/json/system/widget_types/''',
+  '''^backend/application/src/main/data/resources/js_extensions/''',
+  '''^backend/application/src/main/java/org/thingsboard/server/controller/ControllerConstants\.java$''',
+  '''^backend/application/src/main/resources/thingsboard\.yml$''',
+  '''^backend/common/message/src/main/java/org/thingsboard/server/common/msg/EncryptionUtil\.java$''',
+  '''^ui/src/app/shared/models/widget/maps/map\.models\.ts$''',
+  '''^ui/src/app/modules/home/components/widget/lib/maps-legacy/''',
+]

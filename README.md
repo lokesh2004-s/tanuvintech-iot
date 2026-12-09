@@ -1,0 +1,71 @@
+# Tanuvintech IoT Platform
+
+Self-hostable IoT platform: 1,000 devices on one 4 vCPU / 8 GB / 200 GB server, run with `docker compose`.
+
+**Status:** Phase 3 build, milestone **M0** (repository bootstrap) done. See [CHANGELOG.md](CHANGELOG.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/LEDGER.md](docs/LEDGER.md).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `backend/` | Server: a fork of the Apache-2.0 ThingsBoard CE server at tag `v4.3.1.9`, built as one monolith JVM (PostgreSQL 16 + TimescaleDB, in-process queue). New code lives under `org.tanuvintech.*`. |
+| `ui/` | Web UI: a fork of the CE Angular UI (`ui-ngx`) at the same tag, branded "Tanuvintech". New code lives under `ui/src/app/tvt/`. |
+| `deploy/` | `docker-compose.yml` for local development, `.env.example`, the demo seed config, image Dockerfiles, nginx config. |
+| `tools/brand-check/` | `tb-brand-check`: fails if the upstream name, logo or marketing text is in the built UI. |
+| `docs/` | Discovery results, architecture, obligation ledger, provenance. |
+
+Where code comes from, and every changed upstream file, is recorded in [docs/PROVENANCE.md](docs/PROVENANCE.md) and
+[ui/PROVENANCE.md](ui/PROVENANCE.md). Upstream files keep their Apache-2.0 headers; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Local development
+
+Requirements: Docker with Compose v2, JDK 17, Maven 3.9, Node.js 20.19+/22/24 and Yarn 1.x.
+The server and the UI are built on the host; the images only copy the results.
+
+1. Build the server jar (about 15 minutes the first time):
+
+   ```sh
+   mvn -B -f backend/pom.xml -pl application -am package -Dtest='org/tanuvintech/**/*Test' -Dsurefire.failIfNoSpecifiedTests=false
+   ```
+
+2. Build the UI and check the branding:
+
+   ```sh
+   cd ui && yarn install --frozen-lockfile && yarn build:prod && cd ..
+   node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public
+   ```
+
+3. Configure and start the stack:
+
+   ```sh
+   cp deploy/.env.example deploy/.env      # replace the placeholders, at least TVT_DB_PASSWORD
+   cd deploy
+   docker compose up --build
+   ```
+
+   The first start installs the database schema and system data (a minute or two). Then open
+   <http://localhost:8080>. MQTT listens on port 1883.
+
+The first system administrator comes from the seed config, [deploy/seed/demo.env](deploy/seed/demo.env). Those are demo
+credentials for local development only; change the password after the first login.
+
+To start again from an empty database: `docker compose down -v`.
+
+## Checks
+
+| Check | Command |
+|---|---|
+| Server build and unit tests | step 1 above |
+| License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
+| Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
+| Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
+
+CI runs all of them on every push and pull request (`.github/workflows/ci.yml`).
+
+## Rules for contributors
+
+- Secrets only through environment variables; `.env`, certificates and `docs/discovery/evidence/` are never committed.
+- Changed upstream files get a `Modified by Tanuvintech: <reason>` comment and a row in the matching PROVENANCE.md.
+- No proprietary ThingsBoard PE/Cloud source. Cloud-only screens are rebuilt from observed behaviour (docs/LEDGER.md).
+- No ThingsBoard name, logo, favicon or marketing text in the product; `tb-brand-check` enforces this for the UI.

@@ -1,0 +1,162 @@
+// Generates docs/LEDGER.md: numbered reconstruction obligations with provenance and evidence links.
+// Sources: docs/discovery/{NAVIGATION.md, api-observed.json, ws-observed.json, api-static-vs-observed.json}
+// plus the hand-maintained lists below (entities, widget bundles, flows, unknowns).
+// Usage: node tools/discovery/gen-ledger.js
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..', '..');
+const rd = p => fs.readFileSync(path.join(root, p), 'utf8');
+
+// Proposed Phase-2 scope. IN = build, OUT = not built, DECIDE = needs owner decision.
+const OUT_PREFIX = [/^\/api\/(billing|analytics|ai|iot-hub|trendz|cloud|agent|edge)/, /^\/api\/tenant\/subscription/, /^\/api\/mobile\//, /^\/api\/(role|groupPermission|entityGroup|integration|converter|schedulerEvent|reportTemplate|v2\/report|entities\/vc|versions)/, /^\/api\/reportTemplateInfos/, /^\/api\/customMenu/];
+const DECIDE_PREFIX = [/^\/api\/(2fa|oauth2|otaPackage|secret|noauth\/signup|signup|selfRegistration|noauth\/selfRegistration)/, /^\/api\/ownerInfo/, /^\/api\/whiteLabel/];
+const scopeOf = p => OUT_PREFIX.some(r => r.test(p)) ? 'OUT' : DECIDE_PREFIX.some(r => r.test(p)) ? 'DECIDE' : 'IN';
+
+const NAV_SCOPE = {
+  N2: 'OUT', N3: 'OUT', N7: 'OUT', N9: 'DECIDE', N14: 'DECIDE', N15: 'OUT', N18: 'OUT', N19: 'OUT', N20: 'OUT', N23: 'OUT',
+  N26: 'DECIDE', N29: 'DECIDE', N30: 'OUT', N31: 'DECIDE', N32: 'DECIDE', N34: 'OUT', N35: 'OUT', N36: 'OUT', N38: 'IN',
+  N39: 'OUT', N40: 'OUT', N41: 'OUT', N42: 'OUT', N43: 'OUT', N44: 'OUT'
+};
+
+const rows = [];
+let n = 0;
+const add = (cat, item, prov, evidence, scope, note = '') => rows.push({ id: 'L' + String(++n).padStart(3, '0'), cat, item, prov, evidence, scope, note });
+
+// 1. Screens
+for (const line of rd('docs/discovery/NAVIGATION.md').split('\n')) {
+  const m = line.match(/^\| (N\d+) \| ([^|]*)\| ([^|]*)\| ([^|]*)\|/);
+  if (!m) continue;
+  const route = m[4].trim().replace(/`/g, '');
+  add('Screen', `${m[1]} ${m[3].trim()} ${route !== '—' ? '(' + route + ')' : ''}`.trim(), 'O',
+    'bundle-10-recapture (1920+1366)', NAV_SCOPE[m[1]] || 'IN', m[2].trim() === '—' ? '' : m[2].trim());
+}
+// 2. Detail panels / editors (from NAVIGATION.md sections)
+for (const [item, ev] of [
+  ['Device details drawer (10 tabs)', 'bundle-11-details'], ['Asset details drawer (9 tabs)', 'bundle-12-details'],
+  ['Customer details drawer (9 tabs, Hierarchy)', 'bundle-12-details'], ['User details drawer (7 tabs)', 'bundle-12-details'],
+  ['Device profile details (7 tabs) + 3-step create wizard', 'bundle-03/12'], ['Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models)', 'bundle-12-details'],
+  ['Dashboard editor (edit mode, widget bundle picker)', 'bundle-13-editors'], ['Rule chain editor (node palette, canvas)', 'bundle-13-editors'],
+  ['Calculated field dialog + argument popover', 'bundle-07-create'], ['Alarm rule dialog + condition + argument filter editors', 'bundle-08-create'],
+]) add('Detail/editor', item, 'O', ev, /AI models|Repository|Auto-commit/.test(item) ? 'DECIDE' : 'IN');
+
+// 3. REST endpoints (observed)
+const api = JSON.parse(rd('docs/discovery/api-observed.json'));
+const eps = (Array.isArray(api.endpoints) ? api.endpoints : Object.values(api.endpoints)).sort((a, b) => a.path.localeCompare(b.path));
+for (const e of eps) add('REST', `${e.method} ${e.path}`, 'O', (e.evidence || []).map(x => x.slice(0, 15)).join(', '), scopeOf(e.path));
+// 4. REST static-only (in/decide scope only; OUT ones are summarised)
+const sv = JSON.parse(rd('docs/discovery/api-static-vs-observed.json'));
+let outStatic = 0;
+for (const p of sv.static_not_observed) {
+  const s = scopeOf(p);
+  if (s === 'OUT') { outStatic++; continue; }
+  add('REST (static)', p, 'S', 'bundle-14-static ev_85bb5dcdf681', s, 'method/shape unknown; design from CE reference (R)');
+}
+// 5. WebSocket
+const ws = JSON.parse(rd('docs/discovery/ws-observed.json'));
+for (const c of Object.keys(ws.commands).filter(c => !c.startsWith('__'))) add('WebSocket', `cmd ${c}`, 'O', ws.commands[c].evidence.slice(0, 15), 'IN');
+add('WebSocket', 'authCmd first-frame authentication', 'O', ws.commands.__authCmd.evidence.slice(0, 15), 'IN');
+for (const c of ['tsCmd time series', 'historyCmd', 'UNSUBSCRIBE', 'MARK_NOTIFICATIONS_AS_READ', 'error codes / limits / heartbeat / reconnect'])
+  add('WebSocket', c, 'D', 'WEBSOCKET.md', 'IN', 'designed, not observed');
+// 6. Entities
+for (const [e, prov] of [['Tenant', 'D'], ['Customer', 'O'], ['User (TENANT_ADMIN, CUSTOMER_USER)', 'O'], ['Device', 'O'], ['Device credentials (access token)', 'O'],
+  ['Device profile', 'O'], ['Asset', 'O'], ['Asset profile', 'O'], ['Entity view', 'O'], ['Dashboard', 'O'], ['Rule chain + metadata', 'O'], ['Calculated field', 'O'],
+  ['Alarm rule', 'O'], ['Alarm', 'O'], ['Relation', 'O'], ['Attribute (client/shared/server scopes)', 'O'], ['Time series', 'D'], ['Notification', 'O'],
+  ['Audit log entry', 'O'], ['Event (error/lifecycle/debug)', 'O'], ['Widget type / bundle', 'O'], ['Image / resource', 'O'], ['User settings', 'O']])
+  add('Entity', e, prov, prov === 'O' ? 'api-observed.json / detail panels' : 'design', 'IN');
+// 7. Widget bundles
+for (const w of ['Charts', 'Cards', 'Alarm widgets', 'Tables', 'Count widgets', 'Maps', 'Analogue gauges', 'Buttons', 'Control widgets', 'Status indicators',
+  'Liquid level', 'Digital gauges', 'Entity admin widgets', 'Input widgets', 'Entity widgets', 'Home page widgets', 'Navigation widgets', 'Date', 'HTML widgets'])
+  add('Widget bundle', w, 'O', 'bundle-13-editors (picker)', 'IN', 'implementation from CE ui-ngx where available');
+for (const w of ['SCADA symbols (+5 packs)', 'Gateway widgets', 'Edge widgets', 'GPIO widgets', 'Advanced analytics bundle', 'Device Emulator', 'Files'])
+  add('Widget bundle', w, 'O', 'bundle-13-editors (picker)', /Edge|Device Emulator|Advanced/.test(w) ? 'OUT' : 'DECIDE');
+// 8. Flows
+for (const [f, prov] of [['F1 Device provisioning + credentials', 'O'], ['F2 MQTT/HTTP telemetry → charts', 'D'], ['F3 Rule chain → alarm → notification', 'O+D'],
+  ['F4 Calculated field', 'O'], ['F5 Dashboard build (O) + public share (D)', 'O+D'], ['F6 Customer + user with roles', 'O'],
+  ['F7 Integration + converter', 'S'], ['F8 White-label login page', 'S']])
+  add('Flow', f, prov, 'discovery/FLOWS.md', /F7/.test(f) ? 'OUT' : /F8/.test(f) ? 'DECIDE' : 'IN');
+// 9. Device API (designed)
+for (const d of ['MQTT CONNECT with access token (username)', 'MQTT v1/devices/me/telemetry', 'MQTT v1/devices/me/attributes (+request/response)', 'MQTT RPC topics',
+  'HTTP POST /api/v1/{token}/telemetry', 'HTTP POST /api/v1/{token}/attributes', 'Device provisioning by profile key/secret'])
+  add('Device API', d, 'R/D', 'DEVICE_API.md (Phase 2)', /provisioning/.test(d) ? 'DECIDE' : 'IN', 'not observed: no telemetry sent');
+
+// Unknowns (record_unknown registry, status open)
+const unknowns = [
+  ['unk_79e942f7e90d', 'high', 'Login / token refresh / logout requests and token lifetimes', 'AUTH.md; static /api/auth/login (S)'],
+  ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path', 'FLOWS.md F2'],
+  ['unk_e36394a40873', 'medium', 'Alarm rule save request and body', 'FLOWS.md F3'],
+  ['unk_9f008e6a0d14', 'medium', 'Rule chain → alarm → notification at runtime', 'FLOWS.md F3'],
+  ['unk_edb4f1cefc9f', 'medium', 'Dashboard public share mechanism and URL', 'FLOWS.md F5'],
+  // Found in M0 (not REA registry entries): flagged so they are never treated as observed.
+  ['tvt_m0_fork_base', 'high', 'The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base?', 'PROVENANCE.md; verify per obligation in M3–M7'],
+  ['tvt_m0_upstream_license', 'medium', 'ThingsBoard 4.4.0 and later is BUSL-1.1, so no upstream change after the 4.3.x Apache-2.0 line can be merged. How will security fixes be handled?', 'PROVENANCE.md; owner decision on update policy'],
+];
+
+const cnt = (k, v) => rows.filter(r => r[k] === v).length;
+const L = [];
+L.push('# LEDGER: reconstruction obligations');
+L.push('');
+L.push('<!-- GENERATED by tools/discovery/gen-ledger.js. Edit the generator or its sources, then regenerate. -->');
+L.push('');
+L.push('Every screen, endpoint, entity, widget bundle and flow found in Phase 1, numbered as an obligation for the build.');
+L.push('Read this file at the start of every milestone session.');
+L.push('');
+L.push('## Provenance');
+L.push('');
+L.push('- **O**: observed in controlled replays of the owner\'s own tenant (REA, 2026-12-09).');
+L.push('- **S**: static string in the UI bundle only.');
+L.push('- **R**: Apache-2.0 CE reference.');
+L.push('- **D**: designed for Tanuvintech, not observed.');
+L.push('');
+L.push('**Never present a D or R item as observed.**');
+L.push('');
+L.push('## Scope');
+L.push('');
+L.push('Scope is a **proposal** until the owner approves ARCHITECTURE.md:');
+L.push('');
+L.push('- **IN**: build');
+L.push('- **OUT**: not built');
+L.push('- **DECIDE**: owner decision needed');
+L.push('');
+L.push('## Status');
+L.push('');
+L.push('Every obligation starts as **open**. A milestone closes an obligation by linking a test.');
+L.push('');
+L.push('## Evidence');
+L.push('');
+L.push('Evidence bundles are in `docs/discovery/evidence/`, which is gitignored and local only. Ids are REA evidence-id prefixes.');
+L.push('');
+L.push('## Why REA\'s ledger builder wasn\'t used');
+L.push('');
+L.push('REA\'s `build_reconstruction_obligation_ledger` takes the evidence bundle inline. The bundles are 40–70 MB each, so this ledger is generated from the extracted, value-free evidence files instead.');
+L.push('');
+L.push('## Totals');
+L.push('');
+L.push('| | Count |');
+L.push('|---|---|');
+L.push(`| Obligations | ${rows.length} |`);
+L.push(`| IN | ${cnt('scope', 'IN')} |`);
+L.push(`| DECIDE | ${cnt('scope', 'DECIDE')} |`);
+L.push(`| OUT | ${cnt('scope', 'OUT')} |`);
+L.push(`| Observed (O) | ${cnt('prov', 'O')} |`);
+L.push(`| Static only (S) | ${cnt('prov', 'S')} |`);
+L.push(`| Designed / reference (D, R/D, O+D) | ${rows.length - cnt('prov', 'O') - cnt('prov', 'S')} |`);
+L.push(`| Static-only endpoints left out as OUT, summarised in API-COVERAGE.md | ${outStatic} |`);
+L.push('');
+L.push('## Open unknowns');
+L.push('');
+L.push('These come from the REA `record_unknown` registry, plus `tvt_m0_*` items found while building M0. Each one is designed and flagged, never presented as observed.');
+L.push('');
+L.push('| Unknown | Severity | Question | Where designed |');
+L.push('|---|---|---|---|');
+for (const u of unknowns) L.push(`| ${u[0]}… | ${u[1]} | ${u[2]} | ${u[3]} |`);
+L.push('');
+for (const cat of [...new Set(rows.map(r => r.cat))]) {
+  L.push(`## ${cat}`);
+  L.push('');
+  L.push('| ID | Item | Prov | Scope | Status | Evidence | Note |');
+  L.push('|---|---|---|---|---|---|---|');
+  for (const r of rows.filter(r => r.cat === cat)) L.push(`| ${r.id} | ${r.item.replace(/\|/g, '\\|')} | ${r.prov} | ${r.scope} | open | ${r.evidence} | ${r.note} |`);
+  L.push('');
+}
+fs.writeFileSync(path.join(root, 'docs/LEDGER.md'), L.join('\n'));
+console.log('obligations', rows.length, 'IN', cnt('scope', 'IN'), 'DECIDE', cnt('scope', 'DECIDE'), 'OUT', cnt('scope', 'OUT'));

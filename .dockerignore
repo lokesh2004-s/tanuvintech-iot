@@ -1,0 +1,11 @@
+# Docker build context = repository root. Send only what the images copy.
+*
+!LICENSE
+!NOTICE
+!backend/application/target/thingsboard-*-boot.jar
+!backend/application/src/main/data
+!backend/dao/src/main/resources/sql
+!deploy/server/entrypoint.sh
+!deploy/nginx/tvt.conf
+!deploy/nginx/docs
+!ui/target/generated-resources/public

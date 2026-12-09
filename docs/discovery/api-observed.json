@@ -1,0 +1,3362 @@
+{
+  "note": "Value-free inventory of /api calls observed in REA browser scenarios. Shapes list keys and JSON types only.",
+  "endpoints": {
+    "GET /api/{entityType}/{id}/calculatedFields": {
+      "method": "GET",
+      "path": "/api/{entityType}/{id}/calculatedFields",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/ai/chats": {
+      "method": "GET",
+      "path": "/api/ai/chats",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": []
+    },
+    "GET /api/ai/chats/status": {
+      "method": "GET",
+      "path": "/api/ai/chats/status",
+      "query_params": [],
+      "statuses": [
+        503,
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards/all",
+        "/alarms/alarms",
+        "/notification/inbox",
+        "/reporting/templates",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "errorCode": "number",
+        "message": "string",
+        "status": "number",
+        "subscriptionEntry": "null",
+        "subscriptionErrorCode": "null",
+        "subscriptionValue": "null",
+        "timestamp": "number"
+      }
+    },
+    "GET /api/ai/resources/config": {
+      "method": "GET",
+      "path": "/api/ai/resources/config",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards/all",
+        "/alarms/alarms",
+        "/notification/inbox",
+        "/reporting/templates",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "extensions": [
+          "string"
+        ],
+        "maxPerMessage": "number",
+        "maxSize": "number",
+        "mediaTypes": [
+          "string"
+        ]
+      }
+    },
+    "GET /api/ai/solution/infos": {
+      "method": "GET",
+      "path": "/api/ai/solution/infos",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards/all",
+        "/alarms/alarms",
+        "/notification/inbox",
+        "/reporting/templates",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": []
+    },
+    "GET /api/alarm/rules": {
+      "method": "GET",
+      "path": "/api/alarm/rules",
+      "query_params": [
+        "pageSize",
+        "page"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/alarm/rules/{entityType}/{id}": {
+      "method": "GET",
+      "path": "/api/alarm/rules/{entityType}/{id}",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "POST /api/analytics/track": {
+      "method": "POST",
+      "path": "/api/analytics/track",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/users/all",
+        "/dashboards/all",
+        "/calculatedFields",
+        "/settings/home",
+        "/ruleChains"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "POST /api/asset": {
+      "method": "POST",
+      "path": "/api/asset",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/assets/all"
+      ],
+      "evidence": [
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad"
+      ],
+      "request_shape": {
+        "additionalInfo": {
+          "description": "string"
+        },
+        "assetProfileId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "label": "string",
+        "name": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/asset/info/{id}": {
+      "method": "GET",
+      "path": "/api/asset/info/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/assets/all"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/assetInfos/all": {
+      "method": "GET",
+      "path": "/api/assetInfos/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "assetProfileId",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/assets/all"
+      ],
+      "evidence": [
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/assetProfileInfo/{id}": {
+      "method": "GET",
+      "path": "/api/assetProfileInfo/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/assets/all"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/assetProfileInfo/default": {
+      "method": "GET",
+      "path": "/api/assetProfileInfo/default",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/assets/all"
+      ],
+      "evidence": [
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/audit/logs/entity/{entityType}/{id}": {
+      "method": "GET",
+      "path": "/api/audit/logs/entity/{entityType}/{id}",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "startTime",
+        "endTime"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/billing/publishableApiKey": {
+      "method": "GET",
+      "path": "/api/billing/publishableApiKey",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": "string"
+    },
+    "GET /api/billing/tenant/customer": {
+      "method": "GET",
+      "path": "/api/billing/tenant/customer",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "additionalInfo": "null",
+        "address": "null",
+        "address2": "null",
+        "city": "null",
+        "country": "null",
+        "createdTime": "number",
+        "email": "string",
+        "externalId": "string",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "name": "string",
+        "paymentSourceId": "null",
+        "phone": "null",
+        "state": "null",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "title": "string",
+        "zip": "null"
+      }
+    },
+    "GET /api/billing/tenant/subscription": {
+      "method": "GET",
+      "path": "/api/billing/tenant/subscription",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards/all",
+        "/alarms",
+        "/notification/inbox",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "active": "boolean",
+        "additionalInfo": "null",
+        "billingCustomerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "couponId": "null",
+        "createdTime": "number",
+        "currentPeriodEndTs": "number",
+        "currentPeriodStartTs": "number",
+        "discount": "null",
+        "discountEndDate": "null",
+        "edgeCountIncluded": "number",
+        "externalId": "string",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "items": {
+          "aiCreditsPackCount": "number",
+          "alarmPackCount": "number",
+          "computePackCount": "number",
+          "edgeEnabled": "boolean",
+          "emailPackCount": "number",
+          "extraAgentPackCount": "number",
+          "extraCalculatedFieldCount": "number",
+          "extraCustomerPackCount": "number",
+          "extraDevicePackCount": "number",
+          "extraEdgeCount": "number",
+          "extraIntegrationPackCount": "number",
+          "smsPackCount": "number",
+          "storagePackCount": "number",
+          "trafficPackCount": "number",
+          "trendzEnabled": "boolean",
+          "whiteLabelingAddonEnabled": "boolean"
+        },
+        "lastPaid": "boolean",
+        "name": "string",
+        "planHasAddons": "boolean",
+        "planIsActive": "boolean",
+        "planIsFree": "boolean",
+        "planUiType": "string",
+        "status": "string",
+        "subscriptionPlanId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "subscriptionPlanName": "string",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "trial": "boolean",
+        "trialEndTs": "null",
+        "upcomingInvoiceAmountDue": "number",
+        "upcomingInvoiceDate": "number"
+      }
+    },
+    "POST /api/calculatedField": {
+      "method": "POST",
+      "path": "/api/calculatedField",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/calculatedFields"
+      ],
+      "evidence": [
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250"
+      ],
+      "request_shape": {
+        "configuration": {
+          "arguments": {
+            "temperature": {
+              "defaultValue": "string",
+              "refEntityKey": {
+                "key": "string",
+                "type": "string"
+              }
+            }
+          },
+          "expression": "string",
+          "output": {
+            "decimalsByDefault": "null",
+            "name": "string",
+            "strategy": {
+              "processCfs": "boolean",
+              "saveLatest": "boolean",
+              "saveTimeSeries": "boolean",
+              "sendWsUpdate": "boolean",
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "type": "string",
+          "useLatestTs": "boolean"
+        },
+        "debugSettings": {
+          "allEnabled": "boolean",
+          "failuresEnabled": "boolean"
+        },
+        "entityId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "name": "string",
+        "type": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/calculatedFields": {
+      "method": "GET",
+      "path": "/api/calculatedFields",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/calculatedFields"
+      ],
+      "evidence": [
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/components": {
+      "method": "GET",
+      "path": "/api/components",
+      "query_params": [
+        "ruleChainType",
+        "componentTypes"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/ruleChains/{id}"
+      ],
+      "evidence": [
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "POST /api/customer": {
+      "method": "POST",
+      "path": "/api/customer",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/customers/all"
+      ],
+      "evidence": [
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51"
+      ],
+      "request_shape": {
+        "additionalInfo": {
+          "allowWhiteLabeling": "boolean",
+          "description": "string",
+          "homeDashboardHideToolbar": "boolean",
+          "homeDashboardId": "null"
+        },
+        "address": "null",
+        "address2": "null",
+        "city": "null",
+        "country": "null",
+        "customMenuId": "null",
+        "email": "null",
+        "phone": "null",
+        "state": "null",
+        "title": "string",
+        "zip": "null"
+      },
+      "response_shape": null
+    },
+    "GET /api/customer/info/{id}": {
+      "method": "GET",
+      "path": "/api/customer/info/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/customers/all"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/customerInfos/all": {
+      "method": "GET",
+      "path": "/api/customerInfos/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/customers/all"
+      ],
+      "evidence": [
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/customMenu": {
+      "method": "GET",
+      "path": "/api/customMenu",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "POST /api/dashboard": {
+      "method": "POST",
+      "path": "/api/dashboard",
+      "query_params": [
+        "entityGroupIds"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards/all/{id}"
+      ],
+      "evidence": [
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481"
+      ],
+      "request_shape": {
+        "configuration": {
+          "description": "string"
+        },
+        "image": "null",
+        "mobileHide": "null",
+        "mobileOrder": "null",
+        "title": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/dashboard/{id}": {
+      "method": "GET",
+      "path": "/api/dashboard/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards/all/{id}"
+      ],
+      "evidence": [
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/dashboard/home": {
+      "method": "GET",
+      "path": "/api/dashboard/home",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/dashboards/all": {
+      "method": "GET",
+      "path": "/api/dashboards/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards/all",
+        "/dashboards/all/{id}"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "POST /api/device": {
+      "method": "POST",
+      "path": "/api/device",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c"
+      ],
+      "request_shape": {
+        "additionalInfo": {
+          "description": "string",
+          "gateway": "boolean",
+          "overwriteActivityTime": "boolean"
+        },
+        "customerId": "null",
+        "deviceProfileId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "label": "string",
+        "name": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/device-connectivity/{id}": {
+      "method": "GET",
+      "path": "/api/device-connectivity/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "coap": {
+          "coap": "string",
+          "coaps": [
+            "string"
+          ],
+          "docker": {
+            "coap": "string",
+            "coaps": "string"
+          }
+        },
+        "http": {
+          "http": "string",
+          "https": "string"
+        },
+        "mqtt": {
+          "docker": {
+            "mqtt": "string",
+            "mqtts": "string"
+          },
+          "mqtt": "string",
+          "mqtts": [
+            "string"
+          ]
+        }
+      }
+    },
+    "POST /api/device-with-credentials": {
+      "method": "POST",
+      "path": "/api/device-with-credentials",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc"
+      ],
+      "request_shape": {
+        "credentials": {
+          "credentialsId": "string",
+          "credentialsType": "string",
+          "credentialsValue": "null"
+        },
+        "device": {
+          "additionalInfo": {
+            "description": "string",
+            "gateway": "boolean",
+            "overwriteActivityTime": "boolean"
+          },
+          "customerId": "null",
+          "deviceProfileId": {
+            "entityType": "string",
+            "id": "string"
+          },
+          "label": "string",
+          "name": "string"
+        }
+      },
+      "response_shape": {
+        "additionalInfo": {
+          "description": "string",
+          "gateway": "boolean",
+          "overwriteActivityTime": "boolean"
+        },
+        "createdTime": "number",
+        "customerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "deviceData": {
+          "configuration": {
+            "type": "string"
+          },
+          "transportConfiguration": {
+            "type": "string"
+          }
+        },
+        "deviceProfileId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "externalId": "null",
+        "firmwareId": "null",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "label": "string",
+        "name": "string",
+        "ownerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "softwareId": "null",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "type": "string",
+        "version": "number"
+      }
+    },
+    "GET /api/device/{id}/credentials": {
+      "method": "GET",
+      "path": "/api/device/{id}/credentials",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/device/info/{id}": {
+      "method": "GET",
+      "path": "/api/device/info/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/deviceInfos/all": {
+      "method": "GET",
+      "path": "/api/deviceInfos/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "POST /api/deviceProfile": {
+      "method": "POST",
+      "path": "/api/deviceProfile",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/profiles/deviceProfiles"
+      ],
+      "evidence": [
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0"
+      ],
+      "request_shape": {
+        "defaultQueueName": "null",
+        "description": "string",
+        "image": "null",
+        "name": "string",
+        "profileData": {
+          "configuration": {
+            "type": "string"
+          },
+          "provisionConfiguration": {
+            "type": "string"
+          },
+          "transportConfiguration": {
+            "type": "string"
+          }
+        },
+        "provisionType": "string",
+        "transportType": "string",
+        "type": "string"
+      },
+      "response_shape": {
+        "createdTime": "number",
+        "default": "boolean",
+        "defaultDashboardId": "null",
+        "defaultEdgeRuleChainId": "null",
+        "defaultQueueName": "null",
+        "defaultRuleChainId": "null",
+        "description": "string",
+        "externalId": "null",
+        "firmwareId": "null",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "image": "null",
+        "name": "string",
+        "profileData": {
+          "alarms": "null",
+          "configuration": {
+            "type": "string"
+          },
+          "provisionConfiguration": {
+            "provisionDeviceSecret": "null",
+            "type": "string"
+          },
+          "transportConfiguration": {
+            "type": "string"
+          }
+        },
+        "provisionDeviceKey": "null",
+        "provisionType": "string",
+        "softwareId": "null",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "transportType": "string",
+        "type": "string",
+        "version": "number"
+      }
+    },
+    "GET /api/deviceProfile/{id}": {
+      "method": "GET",
+      "path": "/api/deviceProfile/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/profiles/deviceProfiles"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/deviceProfileInfo/{id}": {
+      "method": "GET",
+      "path": "/api/deviceProfileInfo/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/deviceProfileInfo/default": {
+      "method": "GET",
+      "path": "/api/deviceProfileInfo/default",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "defaultDashboardId": "null",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "image": "null",
+        "name": "string",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "transportType": "string",
+        "type": "string"
+      }
+    },
+    "GET /api/deviceProfileInfos": {
+      "method": "GET",
+      "path": "/api/deviceProfileInfos",
+      "query_params": [
+        "pageSize",
+        "page",
+        "textSearch",
+        "sortProperty",
+        "sortOrder"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/calculatedFields"
+      ],
+      "evidence": [
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [
+          {
+            "defaultDashboardId": "null",
+            "id": {
+              "entityType": "string",
+              "id": "string"
+            },
+            "image": "null",
+            "name": "string",
+            "tenantId": {
+              "entityType": "string",
+              "id": "string"
+            },
+            "transportType": "string",
+            "type": "string"
+          }
+        ],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/deviceProfiles": {
+      "method": "GET",
+      "path": "/api/deviceProfiles",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/profiles/deviceProfiles"
+      ],
+      "evidence": [
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [
+          {
+            "createdTime": "number",
+            "default": "boolean",
+            "defaultDashboardId": "null",
+            "defaultEdgeRuleChainId": "null",
+            "defaultQueueName": "null",
+            "defaultRuleChainId": "null",
+            "description": "string",
+            "externalId": "null",
+            "firmwareId": "null",
+            "id": {
+              "entityType": "string",
+              "id": "string"
+            },
+            "image": "null",
+            "name": "string",
+            "profileData": {
+              "alarms": "null",
+              "configuration": {
+                "type": "string"
+              },
+              "provisionConfiguration": {
+                "provisionDeviceSecret": "null",
+                "type": "string"
+              },
+              "transportConfiguration": {
+                "type": "string"
+              }
+            },
+            "provisionDeviceKey": "null",
+            "provisionType": "string",
+            "softwareId": "null",
+            "tenantId": {
+              "entityType": "string",
+              "id": "string"
+            },
+            "transportType": "string",
+            "type": "string",
+            "version": "number"
+          }
+        ],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "POST /api/entitiesQuery/find/keys": {
+      "method": "POST",
+      "path": "/api/entitiesQuery/find/keys",
+      "query_params": [
+        "attributes",
+        "timeseries"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/calculatedFields"
+      ],
+      "evidence": [
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef"
+      ],
+      "request_shape": {
+        "entityFilter": {
+          "deviceTypes": [
+            "string"
+          ],
+          "type": "string"
+        },
+        "pageLink": {
+          "page": "number",
+          "pageSize": "number"
+        }
+      },
+      "response_shape": null
+    },
+    "POST /api/events/{entityType}/{id}": {
+      "method": "POST",
+      "path": "/api/events/{entityType}/{id}",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "startTime",
+        "endTime",
+        "tenantId"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": {
+        "eventType": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/iot-hub/installedItems": {
+      "method": "GET",
+      "path": "/api/iot-hub/installedItems",
+      "query_params": [
+        "pageSize",
+        "page",
+        "itemTypes"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/iot-hub/installedItems/counts": {
+      "method": "GET",
+      "path": "/api/iot-hub/installedItems/counts",
+      "query_params": [
+        "itemType"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {}
+    },
+    "GET /api/mobile/qr/deepLink": {
+      "method": "GET",
+      "path": "/api/mobile/qr/deepLink",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": "string"
+    },
+    "GET /api/mobile/qr/merged": {
+      "method": "GET",
+      "path": "/api/mobile/qr/merged",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "androidEnabled": "boolean",
+        "appStoreLink": "string",
+        "createdTime": "number",
+        "googlePlayLink": "string",
+        "id": {
+          "id": "string"
+        },
+        "iosEnabled": "boolean",
+        "mobileAppBundleId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "qrCodeConfig": {
+          "badgeEnabled": "boolean",
+          "badgePosition": "string",
+          "qrCodeLabel": "string",
+          "qrCodeLabelEnabled": "boolean",
+          "showOnHomePage": "boolean"
+        },
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "useDefaultApp": "boolean",
+        "useSystemSettings": "boolean"
+      }
+    },
+    "GET /api/notifications": {
+      "method": "GET",
+      "path": "/api/notifications",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "unreadOnly"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/notification/inbox"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/ownerInfo/{entityType}/{id}": {
+      "method": "GET",
+      "path": "/api/ownerInfo/{entityType}/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "name": "string"
+      }
+    },
+    "GET /api/ownerInfos": {
+      "method": "GET",
+      "path": "/api/ownerInfos",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "textSearch"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/permissions/allowedPermissions": {
+      "method": "GET",
+      "path": "/api/permissions/allowedPermissions",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "allowedForGroupOwnerOnlyGroupOperations": [
+          "string"
+        ],
+        "allowedForGroupOwnerOnlyOperations": [
+          "string"
+        ],
+        "allowedForGroupRoleOperations": [
+          "string"
+        ],
+        "allowedResources": [
+          "string"
+        ],
+        "operationsByResource": {
+          "AGENT": [
+            "string"
+          ],
+          "AGENT_APP_PROFILE": [
+            "string"
+          ],
+          "AGENT_GROUP": [
+            "string"
+          ],
+          "AGENT_PROFILE": [
+            "string"
+          ],
+          "AI": [
+            "string"
+          ],
+          "AI_MODEL": [
+            "string"
+          ],
+          "ALARM": [
+            "string"
+          ],
+          "ALL": [
+            "string"
+          ],
+          "API_KEY": [
+            "string"
+          ],
+          "API_USAGE_STATE": [
+            "string"
+          ],
+          "ASSET": [
+            "string"
+          ],
+          "ASSET_GROUP": [
+            "string"
+          ],
+          "ASSET_PROFILE": [
+            "string"
+          ],
+          "AUDIT_LOG": [
+            "string"
+          ],
+          "BILLING": [
+            "string"
+          ],
+          "BLOB_ENTITY": [
+            "string"
+          ],
+          "CONVERTER": [
+            "string"
+          ],
+          "CUSTOMER": [
+            "string"
+          ],
+          "CUSTOMER_GROUP": [
+            "string"
+          ],
+          "DASHBOARD": [
+            "string"
+          ],
+          "DASHBOARD_GROUP": [
+            "string"
+          ],
+          "DEVICE": [
+            "string"
+          ],
+          "DEVICE_GROUP": [
+            "string"
+          ],
+          "DEVICE_PROFILE": [
+            "string"
+          ],
+          "DOMAIN": [
+            "string"
+          ],
+          "EDGE": [
+            "string"
+          ],
+          "EDGE_GROUP": [
+            "string"
+          ],
+          "ENTITY_VIEW": [
+            "string"
+          ],
+          "ENTITY_VIEW_GROUP": [
+            "string"
+          ],
+          "GROUP_PERMISSION": [
+            "string"
+          ],
+          "INTEGRATION": [
+            "string"
+          ],
+          "JOB": [
+            "string"
+          ],
+          "MOBILE_APP": [
+            "string"
+          ],
+          "MOBILE_APP_BUNDLE": [
+            "string"
+          ],
+          "MOBILE_APP_SETTINGS": [
+            "string"
+          ],
+          "NOTIFICATION": [
+            "string"
+          ],
+          "OAUTH2_CLIENT": [
+            "string"
+          ],
+          "OTA_PACKAGE": [
+            "string"
+          ],
+          "PROFILE": [
+            "string"
+          ],
+          "QUEUE": [
+            "string"
+          ],
+          "QUEUE_STATS": [
+            "string"
+          ],
+          "REPORT": [
+            "string"
+          ],
+          "REPORT_TEMPLATE": [
+            "string"
+          ],
+          "ROLE": [
+            "string"
+          ],
+          "RULE_CHAIN": [
+            "string"
+          ],
+          "SCHEDULER_EVENT": [
+            "string"
+          ],
+          "SECRET": [
+            "string"
+          ],
+          "TB_RESOURCE": [
+            "string"
+          ],
+          "TENANT": [
+            "string"
+          ],
+          "USER": [
+            "string"
+          ],
+          "USER_GROUP": [
+            "string"
+          ],
+          "VERSION_CONTROL": [
+            "string"
+          ],
+          "WHITE_LABELING": [
+            "string"
+          ],
+          "WIDGETS_BUNDLE": [
+            "string"
+          ],
+          "WIDGET_TYPE": [
+            "string"
+          ]
+        },
+        "userOwnerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "userPermissions": {
+          "genericPermissions": {
+            "ALL": [
+              "string"
+            ]
+          },
+          "groupPermissions": {},
+          "readAttrPermissions": {
+            "ADMIN_SETTINGS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_APP_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AI_MODEL": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ALARM": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_KEY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_USAGE_STATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "BLOB_ENTITY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CONVERTER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DOMAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "GROUP_PERMISSION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "INTEGRATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "JOB": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "NOTIFICATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OAUTH2_CLIENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OTA_PACKAGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE_STATS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT_TEMPLATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ROLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "RULE_CHAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SCHEDULER_EVENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SECRET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TB_RESOURCE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGETS_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGET_TYPE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            }
+          },
+          "readEntityPermissions": {
+            "ADMIN_SETTINGS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_APP_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AI_MODEL": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ALARM": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_KEY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_USAGE_STATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "BLOB_ENTITY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CONVERTER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DOMAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "GROUP_PERMISSION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "INTEGRATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "JOB": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "NOTIFICATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OAUTH2_CLIENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OTA_PACKAGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE_STATS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT_TEMPLATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ROLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "RULE_CHAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SCHEDULER_EVENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SECRET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TB_RESOURCE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGETS_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGET_TYPE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            }
+          },
+          "readGroupPermissions": {
+            "AGENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            }
+          },
+          "readTsPermissions": {
+            "ADMIN_SETTINGS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_APP_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AGENT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "AI_MODEL": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ALARM": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_KEY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "API_USAGE_STATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ASSET_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "BLOB_ENTITY": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CONVERTER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "CUSTOMER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DASHBOARD_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DEVICE_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "DOMAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "EDGE_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ENTITY_VIEW_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "GROUP_PERMISSION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "INTEGRATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "JOB": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "MOBILE_APP_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "NOTIFICATION": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OAUTH2_CLIENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "OTA_PACKAGE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "QUEUE_STATS": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "REPORT_TEMPLATE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "ROLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "RULE_CHAIN": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SCHEDULER_EVENT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "SECRET": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TB_RESOURCE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "TENANT_PROFILE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "USER_GROUP": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGETS_BUNDLE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            },
+            "WIDGET_TYPE": {
+              "entityGroupIds": [],
+              "hasGenericRead": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "GET /api/relations/info": {
+      "method": "GET",
+      "path": "/api/relations/info",
+      "query_params": [
+        "fromId",
+        "fromType"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/reportTemplateInfos/all": {
+      "method": "GET",
+      "path": "/api/reportTemplateInfos/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/reporting/templates"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/resource/dashboard/system/gateways_dashboard.json": {
+      "method": "GET",
+      "path": "/api/resource/dashboard/system/gateways_dashboard.json",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/gateways"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/resources/{id}/preview": {
+      "method": "GET",
+      "path": "/api/resources/{id}/preview",
+      "query_params": [
+        "v"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "POST /api/ruleChain": {
+      "method": "POST",
+      "path": "/api/ruleChain",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/ruleChains"
+      ],
+      "evidence": [
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47"
+      ],
+      "request_shape": {
+        "additionalInfo": {
+          "description": "string"
+        },
+        "debugMode": "null",
+        "name": "string",
+        "type": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/ruleChain/{id}": {
+      "method": "GET",
+      "path": "/api/ruleChain/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/ruleChains/{id}"
+      ],
+      "evidence": [
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/ruleChain/{id}/metadata": {
+      "method": "GET",
+      "path": "/api/ruleChain/{id}/metadata",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/ruleChains/{id}"
+      ],
+      "evidence": [
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/ruleChains": {
+      "method": "GET",
+      "path": "/api/ruleChains",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "type"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/ruleChains"
+      ],
+      "evidence": [
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/system/params": {
+      "method": "GET",
+      "path": "/api/system/params",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "aiEnabled": "boolean",
+        "allowKeyFiltersOrConditions": "boolean",
+        "allowedDashboardIds": [],
+        "availableLocales": [
+          "string"
+        ],
+        "calculatedFieldDebugPerTenantLimitsConfiguration": "string",
+        "converterDebugPerTenantLimitsConfiguration": "string",
+        "customerWhiteLabelingAllowed": "boolean",
+        "edgeEnabled": "boolean",
+        "edgeLicenseVersion": "number",
+        "edgesSupportEnabled": "boolean",
+        "edqsEnabled": "boolean",
+        "hasRepository": "boolean",
+        "integrationDebugPerTenantLimitsConfiguration": "string",
+        "intermediateAggregationIntervalInSecForCF": "number",
+        "iotHubBaseUrl": "string",
+        "maxArgumentsPerCF": "number",
+        "maxDataPointsPerRollingArg": "number",
+        "maxDatapointsLimit": "number",
+        "maxDebugModeDurationMinutes": "number",
+        "maxRelatedEntitiesToReturnPerCfArgument": "number",
+        "maxRelationLevelPerCfArgument": "number",
+        "maxResourceSize": "number",
+        "minAllowedAggregationIntervalInSecForCF": "number",
+        "minAllowedDeduplicationIntervalInSecForCF": "number",
+        "minAllowedScheduledUpdateIntervalInSecForCF": "number",
+        "mobileQrEnabled": "boolean",
+        "nullsOrderStrategy": "string",
+        "persistDeviceStateToTelemetry": "boolean",
+        "ruleChainDebugPerTenantLimitsConfiguration": "string",
+        "tbelEnabled": "boolean",
+        "trendzEnabled": "boolean",
+        "trendzSettings": "null",
+        "userSettings": {
+          "aiTour": {
+            "welcome": "number"
+          },
+          "openedMenuSections": []
+        },
+        "userTokenAccessEnabled": "boolean",
+        "whiteLabelingAllowed": "boolean"
+      }
+    },
+    "GET /api/tenant/dashboard/home/info": {
+      "method": "GET",
+      "path": "/api/tenant/dashboard/home/info",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/translation/full/en_US": {
+      "method": "GET",
+      "path": "/api/translation/full/en_US",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/usage": {
+      "method": "GET",
+      "path": "/api/usage",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "aiCredits": "number",
+        "alarms": "number",
+        "assets": "number",
+        "customers": "number",
+        "dashboards": "number",
+        "devices": "number",
+        "edges": "number",
+        "emails": "number",
+        "jsExecutions": "number",
+        "maxAiCredits": "number",
+        "maxAlarms": "number",
+        "maxAssets": "number",
+        "maxCustomers": "number",
+        "maxDashboards": "number",
+        "maxDevices": "number",
+        "maxEdges": "number",
+        "maxEmails": "number",
+        "maxJsExecutions": "number",
+        "maxReports": "number",
+        "maxSms": "number",
+        "maxTbelExecutions": "number",
+        "maxTransportMessages": "number",
+        "maxUsers": "number",
+        "reports": "number",
+        "sms": "number",
+        "smsEnabled": "boolean",
+        "tbelExecutions": "number",
+        "transportMessages": "number",
+        "users": "number"
+      }
+    },
+    "POST /api/user": {
+      "method": "POST",
+      "path": "/api/user",
+      "query_params": [
+        "sendActivationMail",
+        "entityGroupIds"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2"
+      ],
+      "request_shape": {
+        "additionalInfo": {
+          "defaultDashboardFullscreen": "boolean",
+          "defaultDashboardId": "null",
+          "description": "string",
+          "homeDashboardHideToolbar": "boolean",
+          "homeDashboardId": "null"
+        },
+        "authority": "string",
+        "customerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "email": "string",
+        "firstName": "string",
+        "lastName": "string"
+      },
+      "response_shape": null
+    },
+    "GET /api/user/{id}": {
+      "method": "GET",
+      "path": "/api/user/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "additionalInfo": {
+          "authProviderName": "string",
+          "lang": "string",
+          "lastLoginTs": "number",
+          "privacyPolicyAccepted": "boolean",
+          "privacyPolicyAcceptedTs": "number",
+          "termsOfUseAccepted": "boolean",
+          "termsOfUseAcceptedTs": "number",
+          "userActivated": "boolean",
+          "userCredentialsEnabled": "boolean"
+        },
+        "authority": "string",
+        "createdTime": "number",
+        "customMenuId": "null",
+        "customerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "email": "string",
+        "externalId": "null",
+        "firstName": "string",
+        "id": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "lastName": "null",
+        "name": "string",
+        "ownerId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "phone": "null",
+        "tenantId": {
+          "entityType": "string",
+          "id": "string"
+        },
+        "version": "number"
+      }
+    },
+    "GET /api/user/{id}/activationLinkInfo": {
+      "method": "GET",
+      "path": "/api/user/{id}/activationLinkInfo",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/user/dashboards": {
+      "method": "GET",
+      "path": "/api/user/dashboards",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "userId",
+        "operation"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home",
+        "/dashboards/all/{id}"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "last": [],
+        "starred": []
+      }
+    },
+    "GET /api/user/dashboards/{id}/VISIT": {
+      "method": "GET",
+      "path": "/api/user/dashboards/{id}/VISIT",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards/all/{id}"
+      ],
+      "evidence": [
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/user/info/{id}": {
+      "method": "GET",
+      "path": "/api/user/info/{id}",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "PUT /api/user/settings": {
+      "method": "PUT",
+      "path": "/api/user/settings",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/dashboards/all"
+      ],
+      "evidence": [
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481"
+      ],
+      "request_shape": {
+        "aiTour": {
+          "aiButton": "number",
+          "welcome": "number"
+        }
+      },
+      "response_shape": null
+    },
+    "GET /api/user/settings/GETTING_STARTED": {
+      "method": "GET",
+      "path": "/api/user/settings/GETTING_STARTED",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {}
+    },
+    "GET /api/user/settings/QUICK_LINKS": {
+      "method": "GET",
+      "path": "/api/user/settings/QUICK_LINKS",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {}
+    },
+    "GET /api/userInfos/all": {
+      "method": "GET",
+      "path": "/api/userInfos/all",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "includeCustomers"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/v2/alarm/{entityType}/{id}": {
+      "method": "GET",
+      "path": "/api/v2/alarm/{entityType}/{id}",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "statusList"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    },
+    "GET /api/v2/alarms": {
+      "method": "GET",
+      "path": "/api/v2/alarms",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "statusList"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/alarms/alarms"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/versions/published": {
+      "method": "GET",
+      "path": "/api/versions/published",
+      "query_params": [
+        "pageSize",
+        "page",
+        "sortProperty",
+        "sortOrder",
+        "type",
+        "ceOnly",
+        "tbVersion"
+      ],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/home"
+      ],
+      "evidence": [
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "data": [
+          {
+            "builtIn": "boolean",
+            "categories": [
+              "string"
+            ],
+            "ceOnly": "boolean",
+            "changelog": "string",
+            "checksum": "string",
+            "color": "null",
+            "createdTime": "number",
+            "creatorAffiliateId": "null",
+            "creatorAvatarUrl": "string",
+            "creatorContactEmail": "string",
+            "creatorDescription": "string",
+            "creatorDisplayName": "string",
+            "creatorId": "string",
+            "creatorVerified": "boolean",
+            "creatorWebsite": "string",
+            "dataDescriptor": {
+              "description": "string",
+              "installTimeoutMs": "number",
+              "title": "string",
+              "type": "string"
+            },
+            "description": "string",
+            "file": "string",
+            "icon": "null",
+            "id": "string",
+            "image": "string",
+            "installCount": "number",
+            "itemId": "string",
+            "listingSlug": "string",
+            "maxTbVersion": "null",
+            "minTbVersion": "number",
+            "name": "string",
+            "peOnly": "boolean",
+            "publishedTime": "number",
+            "relatedItems": [],
+            "resources": [
+              {
+                "id": "string",
+                "type": "string"
+              }
+            ],
+            "status": "string",
+            "submittedTime": "null",
+            "tags": [],
+            "totalInstallCount": "number",
+            "type": "string",
+            "uploadedByUserId": "null",
+            "useCases": [
+              "string"
+            ],
+            "version": "string"
+          }
+        ],
+        "hasNext": "boolean",
+        "totalElements": "number",
+        "totalPages": "number"
+      }
+    },
+    "GET /api/whiteLabel/whiteLabelParams": {
+      "method": "GET",
+      "path": "/api/whiteLabel/whiteLabelParams",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices",
+        "/home",
+        "/dashboards",
+        "/alarms",
+        "/notification",
+        "/reporting",
+        "/entities/gateways",
+        "/profiles/deviceProfiles",
+        "/entities/devices/all",
+        "/customers/all",
+        "/entities/assets/all",
+        "/dashboards/all",
+        "/users/all",
+        "/calculatedFields",
+        "/ruleChains",
+        "/settings/home"
+      ],
+      "evidence": [
+        "ev_54d904cf6d7ad5cb32c1022503c178c4d98a0fae39cd8ae67d227fdbc6d344cc",
+        "ev_bc4cc018415ceab00b833e1342e94a0c7b26cf98db7e385ced56c23dc319fa50",
+        "ev_2b9ca053845287738a2a686e42f923c2b87cf60188985f4adae14420e33498c0",
+        "ev_8ed3adfdd44ea6265bdd6a57cfb710ea0e7301d33691a38cefd0bbefca25e0a6",
+        "ev_cde711ca06c06b8e4546ad501664d7b144b73a2bae084dc4aedc4b50fe562dfc",
+        "ev_5e3075196a33e35ab0c60ff258f8e941c834fdca681989630917a6a5ec1f002c",
+        "ev_f47f9b48b988273e720a5d219e68d08806adb2a645520da0d54e234aceb6efdc",
+        "ev_3449161ca885ed821e84efabc236eb9c0cb4855601fd18c6c2b51e6c2e06eb51",
+        "ev_62a4f053156d883ba6b94d0fd197a00b957f7347ecfd0689c5e296e59f39f4ad",
+        "ev_04bc10b691e01d89a7bc669e601f51210cc483240a2edee18bdb64ea98c1a3e9",
+        "ev_0d6c14ec07e74abc2e3f443aeac5d90d075c5be2ea185307aad51a1969bbe481",
+        "ev_3d527ab205f5bfd2cc1a643905bb0bdff8a56c92d07e6e92c20155547e6b7bc2",
+        "ev_de32e3ca9feffcc597763cbe3977552b66f7b914d2a770c3a4abdd7656dc5acd",
+        "ev_0917774fc68c562046bd9411d5fda255ec0a77d62096412489d4dd591c7d5250",
+        "ev_68c5abbc4aba929c41f981b9069275ca9abbbae3f7307c43d65a9c74a0cbfdef",
+        "ev_cdf6b8622316ce339e571a686ce3f6bdb62c0c089be89c92bbcd814f550e4d47",
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a",
+        "ev_d52e584c743463f4b53a0375b2dbaa0f7f6d300fec5468a6bf98653b7fb0819a"
+      ],
+      "request_shape": null,
+      "response_shape": {
+        "appTitle": "null",
+        "collapsedLogoImageUrl": "null",
+        "customCss": "null",
+        "enableHelpLinks": "boolean",
+        "favicon": "null",
+        "helpLinkBaseUrl": "string",
+        "hideConnectivityDialog": "null",
+        "logoImageHeight": "null",
+        "logoImageUrl": "null",
+        "overrideTrendzName": "null",
+        "paletteSettings": "null",
+        "platformName": "null",
+        "platformVersion": "null",
+        "primaryColorPanels": "null",
+        "showNameVersion": "null",
+        "uiHelpBaseUrl": "null",
+        "whiteLabelingEnabled": "boolean"
+      }
+    },
+    "GET /api/widgetsBundles": {
+      "method": "GET",
+      "path": "/api/widgetsBundles",
+      "query_params": [],
+      "statuses": [
+        200
+      ],
+      "seen_on": [
+        "/entities/devices/all",
+        "/entities/assets/all",
+        "/customers/all",
+        "/users/all"
+      ],
+      "evidence": [
+        "ev_146bc4f15fe64056859b786f9be03acfd5d8c600be5d67dbbc074221003b18af",
+        "ev_909dce565837ad235fb991ffc5e5a3afe50dd69132ea304cb7ad1debc3d9910a"
+      ],
+      "request_shape": null,
+      "response_shape": null
+    }
+  }
+}

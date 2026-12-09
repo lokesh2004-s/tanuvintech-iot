@@ -1,0 +1,3 @@
+SPDX-FileCopyrightText: Copyright Tanuvintech
+SPDX-License-Identifier: Apache-2.0
+Tanuvintech code, not derived from ThingsBoard CE.

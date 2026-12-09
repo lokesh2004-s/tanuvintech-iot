@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# Tanuvintech local development stack (M0): PostgreSQL 16 + TimescaleDB, the server, nginx with the UI.
+#
+#   cp deploy/.env.example deploy/.env     # then edit the placeholders
+#   docker compose -f deploy/docker-compose.yml up --build
+#
+# Build the server jar and the UI first (see README.md "Local development"); the images copy them.
+# Production deployment (TLS, certbot, backups, tuning) is milestone M1.
+
+name: tanuvintech
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.22.1-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${TVT_DB_NAME:-tanuvintech}
+      POSTGRES_USER: ${TVT_DB_USER:-tanuvintech}
+      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  tvt-server:
+    build:
+      context: ..
+      dockerfile: deploy/server/Dockerfile
+    image: tanuvintech/tvt-server:dev
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      # Demo credentials for the first sysadmin live only in this seed config.
+      - seed/demo.env
+    environment:
+      TVT_DB_HOST: postgres
+      TVT_DB_PORT: "5432"
+      TVT_DB_NAME: ${TVT_DB_NAME:-tanuvintech}
+      TVT_DB_USER: ${TVT_DB_USER:-tanuvintech}
+      TVT_DB_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      # Monolith, in-process queue, TimescaleDB only (ARCHITECTURE.md §3, §5, §6). These are also the defaults.
+      TB_SERVICE_TYPE: monolith
+      TB_QUEUE_TYPE: in-memory
+      DATABASE_TS_TYPE: timescale
+      DATABASE_TS_LATEST_TYPE: timescale
+      CACHE_TYPE: caffeine
+      JAVA_OPTS: ${TVT_JAVA_OPTS:--Xms512m -Xmx2560m}
+    volumes:
+      - tvtdata:/data
+    ports:
+      - "${TVT_MQTT_PORT:-1883}:1883"
+    healthcheck:
+      # 401 from the API means the server is up and enforcing auth
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/user | grep -qE '^(200|401)$'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: deploy/nginx/Dockerfile
+    image: tanuvintech/tvt-web:dev
+    restart: unless-stopped
+    depends_on:
+      tvt-server:
+        condition: service_started
+    ports:
+      - "${TVT_HTTP_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  tvtdata:

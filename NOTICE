@@ -1,0 +1,17 @@
+Tanuvintech IoT Platform
+Copyright Tanuvintech
+
+This product includes software developed by The ThingsBoard Authors
+(ThingsBoard Community Edition, https://github.com/thingsboard/thingsboard),
+licensed under the Apache License, Version 2.0. See LICENSE.
+
+  Upstream tag:    v4.3.1.9
+  Upstream commit: d13c25a6f73880a6a4cd65fe5bcac981cda822b7
+
+The upstream source tree did not contain a NOTICE file at that tag. Every upstream file keeps its
+original SPDX header. Files changed by Tanuvintech carry a "Modified by Tanuvintech" comment and are
+listed in docs/PROVENANCE.md (server) and ui/PROVENANCE.md (UI). New Tanuvintech files carry a
+Tanuvintech SPDX header and live under org.tanuvintech.* (server) and ui/src/app/tvt/ (UI).
+
+"ThingsBoard" is a trademark of its owner. Tanuvintech is not affiliated with or endorsed by
+ThingsBoard, Inc.; the name is used here only to identify the origin of the code.
