@@ -16,6 +16,7 @@ COPY backend/application/src/main/data /usr/share/tvt/data
 # Same as the upstream copy-data step: installer SQL from dao/ goes into data/sql
 COPY backend/dao/src/main/resources/sql /usr/share/tvt/data/sql
 COPY backend/application/target/thingsboard-*-boot.jar /usr/share/tvt/bin/tvt-server.jar
+COPY deploy/server/sql /usr/share/tvt/data/sql/tvt
 COPY --chmod=0755 deploy/server/entrypoint.sh /usr/share/tvt/bin/entrypoint.sh
 
 USER tvt

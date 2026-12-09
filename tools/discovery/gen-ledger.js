@@ -89,6 +89,11 @@ const unknowns = [
   // Found in M0 (not REA registry entries): flagged so they are never treated as observed.
   ['tvt_m0_fork_base', 'high', 'The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base?', 'PROVENANCE.md; verify per obligation in M3–M7'],
   ['tvt_m0_upstream_license', 'medium', 'ThingsBoard 4.4.0 and later is BUSL-1.1, so no upstream change after the 4.3.x Apache-2.0 line can be merged. How will security fixes be handled?', 'PROVENANCE.md; owner decision on update policy'],
+  // Found in M1 (assumptions in the production deploy, not observed).
+  ['tvt_m1_backup_disk', 'high', 'Backups default to the same 200 GB disk as the database. A year of telemetry (85–135 GB, §5) plus dumps, a base backup and up to a week of WAL may not fit, and a same-disk backup does not survive a disk loss. Size of nightly dumps and daily WAL at the real load is unmeasured.', 'OPERATIONS.md "Backups"; measure in M4; owner decision on a second volume / off-site target'],
+  ['tvt_m1_mqtts_cert_reload', 'medium', 'The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days.', 'deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added'],
+  ['tvt_m1_csp_unsafe_eval', 'medium', "The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards.", 'deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9'],
+  ['tvt_m1_compression_ratio', 'medium', 'The restore test measured 2.9x compression on random synthetic values, far below the 10–20x assumed in §5. Real sensor data compresses better, but the ratio is still unmeasured.', 'tests/deploy/restore-test.sh (info line); M4 load test with the simulator'],
 ];
 
 const cnt = (k, v) => rows.filter(r => r[k] === v).length;
@@ -144,7 +149,7 @@ L.push(`| Static-only endpoints left out as OUT, summarised in API-COVERAGE.md |
 L.push('');
 L.push('## Open unknowns');
 L.push('');
-L.push('These come from the REA `record_unknown` registry, plus `tvt_m0_*` items found while building M0. Each one is designed and flagged, never presented as observed.');
+L.push('These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found while building each milestone. Each one is designed and flagged, never presented as observed.');
 L.push('');
 L.push('| Unknown | Severity | Question | Where designed |');
 L.push('|---|---|---|---|');

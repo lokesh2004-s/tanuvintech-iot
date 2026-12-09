@@ -2,7 +2,7 @@
 
 Self-hostable IoT platform: 1,000 devices on one 4 vCPU / 8 GB / 200 GB server, run with `docker compose`.
 
-**Status:** Phase 3 build, milestone **M0** (repository bootstrap) done. See [CHANGELOG.md](CHANGELOG.md),
+**Status:** Phase 3 build, milestone **M1** (production deploy) done. See [CHANGELOG.md](CHANGELOG.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/LEDGER.md](docs/LEDGER.md).
 
 ## Layout

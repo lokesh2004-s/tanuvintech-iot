@@ -9,3 +9,9 @@
 !deploy/nginx/tvt.conf
 !deploy/nginx/docs
 !ui/target/generated-resources/public
+!deploy/server/sql
+!deploy/nginx/tvt-prod.conf.template
+!deploy/nginx/snippets
+!deploy/nginx/tvt-mode.sh
+!deploy/certbot/*.sh
+!deploy/backup/*.sh

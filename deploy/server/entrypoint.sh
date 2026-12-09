@@ -33,6 +33,13 @@ if [ "$has_users" = "t" ]; then
   installed="$(psql -tAc "select exists(select 1 from tb_user where authority = 'SYS_ADMIN')")"
 fi
 if [ "$installed" != "t" ]; then
+  if [ "${TVT_PROFILE:-local}" = "production" ]; then
+    # Production seeding never uses the local demo config (deploy/seed/demo.env, *@tanuvintech.local).
+    case "${TVT_SEED_SYSADMIN_EMAIL:-}" in
+      "") echo "tvt: TVT_SEED_SYSADMIN_EMAIL / TVT_SEED_SYSADMIN_PASSWORD must be set in deploy/.env for the first start" >&2; exit 1 ;;
+      *@tanuvintech.local) echo "tvt: refusing to seed production with the demo sysadmin from deploy/seed/demo.env" >&2; exit 1 ;;
+    esac
+  fi
   echo "tvt: database not installed yet, installing schema and system data (first start)..."
   # shellcheck disable=SC2086
   java $JAVA_OPTS -cp "$JAR" \
@@ -43,6 +50,15 @@ if [ "$installed" != "t" ]; then
     -Dspring.jpa.hibernate.ddl-auto=none \
     org.springframework.boot.loader.launch.PropertiesLauncher
   echo "tvt: install finished."
+fi
+
+# TimescaleDB compression and retention policies for ts_kv (ARCHITECTURE.md §5); idempotent, every start.
+if [ "${DATABASE_TS_TYPE:-timescale}" = "timescale" ] && [ "${TVT_TS_POLICIES:-on}" = "on" ]; then
+  echo "tvt: applying TimescaleDB policies (compress after ${TVT_TS_COMPRESS_AFTER_DAYS:-7} d, retention ${TVT_TS_RETENTION_DAYS:-365} d)"
+  psql -q -v ON_ERROR_STOP=1 \
+    -v compress_days="${TVT_TS_COMPRESS_AFTER_DAYS:-7}" \
+    -v retention_days="${TVT_TS_RETENTION_DAYS:-365}" \
+    -f /usr/share/tvt/data/sql/tvt/tvt-timescale-policies.sql
 fi
 
 echo "tvt: starting server..."

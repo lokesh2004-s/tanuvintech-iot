@@ -2,6 +2,83 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M1 — Production deploy (2026-12-09)
+
+### Production compose (`deploy/docker-compose.prod.yml`)
+
+- **nginx** (`TVT_NGINX_MODE=production`): TLS 1.2/1.3 only (Mozilla intermediate ciphers) on 443, HTTP→HTTPS
+  redirect on 80 except the ACME challenge path, HSTS (1 year), CSP, X-Frame-Options, Referrer-Policy,
+  X-Content-Type-Options, Permissions-Policy, no version in the `Server` header. It reloads by itself when the
+  certificate changes. The same image keeps M0's plain-HTTP config in local mode.
+- **cert-init** (one-shot) and **certbot** (profile `letsencrypt`, image `certbot/certbot:v5.11.0`): a self-signed
+  placeholder certificate lets the stack start, then Let's Encrypt HTTP-01 issuance (ECDSA) and a renewal attempt
+  every 12 hours. Domain, email and agreement to the Let's Encrypt terms come from `deploy/.env`. Certificates live
+  in `deploy/certs/` (gitignored).
+- **MQTTS 8883** on the same certificate (CE PEM credentials). Plain MQTT 1883 stays on (D14) and can be turned off with
+  `TVT_MQTT_PLAIN_BIND=127.0.0.1`. `deploy/scripts/mqtts-cert-reload.sh` (host cron) restarts the server only when
+  MQTTS serves an outdated certificate.
+- **PostgreSQL 16 + TimescaleDB 2.22.1** tuned for 8 GB: `shared_buffers=2GB`, `effective_cache_size=4GB`,
+  `work_mem=16MB`, `maintenance_work_mem=512MB`, WAL compression, `max_wal_size=4GB`, data checksums, timescaledb-tune
+  off, telemetry off. Memory limits: postgres and server 3.5 GB each. Log rotation on every container.
+- **Server**: `-Xms1g -Xmx2560m`, G1, exit on OOM. 1-day `ts_kv` chunks. New
+  `deploy/server/sql/tvt-timescale-policies.sql`, applied idempotently on every start: compression after 7 days
+  (segment by `entity_id, key`) and retention 365 days, set by `TVT_TS_COMPRESS_AFTER_DAYS` and `TVT_TS_RETENTION_DAYS`.
+- **Production seeding**: the production compose never reads `deploy/seed/demo.env`. The entrypoint refuses to
+  install with missing seed credentials or with the demo account (`*@tanuvintech.local`) when `TVT_PROFILE=production`.
+- **backup** container (same TimescaleDB image, so tool versions always match): nightly `pg_dump` with SHA-256 and a
+  version metadata file, a weekly `pg_basebackup`, and a continuous gzip WAL archive (`archive_mode=on`,
+  `archive_timeout=900`). Pruning keeps 3 dumps and 1 base backup, and drops archived WAL older than the oldest base
+  backup kept. It takes a first dump and base backup on first start, and its health check fails when the last dump is
+  over 26 hours old. `restore-dump.sh` refuses to overwrite a database without `--force`, checks the checksum and
+  the TimescaleDB version, and wraps the restore in `timescaledb_pre_restore()`/`post_restore()`.
+  `pitr-prepare.sh` prepares a point-in-time recovery.
+- `deploy/.env.example` covers every production variable with placeholders only. `deploy/scripts/disk-check.sh` is a
+  cron alert for disk usage and stale dumps.
+- `.dockerignore` lets the new deploy files into the build context. `deploy/backups/` and `deploy/.smoke/` are gitignored.
+
+### Docs
+
+- New `docs/OPERATIONS.md`: fresh-server deploy, certificates (issue, renew, staging, own certificate), backups and
+  disk budget, restore from a dump (same and new server), point-in-time recovery, upgrades (release, TimescaleDB
+  minor, PostgreSQL major), disk monitoring, and how to run the deployment tests.
+- LEDGER: four new flagged items: `tvt_m1_backup_disk` (high), `tvt_m1_mqtts_cert_reload`, `tvt_m1_csp_unsafe_eval`,
+  `tvt_m1_compression_ratio`. The generator now names them `tvt_m<N>_*`.
+
+### Tests (both pass locally)
+
+- `tests/deploy/restore-test.sh` (21 checks):
+  - Loads the real CE `ts_kv` schema and the policies; checks the 1-day chunks and the policy settings.
+  - Runs the retention job (rows past 365 days dropped) and the compression job (23 of 23 old chunks compressed).
+  - Dump → brand-new server, matching on data fingerprint, compressed chunks, policy jobs and table count.
+  - Restore without `--force` refused; re-restore with `--force`; restore into a second database on the live server.
+  - PITR from base backup + WAL to a timestamp: exactly the state at that moment.
+  - The documented production PITR procedure (§5.2) was also run by hand against the test stack.
+- `tests/deploy/smoke-tls.sh` (72 checks): the full production stack with a self-signed certificate on high ports:
+  - Production seed guard.
+  - Redirect, ACME path and all security headers on UI, static files and API.
+  - Seed sysadmin login; the demo login is absent.
+  - TLS 1.0/1.1 refused and 1.2/1.3 (ECDHE) accepted on 443 and 8883.
+  - Same certificate on MQTTS, verified for the domain; MQTT/MQTTS CONNACK.
+  - PostgreSQL settings, data checksums, WAL archiving, policies on the installed schema.
+  - JVM `-Xmx2560m`, memory limits, first backups.
+  - Simulated renewal: nginx reloads by itself, and the MQTTS reload script restarts the server once and is a
+    no-op afterwards.
+  - Published host ports.
+- gitleaks clean; brand check clean (0 findings).
+
+### Known gaps carried forward
+
+- Backups share the database disk by default and need an off-site copy (LEDGER `tvt_m1_backup_disk`, owner decision).
+- Real Let's Encrypt issuance is not exercised (no public domain here). The certbot flow is covered only up to
+  the deploy hook. Run the first deploy with `TVT_LETSENCRYPT_STAGING=true`.
+- The CSP was not checked in a live browser session: the in-app browser does not open self-signed sites. Due with
+  the M5 dashboard E2E.
+- Compression ratio on real data unmeasured (M4). The synthetic random data in the restore test compresses 2.9×.
+- `.gitattributes` forcing LF for `deploy/**` is not added yet. Git stores these files with LF. With
+  `core.autocrlf=true`, a Windows checkout gets CRLF copies, and images built from that checkout would get
+  broken scripts. Build images from Linux checkouts, or add the attribute.
+- TimescaleDB stays at 2.22.1. M0 deferred revisiting the pin, and M1 did not change it.
+
 ## M0 — Repository bootstrap (2026-12-09)
 
 ### Fork base

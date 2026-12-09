@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# Extra services for tests/deploy/restore-test.sh, layered over deploy/docker-compose.prod.yml.
+# Relative paths resolve against deploy/ (the first compose file's directory).
+
+services:
+  # A brand-new database server (no data) to restore the nightly dump into: the "new server" case.
+  newserver:
+    image: tanuvintech/tvt-backup:${TVT_IMAGE_TAG:-prod}
+    profiles: ["restoretest"]
+    entrypoint: ["docker-entrypoint.sh"]
+    command: ["postgres"]
+    environment:
+      POSTGRES_USER: ${TVT_DB_USER:-tanuvintech}
+      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?}
+      POSTGRES_DB: postgres
+      TIMESCALEDB_TELEMETRY: "off"
+      NO_TS_TUNE: "true"
+      # Unix socket: also used by the image init scripts while the temporary init server runs without TCP
+      PGHOST: /var/run/postgresql
+      PGUSER: ${TVT_DB_USER:-tanuvintech}
+      PGPASSWORD: ${TVT_DB_PASSWORD:?}
+      PGDATABASE: ${TVT_DB_NAME:-tanuvintech}
+    volumes:
+      - ${TVT_BACKUP_DIR:-./backups}:/backups:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost"]
+      interval: 2s
+      retries: 60
+
+  # Point-in-time recovery: step 1 lays out the data directory from the latest base backup ...
+  pitr-prep:
+    image: tanuvintech/tvt-backup:${TVT_IMAGE_TAG:-prod}
+    profiles: ["restoretest"]
+    entrypoint: ["/opt/tvt/pitr-prepare.sh"]
+    volumes:
+      - ${TVT_BACKUP_DIR:-./backups}:/backups:ro
+      - pitrdata:/pitrdata
+
+  # ... step 2 starts PostgreSQL on it, replaying the WAL archive up to the target time.
+  # Recovery refuses settings lower than the primary's (max_connections, max_worker_processes, max_wal_senders),
+  # so these match deploy/docker-compose.prod.yml. In production PITR runs in the postgres service itself.
+  pitr:
+    image: timescale/timescaledb:2.22.1-pg16
+    profiles: ["restoretest"]
+    command: ["postgres", "-c", "max_connections=100", "-c", "max_worker_processes=16", "-c", "max_wal_senders=4",
+              "-c", "shared_preload_libraries=timescaledb", "-c", "timescaledb.max_background_workers=8"]
+    environment:
+      PGDATA: /pitrdata/pgdata
+      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?}
+    volumes:
+      - pitrdata:/pitrdata
+      - ${TVT_BACKUP_DIR:-./backups}/wal:/wal-archive:ro
+
+volumes:
+  pitrdata:

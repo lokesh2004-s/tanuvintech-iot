@@ -1,0 +1,247 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# Tanuvintech production stack (M1, ARCHITECTURE.md §3, §5, §9): one 4 vCPU / 8 GB / 200 GB server.
+#
+#   cp deploy/.env.example deploy/.env      # fill in every placeholder (docs/OPERATIONS.md)
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+#
+# Services: postgres (PostgreSQL 16 + TimescaleDB, tuned for 8 GB, WAL archiving), tvt-server (HTTP behind
+# nginx, MQTT 1883 and MQTTS 8883 published directly), nginx (TLS 443, HTTP->HTTPS redirect, ACME webroot),
+# cert-init (one-shot: certificate present before anything uses it), certbot (Let's Encrypt; compose profile
+# "letsencrypt", enabled with COMPOSE_PROFILES=letsencrypt in deploy/.env), backup (nightly pg_dump, weekly
+# base backup, WAL archive). Secrets come only from deploy/.env; deploy/seed/demo.env is never used here.
+
+name: ${TVT_STACK_NAME:-tanuvintech}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+x-db-env: &db-env
+  TVT_DB_NAME: ${TVT_DB_NAME:-tanuvintech}
+  TVT_DB_USER: ${TVT_DB_USER:-tanuvintech}
+  TVT_DB_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.22.1-pg16
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["sh", "/opt/tvt/pg-entrypoint.sh"]
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/tvt/pg_hba.conf
+      # Memory: 8 GB host budget (ARCHITECTURE.md §5)
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_connections=100
+      # 4 vCPU, SSD
+      - -c
+      - max_worker_processes=16
+      - -c
+      - max_parallel_workers=4
+      - -c
+      - max_parallel_workers_per_gather=2
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      # WAL, checkpoints, archiving (point-in-time recovery with the backup service)
+      - -c
+      - wal_level=replica
+      - -c
+      - wal_compression=on
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - min_wal_size=1GB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /wal-archive/%f.gz && gzip -1 -c %p > /wal-archive/%f.gz.part && mv /wal-archive/%f.gz.part /wal-archive/%f.gz
+      - -c
+      - archive_timeout=900
+      - -c
+      - max_wal_senders=4
+      # TimescaleDB
+      - -c
+      - shared_preload_libraries=timescaledb
+      - -c
+      - timescaledb.max_background_workers=8
+      - -c
+      - timescaledb.telemetry_level=off
+      - -c
+      - log_min_duration_statement=2000
+    environment:
+      POSTGRES_DB: ${TVT_DB_NAME:-tanuvintech}
+      POSTGRES_USER: ${TVT_DB_USER:-tanuvintech}
+      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      POSTGRES_INITDB_ARGS: --data-checksums
+      TIMESCALEDB_TELEMETRY: "off"
+      NO_TS_TUNE: "true"
+    shm_size: 1g
+    mem_limit: 3584m
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ${TVT_BACKUP_DIR:-./backups}/wal:/wal-archive
+      - ./postgres/pg_hba.conf:/etc/tvt/pg_hba.conf:ro
+      - ./postgres/entrypoint.sh:/opt/tvt/pg-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  cert-init:
+    build:
+      context: ..
+      dockerfile: deploy/certbot/Dockerfile
+    image: tanuvintech/tvt-certbot:${TVT_IMAGE_TAG:-prod}
+    entrypoint: ["/opt/tvt/cert-init.sh"]
+    restart: "no"
+    logging: *logging
+    environment:
+      TVT_DOMAIN: ${TVT_DOMAIN:?Set TVT_DOMAIN in deploy/.env}
+    volumes:
+      - ${TVT_CERTS_DIR:-./certs}/live:/certs/tvt
+      - ${TVT_CERTS_DIR:-./certs}/letsencrypt:/etc/letsencrypt
+
+  certbot:
+    image: tanuvintech/tvt-certbot:${TVT_IMAGE_TAG:-prod}
+    profiles: ["letsencrypt"]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 256m
+    depends_on:
+      nginx:
+        condition: service_started
+    environment:
+      TVT_DOMAIN: ${TVT_DOMAIN:?Set TVT_DOMAIN in deploy/.env}
+      TVT_LETSENCRYPT_EMAIL: ${TVT_LETSENCRYPT_EMAIL:-}
+      TVT_LETSENCRYPT_AGREE_TOS: ${TVT_LETSENCRYPT_AGREE_TOS:-}
+      TVT_LETSENCRYPT_STAGING: ${TVT_LETSENCRYPT_STAGING:-false}
+    volumes:
+      - ${TVT_CERTS_DIR:-./certs}/live:/certs/tvt
+      - ${TVT_CERTS_DIR:-./certs}/letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+
+  tvt-server:
+    build:
+      context: ..
+      dockerfile: deploy/server/Dockerfile
+    image: tanuvintech/tvt-server:${TVT_IMAGE_TAG:-prod}
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 3584m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cert-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *db-env
+      TVT_PROFILE: production
+      TVT_DB_HOST: postgres
+      TVT_DB_PORT: "5432"
+      # First start only: the installer creates this sysadmin. Remove the password from deploy/.env afterwards.
+      TVT_SEED_SYSADMIN_EMAIL: ${TVT_SEED_SYSADMIN_EMAIL:-}
+      TVT_SEED_SYSADMIN_PASSWORD: ${TVT_SEED_SYSADMIN_PASSWORD:-}
+      TB_SERVICE_TYPE: monolith
+      TB_QUEUE_TYPE: in-memory
+      DATABASE_TS_TYPE: timescale
+      DATABASE_TS_LATEST_TYPE: timescale
+      CACHE_TYPE: caffeine
+      # 1-day chunks (applies when the installer creates ts_kv); compression and retention policies
+      SQL_TIMESCALE_CHUNK_TIME_INTERVAL: "86400000"
+      TVT_TS_COMPRESS_AFTER_DAYS: ${TVT_TS_COMPRESS_AFTER_DAYS:-7}
+      TVT_TS_RETENTION_DAYS: ${TVT_TS_RETENTION_DAYS:-365}
+      JAVA_OPTS: ${TVT_JAVA_OPTS:--Xms1g -Xmx2560m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError}
+      # Plain MQTT (D14: on). Set TVT_MQTT_PLAIN_BIND=127.0.0.1 to turn it off for devices.
+      MQTT_BIND_ADDRESS: ${TVT_MQTT_PLAIN_BIND:-0.0.0.0}
+      # MQTTS with the same certificate as nginx (read at server start; see OPERATIONS.md "Certificates")
+      MQTT_SSL_ENABLED: "true"
+      MQTT_SSL_BIND_PORT: "8883"
+      MQTT_SSL_PROTOCOL: TLSv1.2
+      MQTT_SSL_CREDENTIALS_TYPE: PEM
+      MQTT_SSL_PEM_CERT: /certs/tvt/fullchain.pem
+      MQTT_SSL_PEM_KEY: /certs/tvt/privkey.pem
+      MQTT_SSL_PEM_KEY_PASSWORD: ""
+    volumes:
+      - tvtdata:/data
+      - ${TVT_CERTS_DIR:-./certs}/live:/certs/tvt:ro
+    ports:
+      - "${TVT_MQTT_PORT:-1883}:1883"
+      - "${TVT_MQTTS_PORT:-8883}:8883"
+    healthcheck:
+      # 401 from the API means the server is up and enforcing auth
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/user | grep -qE '^(200|401)$'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 90s
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: deploy/nginx/Dockerfile
+    image: tanuvintech/tvt-web:${TVT_IMAGE_TAG:-prod}
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 256m
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+      tvt-server:
+        condition: service_started
+    environment:
+      TVT_NGINX_MODE: production
+      TVT_DOMAIN: ${TVT_DOMAIN:?Set TVT_DOMAIN in deploy/.env}
+      TVT_CERT_WATCH_INTERVAL: ${TVT_CERT_WATCH_INTERVAL:-300}
+    volumes:
+      - ${TVT_CERTS_DIR:-./certs}/live:/certs/tvt:ro
+      - certbot-webroot:/var/www/certbot:ro
+    ports:
+      - "${TVT_HTTP_PORT:-80}:80"
+      - "${TVT_HTTPS_PORT:-443}:443"
+
+  backup:
+    build:
+      context: ..
+      dockerfile: deploy/backup/Dockerfile
+    image: tanuvintech/tvt-backup:${TVT_IMAGE_TAG:-prod}
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${TVT_DB_NAME:-tanuvintech}
+      PGUSER: ${TVT_DB_USER:-tanuvintech}
+      PGPASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      TVT_BACKUP_DUMP_SCHEDULE: ${TVT_BACKUP_DUMP_SCHEDULE:-30 2 * * *}
+      TVT_BACKUP_BASE_SCHEDULE: ${TVT_BACKUP_BASE_SCHEDULE:-0 3 * * 0}
+      TVT_BACKUP_KEEP_DUMPS: ${TVT_BACKUP_KEEP_DUMPS:-3}
+      TVT_BACKUP_KEEP_BASE: ${TVT_BACKUP_KEEP_BASE:-1}
+      TVT_BACKUP_ON_START: ${TVT_BACKUP_ON_START:-true}
+    volumes:
+      - ${TVT_BACKUP_DIR:-./backups}:/backups
+
+volumes:
+  pgdata:
+  tvtdata:
+  certbot-webroot:
