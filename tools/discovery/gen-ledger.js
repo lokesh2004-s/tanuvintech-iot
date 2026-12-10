@@ -126,6 +126,18 @@ Object.assign(CLOSED, {
   'N8 Devices (/entities/devices)': ['closed (M3)', F1], 'N11 Device profiles (/profiles/deviceProfiles)': ['closed (M3)', F1],
   'N16 Customers (/customers)': ['closed (M3)', F6],
   'Device profile details (7 tabs) + 3-step create wizard': ['closed (M3)', F1 + ' (wizard)'],
+});
+const DEV_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java';
+const m4 = t => ['closed (M4)', DEV_IT + '#' + t];
+Object.assign(CLOSED, {
+  'MQTT CONNECT with access token (username)': m4('mqttAuthenticationGoodBadAndRevokedTokens'),
+  'MQTT v1/devices/me/telemetry': m4('mqttTelemetryWithHashedToken'),
+  'MQTT v1/devices/me/attributes (+request/response)': m4('mqttAttributesRequestResponseAndSharedUpdates'),
+  'MQTT RPC topics': m4('mqttServerSideRpc'),
+  'HTTP POST /api/v1/{token}/telemetry': ['closed (M4)', DEV_IT + '#httpTelemetryAttributesAndErrors, #httpRevokedTokenIsRefused, #backPressurePausesMqttAndAnswers429'],
+  'HTTP POST /api/v1/{token}/attributes': m4('httpTelemetryAttributesAndErrors'),
+  'Device provisioning by profile key/secret': ['closed (M4)', DEV_IT + '#provisioningOverHttpAndMqtt; ' + ENT_IT + '#provisioningReturnsThePlainTokenToTheDevice'],
+  'Time series': ['closed (M4)', DEV_IT + '#mqttTelemetryWithHashedToken; load test in OPERATIONS.md "Load test"'],
 });// Backend parts done; the screen or the rest of the obligation stays open.
 const NOTES = {
   'N29 Two-factor authentication (/security-settings/2fa)': 'backend TOTP-only tested in TvtAuthHardeningIT (M2); screen open',
@@ -135,7 +147,8 @@ const NOTES = {
   'Device details drawer (10 tabs)': 'credentials dialog and check-connectivity tested in F1 (M3); other tabs not yet',
   'Customer details drawer (9 tabs, Hierarchy)': 'drawer opens with its tabs in F6 (M3); per-tab behaviour not yet',
   'User details drawer (7 tabs)': 'user creation and activation tested in F6 (M3); drawer tabs not yet',
-  'Device provisioning by profile key/secret': 'REST provisioning service tested in TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice (M3); device transport path in M4',
+  'Device provisioning by profile key/secret': 'REST provisioning service (M3) and the HTTP and MQTT device paths (M4) tested; still not observed on the reference',
+  'F2 MQTT/HTTP telemetry → charts': 'ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4, OPERATIONS.md "Load test"); live chart over WebSocket not yet (M5)',
   'Audit log entry': 'LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2)',
 };
 for (const r of rows) {
@@ -147,7 +160,7 @@ for (const r of rows) {
 // Unknowns (record_unknown registry, status open unless stated)
 const unknowns = [
   ['unk_79e942f7e90d', 'high', 'Login / token refresh / logout requests and token lifetimes. RESOLVED BY DESIGN in M2 (designed, not observed on the reference): POST /api/auth/login → 15-min JWT access + 7-day refresh; POST /api/auth/token rotates the pair on every use (reuse of a used refresh token revokes the whole session); POST /api/auth/logout and any password change/reset revoke refresh tokens, which are stored as SHA-256 hashes. Lockout 5 failures/15 min; per-IP and per-user rate limits (429). See docs/SECURITY.md.', 'SECURITY.md; ' + AUTH_IT],
-  ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path', 'FLOWS.md F2'],
+  ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). The live chart (WebSocket push to a widget) is still open for M5.', 'DEVICE_API.md; ' + DEV_IT + '; OPERATIONS.md "Load test"; FLOWS.md F2'],
   ['unk_e36394a40873', 'medium', 'Alarm rule save request and body', 'FLOWS.md F3'],
   ['unk_9f008e6a0d14', 'medium', 'Rule chain → alarm → notification at runtime', 'FLOWS.md F3'],
   ['unk_edb4f1cefc9f', 'medium', 'Dashboard public share mechanism and URL', 'FLOWS.md F5'],
@@ -155,7 +168,7 @@ const unknowns = [
   ['tvt_m0_fork_base', 'high', 'The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base?', 'PROVENANCE.md; verify per obligation in M3–M7'],
   ['tvt_m0_upstream_license', 'medium', 'ThingsBoard 4.4.0 and later is BUSL-1.1, so no upstream change after the 4.3.x Apache-2.0 line can be merged. How will security fixes be handled?', 'PROVENANCE.md; owner decision on update policy'],
   // Found in M1 (assumptions in the production deploy, not observed).
-  ['tvt_m1_backup_disk', 'high', 'Backups default to the same 200 GB disk as the database. A year of telemetry (85–135 GB, §5) plus dumps, a base backup and up to a week of WAL may not fit, and a same-disk backup does not survive a disk loss. Size of nightly dumps and daily WAL at the real load is unmeasured.', 'OPERATIONS.md "Backups"; measure in M4; owner decision on a second volume / off-site target'],
+  ['tvt_m1_backup_disk', 'high', 'Backups default to the same 200 GB disk as the database, and a same-disk backup does not survive a disk loss. MEASURED in M4 at 100 msg/s (dev PC, scaled; extrapolated to a year): database about 120–157 GB, one nightly dump about 38 GB (≈ 2.9 bytes per compressed row), a base backup close to the database size, WAL archive 6.3–7.5 GB/day (44–53 GB per week). Backups need roughly 290–320 GB beyond the database at one year: they do not fit. Still open: owner decision on a backup volume of at least 350 GB (250 GB with one dump) and the off-site target.', 'OPERATIONS.md §4.2, §9; simulator/loadtest/loadtest.mjs'],
   ['tvt_m1_mqtts_cert_reload', 'medium', 'The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days.', 'deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added'],
   ['tvt_m1_csp_unsafe_eval', 'medium', "The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards.", 'deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9'],
   // Found in M2 (designed, not observed).
@@ -164,13 +177,19 @@ const unknowns = [
   ['tvt_m2_refresh_reuse_grace', 'low', 'A used refresh token presented again within 10 s (tvt.security.refresh.reuse-grace-seconds) is refused but does not revoke the session, so two browser tabs refreshing at once do not log each other out. A thief who replays within those 10 s is refused but not detected.', 'RefreshTokenService.java; TvtAuthHardeningIT runs with grace 0'],
   ['tvt_m2_cross_tenant_403_vs_404', 'low', 'CE answers cross-tenant reads by id with 403 (permission denied) rather than 404, which confirms that the id exists. Ids are random UUIDs, so this leaks no data; changing it would touch every CE controller.', 'TvtCrossTenantIsolationIT report; SECURITY.md'],
   ['tvt_m2_upgrade_invalidates_tokens', 'low', 'Activation/reset tokens are now stored hashed and refresh tokens must be registered, so links and sessions issued before M2 stop working on upgrade (users log in again; pending links must be re-sent). No production data exists yet.', 'CHANGELOG M2'],
-  ['tvt_m1_compression_ratio', 'medium', 'The restore test measured 2.9x compression on random synthetic values, far below the 10–20x assumed in §5. Real sensor data compresses better, but the ratio is still unmeasured.', 'tests/deploy/restore-test.sh (info line); M4 load test with the simulator'],
+  ['tvt_m1_compression_ratio', 'medium', 'The restore test measured 2.9x compression on a tiny table of random values, far below the 10–20x assumed in §5. RESOLVED BY MEASUREMENT in M4 (synthetic values, not real sensors): a full day at production density compresses 34x for a random walk (5.0 bytes/row) and 21x for independent random values (8.1 bytes/row); the live load-test data 22x (7.4 bytes/row). Above the 8x fallback threshold. Text or JSON values were not measured.', 'OPERATIONS.md §9.2; simulator/loadtest/loadtest.mjs'],
   // Found in M3 (designed, not observed).
   ['tvt_m3_mqtt_basic_password', 'medium', 'MQTT basic credentials (client id / user name / password) keep the CE storage in credentials_value and are not hashed by Tanuvintech code. Only ACCESS_TOKEN credentials are hashed and shown once.', 'SECURITY.md §4a "Not covered"'],
   ['tvt_m3_reveal_in_memory', 'low', 'The shown-once plaintext token is kept in server memory for at most tvt.device-token.reveal-seconds (default 300) for the user who set it. A server restart in that window loses it (the user generates a new token); a second server would not see it.', 'DeviceTokenRevealStore.java; revisit if the server is scaled out'],
   ['tvt_m3_preprovisioned_token', 'low', 'Provisioning a pre-created device (allow-create off, device name exists) issues a fresh access token because the stored one is hashed; any token set earlier for that device stops working. CE returned the existing token.', 'DeviceProvisionServiceImpl.java; TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice'],
   ['tvt_m3_device_profile_wizard_steps', 'low', 'The reference (4.4.2) shows Alarm rules as the third step of the device-profile wizard. CE 4.3 has Details, Transport configuration, Device provisioning; alarm rules are a separate feature planned for M7.', 'tests/e2e/specs/f1-device-provisioning.spec.ts; M7'],
   ['tvt_m3_users_page', 'medium', 'The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet.', 'LEDGER N17; owner decision whether to build it'],
+  // Found in M4 (designed, not observed).
+  ['tvt_m4_sizing_revised', 'high', 'ARCHITECTURE.md §5 sizing revised by the M4 load test (dev PC, scaled, extrapolated linearly from 1.5 M live and 6.9 M sample rows): uncompressed rows are about 165 bytes, not 80, so the 7-day uncompressed window is about 40 GB, not 20 GB; compressed telemetry is 64–102 GB/year (assumed 50–100 GB); the database at one year is about 120–157 GB of 200 GB (assumed 85–135 GB). Compressing after 2 days instead of 7 would bring it to 90–129 GB. Owner decision on the compression window; the backup volume is tvt_m1_backup_disk.', 'OPERATIONS.md §9.3; ARCHITECTURE.md §5'],
+  ['tvt_m4_loadtest_partial', 'medium', 'The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: ingest-to-WebSocket (M5), a production host, a continuous hour.', 'OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live'],
+  ['tvt_m4_at_most_once_ingest', 'medium', 'The monolith uses the CE in-memory queue (§6). A message is acknowledged to the device (MQTT PUBACK, HTTP 200) once it is queued, before it is stored, so a tvt-server crash or restart loses what is still queued (at most the back-pressure capacity, 50,000 messages by default; normally under a second of traffic). Devices that need delivery guarantees must resend on reconnect.', 'DEVICE_API.md §6; ARCHITECTURE.md §6; revisit with a persistent queue if the server is scaled out'],
+  ['tvt_m4_gate_counts_all_topics', 'low', 'The back-pressure gate compares the total backlog of all in-memory queue topics (rule engine, core, notifications as well as telemetry) with tvt.ingest.queue-capacity. A rule chain that falls behind therefore also pauses device ingest. That is intended (it protects memory) but means the threshold is not a pure telemetry queue length.', 'IngestGate.java; TvtDeviceApiIT#backPressurePausesMqttAndAnswers429'],
+  ['tvt_m4_token_in_url', 'medium', 'The HTTP device API carries the access token in the URL path (CE design, R). The nginx access log now redacts it, but the nginx error log and any proxy in front of nginx can still record it. MQTT keeps the token out of URLs.', 'deploy/nginx/tvt-log.conf; DEVICE_API.md §2'],
   ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
 ];
 

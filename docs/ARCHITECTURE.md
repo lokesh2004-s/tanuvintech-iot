@@ -143,6 +143,11 @@ Each module is a package under `backend/` with an explicit public API. Rules:
 
 M4 measures the real compression ratio with the simulator. If it comes in below 8×, the fallback is to shorten the uncompressed window to 2 days and the raw retention per tenant (owner decision at that point).
 
+**Measured in M4** (OPERATIONS.md §9; dev PC, scaled, extrapolated): compression 21–34×, but uncompressed rows are
+about 165 bytes, so the 7-day window is about 40 GB and the database at one year about 120–157 GB of 200 GB. The
+assumptions above are kept as written; the revision and the open decisions (compression window, backup volume) are in
+LEDGER `tvt_m4_sizing_revised` and `tvt_m1_backup_disk`.
+
 **Memory** (8 GB):
 
 | Component | Allocation |

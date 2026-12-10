@@ -663,7 +663,8 @@ cache:
       timeToLiveInMinutes: "${CACHE_SPECS_RELATIONS_TTL:1440}" # Relations cache TTL
       maxSize: "${CACHE_SPECS_RELATIONS_MAX_SIZE:10000}" # 0 means the cache is disabled
     deviceCredentials:
-      timeToLiveInMinutes: "${CACHE_SPECS_DEVICE_CREDENTIALS_TTL:1440}" # Device credentials cache TTL
+      # Modified by Tanuvintech 2026 (M4): 5 minutes (ARCHITECTURE.md §6); updates and deletes still evict at once.
+      timeToLiveInMinutes: "${CACHE_SPECS_DEVICE_CREDENTIALS_TTL:5}" # Device credentials cache TTL
       maxSize: "${CACHE_SPECS_DEVICE_CREDENTIALS_MAX_SIZE:10000}" # 0 means the cache is disabled
     devices:
       timeToLiveInMinutes: "${CACHE_SPECS_DEVICES_TTL:1440}" # Device cache TTL
@@ -2262,6 +2263,16 @@ tvt:
     # Device access tokens are stored hashed; the plaintext is shown only to the user who set it, for at most this many
     # seconds or until that user closes the dialog (docs/SECURITY.md "Device credentials"). 0 = never shown back.
     reveal-seconds: "${TVT_DEVICE_TOKEN_REVEAL_SECONDS:300}"
+  # Back-pressure for the device transports (M4, ARCHITECTURE.md §6, docs/DEVICE_API.md "Back-pressure").
+  ingest:
+    # Messages waiting in the in-process queue before MQTT stops reading sockets and HTTP uploads answer 429.
+    queue-capacity: "${TVT_INGEST_QUEUE_CAPACITY:50000}"
+    # The transports resume once the backlog is below capacity * resume-ratio.
+    resume-ratio: "${TVT_INGEST_RESUME_RATIO:0.8}"
+    # Retry-After header on the 429 answer.
+    retry-after-seconds: "${TVT_INGEST_RETRY_AFTER_SECONDS:1}"
+    # How often a paused MQTT connection checks whether it may read again.
+    resume-check-ms: "${TVT_INGEST_RESUME_CHECK_MS:50}"
   seed:
     sysadmin:
       # First system administrator, created once by the installer. Set only in the seed config (deploy/seed/).

@@ -56,8 +56,8 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `pom.xml` | Monolith-only module list; deb/rpm/zip packaging skipped; second license-header set for `org.tanuvintech` |
 | `application/pom.xml` | UI no longer bundled into the jar; gradle (deb/rpm) and assembly (zip) plugins removed |
 | `application/src/main/java/org/thingsboard/server/ThingsboardServerApplication.java` | Component scan includes `org.tanuvintech.server` |
-| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials; BCrypt cost 12 (M2) |
-| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section; M2: 15-min access tokens, issuer `tanuvintech`, impersonation off, `tvt.security` section |
+| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials; BCrypt cost 12 (M2); encoder bean made static so a fresh install gets the configured strength (M4) |
+| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section; M2: 15-min access tokens, issuer `tanuvintech`, impersonation off, `tvt.security` section; M4: `tvt.ingest` section, device-credential cache TTL 5 minutes |
 | `application/src/main/java/org/thingsboard/server/config/CryptoConfig.java` | M2: BCrypt cost 12 (`tvt.security.bcrypt-strength`) |
 | `application/src/main/java/org/thingsboard/server/controller/AdminController.java` | M2: security and JWT settings checked against the security baseline before saving |
 | `application/src/main/java/org/thingsboard/server/exception/ThingsboardErrorResponseHandler.java` | M2: login throttling answers 429 with `Retry-After` |
@@ -76,6 +76,10 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `dao/src/main/java/org/thingsboard/server/dao/device/DeviceCredentialsServiceImpl.java` | M3: access tokens validated and stored as SHA-256 hashes; hashed lookup first |
 | `dao/src/main/java/org/thingsboard/server/dao/device/DeviceServiceImpl.java` | M3: generated tokens use the 24-character secure generator |
 | `dao/src/main/java/org/thingsboard/server/dao/device/DeviceConnectivityServiceImpl.java` | M3: commands built with a token sentinel, filled in by the controller |
+| `common/transport/mqtt/src/main/java/org/thingsboard/server/transport/mqtt/MqttTransportHandler.java` | M4: back-pressure: socket reads paused (auto-read off) while the ingest queue is full, resumed when it has room |
+| `common/transport/mqtt/src/main/java/org/thingsboard/server/transport/mqtt/MqttTransportContext.java` | M4: exposes the ingest gate to the handler |
+| `application/src/main/java/org/thingsboard/server/ThingsboardInstallApplication.java` | M4: installer scans `org.tanuvintech.server.dao` (fresh installs failed since M3) |
+| `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M4: malformed or wrongly shaped device payloads answer 400 instead of 500 |
 
 ## Added files
 
@@ -91,3 +95,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `dao/src/main/java/org/tanuvintech/server/dao/device/` (M3: `DeviceTokenRevealStore`, `CurrentUserIdSupplier`; test in `application/src/test`) |
 | `application/src/main/java/org/tanuvintech/server/device/` (M3: `DeviceTokenPresenter`, `DeviceTokenHashMigration`, `TvtDeviceTokenController`, `SecurityContextCurrentUserIdSupplier`) and `application/src/main/java/org/tanuvintech/server/entity/TvtEntityInfoController.java` (M3) |
 | `application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java` (M3) |
+| `common/transport/transport-api/src/main/java/org/tanuvintech/server/transport/IngestGate.java` (M4; test `application/src/test/.../transport/IngestGateTest.java`) |
+| `application/src/main/java/org/tanuvintech/server/ingest/DeviceApiBackPressure.java` (M4) |
+| `application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java` (M4) |
+| `../simulator/` (M4: device simulator and load-test driver, Node.js, no third-party dependencies) |

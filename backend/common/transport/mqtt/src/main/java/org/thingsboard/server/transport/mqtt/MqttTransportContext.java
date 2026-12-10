@@ -44,6 +44,11 @@ public class MqttTransportContext extends TransportContext {
     @Autowired
     private GatewayMetricsService gatewayMetricsService;
 
+    // Modified by Tanuvintech 2026 (M4): bounded ingest queue; the handler pauses socket reads while it is full.
+    @Getter
+    @Autowired(required = false)
+    private org.tanuvintech.server.transport.IngestGate ingestGate;
+
     @Getter
     @Value("${transport.mqtt.netty.max_payload_size}")
     private Integer maxPayloadSize;

@@ -6,6 +6,7 @@
 FROM nginx:1.29-alpine
 
 RUN rm -f /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/tvt-log.conf /etc/nginx/conf.d/00-tvt-log.conf
 COPY deploy/nginx/tvt.conf /etc/nginx/conf.d/tvt.conf
 COPY deploy/nginx/tvt-prod.conf.template /etc/nginx/templates/tvt-prod.conf.template
 COPY deploy/nginx/snippets /etc/nginx/snippets

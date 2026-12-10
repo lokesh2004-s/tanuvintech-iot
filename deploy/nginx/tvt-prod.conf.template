@@ -20,6 +20,7 @@ server {
     listen [::]:80 default_server;
     server_name _;
     server_tokens off;
+    access_log /var/log/nginx/access.log tvt_redacted;  # M4: no device tokens in the log (tvt-log.conf)
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -39,6 +40,7 @@ server {
     server_name ${TVT_DOMAIN};
     server_tokens off;
     client_max_body_size 64m;
+    access_log /var/log/nginx/access.log tvt_redacted;
 
     # Written by cert-init (self-signed placeholder) and replaced by certbot's deploy hook.
     ssl_certificate     /certs/tvt/fullchain.pem;

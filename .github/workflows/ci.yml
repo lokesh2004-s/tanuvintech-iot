@@ -41,7 +41,7 @@ jobs:
           retention-days: 7
 
   backend-security-it:
-    name: Auth hardening, cross-tenant isolation, entities parity (Testcontainers)
+    name: Auth hardening, cross-tenant isolation, entities parity, Device API (Testcontainers)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -51,7 +51,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: TvtAuthHardeningIT, TvtCrossTenantIsolationIT, TvtEntitiesParityIT (TimescaleDB in Testcontainers)
+      - name: TvtAuthHardeningIT, TvtCrossTenantIsolationIT, TvtEntitiesParityIT, TvtDeviceApiIT (TimescaleDB in Testcontainers)
         run: >
           mvn -B -f backend/pom.xml -pl application -am test
           -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true
@@ -75,6 +75,9 @@ jobs:
           cache-dependency-path: ui/yarn.lock
       - name: Brand-check unit tests
         run: node --test tools/brand-check/tb-brand-check.test.mjs
+      - name: Simulator unit tests (MQTT codec, value generator, profiles)
+        working-directory: simulator
+        run: node --test
       - name: Install UI dependencies
         working-directory: ui
         run: yarn install --frozen-lockfile --network-timeout 600000

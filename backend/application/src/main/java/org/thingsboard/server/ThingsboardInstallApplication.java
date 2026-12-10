@@ -20,7 +20,9 @@ import java.util.Arrays;
         "org.thingsboard.server.dao",
         "org.thingsboard.server.common.stats",
         "org.thingsboard.server.common.transport.config.ssl",
-        "org.thingsboard.server.cache"
+        "org.thingsboard.server.cache",
+        // Modified by Tanuvintech 2026 (M4): the DAO layer needs DeviceTokenRevealStore (M3); without it a fresh install failed.
+        "org.tanuvintech.server.dao"
 })
 public class ThingsboardInstallApplication {
 

@@ -61,10 +61,18 @@ To start again from an empty database: `docker compose down -v`.
 | License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
 | Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
 | Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
-| Integration tests (TimescaleDB in Testcontainers) | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` |
+| Integration tests (TimescaleDB in Testcontainers): auth, cross-tenant, entities, Device API | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` (one suite: `-Dtest=TvtDeviceApiIT`) |
+| Simulator tests | `cd simulator && node --test` |
 | E2E flows F1, F6 (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
 
 CI runs all of them on every push and pull request (`.github/workflows/ci.yml`).
+
+## Device API and simulator
+
+Devices send telemetry and attributes over MQTT (port 1883, access token as the user name) or HTTP
+(`POST /api/v1/{token}/telemetry`); see [docs/DEVICE_API.md](docs/DEVICE_API.md). [simulator/](simulator/README.md) runs up
+to 1,000 virtual devices against a running stack. Its tokens come from `tvt-sim seed` and stay in `simulator/.tokens/`,
+which is never committed. Load-test results are in [docs/OPERATIONS.md](docs/OPERATIONS.md) ("Load test").
 
 ## Rules for contributors
 

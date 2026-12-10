@@ -2,6 +2,117 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M4 — Device API, simulator, load test (2026-12-10)
+
+### Device API on the CE transports ([docs/DEVICE_API.md](docs/DEVICE_API.md))
+
+- **MQTT** (port 1883, access token as the CONNECT user name): `v1/devices/me/telemetry`, `v1/devices/me/attributes`
+  with request/response and shared-attribute updates, server-side RPC (client-side RPC topics are CE code, not
+  tested). Works with the M3 hashed
+  tokens; a replaced or deleted token closes open sessions at once. CONNACK codes as the CE base sends them: unknown
+  token `5`, no user name `2`.
+- **HTTP:** `POST /api/v1/{token}/telemetry` and `/attributes`, `GET /attributes`, RPC by long poll. Malformed JSON and
+  wrong shapes now answer 400 instead of 500 (`DeviceApiController`).
+- **Provisioning (D8)** over HTTP and MQTT tested end to end.
+- Topics and payloads follow the CE 4.3 reference (R); back-pressure, error mapping and token handling are designed
+  (D). None of it is observed on the reference tenant, which was never sent telemetry (`unk_f1ac963e`).
+
+### Back-pressure (ARCHITECTURE.md §6, designed)
+
+- `IngestGate` (new, `org.tanuvintech.server.transport`) watches the in-memory queue backlog. Above
+  `TVT_INGEST_QUEUE_CAPACITY` (default 50,000) it closes; it opens again below `TVT_INGEST_RESUME_RATIO` × capacity
+  (0.8).
+- While closed, MQTT sessions stop reading (`setAutoRead(false)`, messages already read are held, not dropped) and
+  resume by themselves; HTTP device POSTs get **429** with `Retry-After` and `INGEST_QUEUE_FULL`, before the token
+  lookup.
+- The queue stays at-most-once on a crash (`tvt_m4_at_most_once_ingest`); the gate counts all queue topics
+  (`tvt_m4_gate_counts_all_topics`).
+
+### Device tokens kept out of logs
+
+- nginx access logs use a redacting format (`deploy/nginx/tvt-log.conf`): `/api/v1/<token>/…` and the
+  `accessToken` / `activateToken` / `resetToken` query values. Found when the load-test log showed seeded tokens in
+  plain text. The error log still can (`tvt_m4_token_in_url`).
+- The device-credentials cache TTL default drops from 24 h to 5 min (`CACHE_SPECS_DEVICE_CREDENTIALS_TTL`).
+
+### Simulator ([simulator/](simulator/README.md), new, Node 22, no dependencies)
+
+- `tvt-sim seed` creates a tenant administrator (or uses `TVT_SIM_TENANT_*`) and up to 1,000 devices with random
+  tokens, written to `simulator/.tokens/` (git-ignored, mode 600). Never committed.
+- `tvt-sim run`: MQTT 3.1.1 (own client) and HTTP, rate profiles such as `100@3600,500@300`, keys per message, walk or
+  random values, ack latency, 429 handling and a JSON report.
+- `simulator/loadtest/`: the load-test driver (throwaway compose project `tvt-loadtest`, random DB password, latency
+  trigger, docker stats, WAL and dump measurements). It detects stalls (gaps over 30 s between probe rows) and
+  reports valid windows, and `--attach <out dir>` finishes a run whose driver died. The seeder retries a dropped
+  connection (device upsert is idempotent).
+
+### Load test ([docs/OPERATIONS.md](docs/OPERATIONS.md) §9)
+
+Profile 100 msg/s for 1 h, 500 msg/s for 5 min, 100 msg/s for 5 min; 1,000 devices (800 MQTT, 200 HTTP), 4 keys.
+Dev PC: Docker VM 4 vCPU / 3.9 GB, container memory about half of production.
+
+- **Interrupted and only partly valid:** the PC slept for 29 minutes (08:57:30–09:26:18 UTC) during the steady
+  hour, leaving 31.2 minutes of clean running (30.2 min measured after a 60 s settle) in two windows. 172,584 messages
+  were never sent and 82 HTTP requests failed at the moment of sleep. The driver was also killed 70 s into the burst;
+  it was re-attached with the new `--attach` mode, but CPU and memory for the steady hour were not sampled. See
+  OPERATIONS.md §9.1 and `tvt_m4_loadtest_partial`.
+- Stored in full: 100.1 msg/s steady, 500.1 msg/s in the burst; no 429, the back-pressure gate never closed.
+- Ingest-to-storage p99: **207 ms** steady (valid windows), **1,030 ms** in the burst, 224 ms after it.
+  Ingest-to-WebSocket is not measured (M5).
+- Burst: PostgreSQL 1 vCPU average (3.2 at peak), tvt-server 0.54 vCPU, 1.7 GB of its 1.8 GB limit.
+- Compression **21–34×** (5.0–8.1 bytes/row) on a full day at production density, 22× on the live data; resolves
+  `tvt_m1_compression_ratio`. Uncompressed rows are about 165 bytes, twice the 80 assumed.
+- Backups: about 2.9 bytes per compressed row in the nightly dump (≈ 38 GB per dump at one year), WAL archive
+  6.3–7.5 GB/day. At one year the database is about 120–157 GB and the backups need roughly 290–320 GB more:
+  **they do not fit on the 200 GB disk** (`tvt_m1_backup_disk`, owner decision). §5 sizing revised in
+  `tvt_m4_sizing_revised`; ARCHITECTURE.md §5 points to it.
+
+### Fresh-install fixes (bugs from M2 and M3, found by the load test's empty database)
+
+The dev database was installed in M0, so no suite ran the installer after M2:
+
+- **M3:** the installer context did not scan `org.tanuvintech.server.dao`, so `DeviceTokenRevealStore` was missing and
+  the install failed (`ThingsboardInstallApplication`).
+- **M2:** the BCrypt encoder bean read its `@Value` strength during a circular reference, got 0 and failed with "Bad
+  strength". The factory is now static with the strength as a parameter (`DefaultSystemDataLoaderService`).
+
+The M1 restore and TLS smoke tests install from scratch too, so they would have hit these bugs. They were not rerun
+in M4 (see "Tests"); the load test's fresh install is what now covers the installer.
+
+### Docs, ledger, CI
+
+- DEVICE_API.md (new); OPERATIONS.md §9 "Load test" and §4.2 disk budget with measured numbers; PROVENANCE lists the
+  changed CE files (`MqttTransportHandler`, `MqttTransportContext`, `DeviceApiController`, `thingsboard.yml`,
+  `ThingsboardInstallApplication`, `DefaultSystemDataLoaderService`) and the new ones; README lists the Device API IT
+  and the simulator.
+- LEDGER (generator updated): 8 obligations closed with links to `TvtDeviceApiIT` (the seven Device API rows, Time
+  series); F2 noted as tested up to storage, live chart open for M5. `unk_f1ac963e` updated: designed and tested in
+  Tanuvintech, still not observed on the reference. `tvt_m1_backup_disk` and `tvt_m1_compression_ratio` carry the
+  measured numbers. New flagged items: `tvt_m4_sizing_revised`, `tvt_m4_loadtest_partial`,
+  `tvt_m4_at_most_once_ingest`, `tvt_m4_gate_counts_all_topics`, `tvt_m4_token_in_url`.
+- CI: the Testcontainers job also runs `TvtDeviceApiIT`; the UI job runs the simulator tests.
+
+### Tests
+
+Run locally on 2026-12-10, one suite at a time:
+
+| Suite | Result |
+|---|---|
+| Tanuvintech unit tests (incl. new `IngestGateTest`) | 45 passed |
+| `TvtAuthHardeningIT` / `TvtCrossTenantIsolationIT` / `TvtEntitiesParityIT` / `TvtDeviceApiIT` (new) | 15 / 1 / 11 / 9 passed (36) |
+| E2E F1 + F6 (Playwright, dev stack rebuilt with M4) | 7 passed |
+| Simulator tests (`node --test`) | 8 passed |
+| Brand check and its tests | 0 findings; 7 passed |
+| License headers (`license-maven-plugin:check`) | clean |
+| gitleaks (history of 4 commits + the staged M4 changes) | no leaks |
+| Load test | recorded with its interruptions (OPERATIONS.md §9) |
+| `tests/deploy/restore-test.sh`, `smoke-tls.sh` (M1) | **not run**: this PC has no bash with Docker access (Git Bash removed, Docker Desktop's WSL integration off) |
+
+`TvtDeviceApiIT` covers: MQTT telemetry, attributes request/response and shared updates, server-side RPC; HTTP
+telemetry, attributes, errors (401, 400) and RPC by long poll; good, unknown, hash-as-token, replaced and deleted
+tokens over both transports; provisioning over HTTP and MQTT; back-pressure (MQTT reads paused and resumed with
+nothing lost, HTTP 429 with `Retry-After`).
+
 ## M3 — Entities parity (2026-12-10)
 
 ### Device access tokens: hashed at rest, shown once (resolves `tvt_m2_device_token_hashing`)

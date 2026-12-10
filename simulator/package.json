@@ -1,0 +1,13 @@
+{
+  "name": "tvt-sim",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Tanuvintech device simulator: virtual devices over MQTT and HTTP (no third-party dependencies)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "tvt-sim": "bin/tvt-sim.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/mqtt.test.mjs test/sim.test.mjs"
+  }
+}

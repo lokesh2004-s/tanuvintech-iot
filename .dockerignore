@@ -7,6 +7,7 @@
 !backend/dao/src/main/resources/sql
 !deploy/server/entrypoint.sh
 !deploy/nginx/tvt.conf
+!deploy/nginx/tvt-log.conf
 !deploy/nginx/docs
 !ui/target/generated-resources/public
 !deploy/server/sql

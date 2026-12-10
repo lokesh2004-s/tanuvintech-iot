@@ -172,11 +172,11 @@ public class DefaultSystemDataLoaderService implements SystemDataLoaderService {
     @Value("${security.jwt.tokenSigningKey:thingsboardDefaultSigningKey}")
     private String tokenSigningKey;
 
-    @Value("${tvt.security.bcrypt-strength:12}")
-    private int bcryptStrength;
-
+    // Modified by Tanuvintech 2026 (M4): static factory with the strength as a parameter. As an instance method reading
+    // an @Value field, the installer created it during a circular reference before the field was set (strength 0,
+    // "Bad strength"), so a fresh install failed since M2.
     @Bean
-    protected BCryptPasswordEncoder passwordEncoder() {
+    protected static BCryptPasswordEncoder passwordEncoder(@Value("${tvt.security.bcrypt-strength:12}") int bcryptStrength) {
         return new BCryptPasswordEncoder(bcryptStrength); // Tanuvintech: cost 12 by default (docs/SECURITY.md)
     }
 

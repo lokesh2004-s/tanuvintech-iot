@@ -356,7 +356,45 @@ public class MqttTransportHandler extends ChannelInboundHandlerAdapter implement
             log.trace("[{}][{}] Postpone processing msg due to device is not connected. Msg queue size is {}", sessionId, deviceSessionCtx.getDeviceId(), deviceSessionCtx.getMsgQueueSize());
             return;
         }
+        // Modified by Tanuvintech 2026 (M4): back-pressure (ARCHITECTURE.md §6). While the ingest queue is full the
+        // messages stay in the session queue and the channel stops reading, so TCP slows the device down.
+        org.tanuvintech.server.transport.IngestGate gate = context.getIngestGate();
+        if (gate != null && gate.isFull()) {
+            pauseReads(ctx, gate);
+            return;
+        }
         deviceSessionCtx.tryProcessQueuedMsgs(msg -> processRegularSessionMsg(ctx, msg));
+    }
+
+    // Tanuvintech (M4): set while auto-read is off because the ingest queue is full.
+    private final java.util.concurrent.atomic.AtomicBoolean readsPaused = new java.util.concurrent.atomic.AtomicBoolean();
+
+    // Tanuvintech (M4): auto-read off, then re-check the gate until it opens.
+    private void pauseReads(ChannelHandlerContext ctx, org.tanuvintech.server.transport.IngestGate gate) {
+        if (readsPaused.compareAndSet(false, true)) {
+            ctx.channel().config().setAutoRead(false);
+            gate.onMqttPaused();
+            log.debug("[{}][{}] Ingest queue full, socket reads paused", sessionId, deviceSessionCtx.getDeviceId());
+            scheduleResumeCheck(ctx, gate);
+        }
+    }
+
+    // Tanuvintech (M4)
+    private void scheduleResumeCheck(ChannelHandlerContext ctx, org.tanuvintech.server.transport.IngestGate gate) {
+        scheduler.schedule(() -> {
+            if (!ctx.channel().isActive()) {
+                readsPaused.set(false);
+                return;
+            }
+            if (gate.isFull()) {
+                scheduleResumeCheck(ctx, gate);
+                return;
+            }
+            readsPaused.set(false);
+            ctx.channel().config().setAutoRead(true);
+            log.debug("[{}][{}] Ingest queue has room, socket reads resumed", sessionId, deviceSessionCtx.getDeviceId());
+            processMsgQueue(ctx);
+        }, gate.getResumeCheckMillis(), TimeUnit.MILLISECONDS);
     }
 
     void processRegularSessionMsg(ChannelHandlerContext ctx, MqttMessage msg) {

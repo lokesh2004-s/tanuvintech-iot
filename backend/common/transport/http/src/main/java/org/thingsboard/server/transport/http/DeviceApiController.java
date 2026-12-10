@@ -448,13 +448,20 @@ public class DeviceApiController implements TbTransportService {
         @Override
         public void onError(Throwable e) {
             String body = null;
+            // Modified by Tanuvintech 2026 (M4): a malformed or wrongly shaped payload is the device's error: 400, not 500.
+            HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
             if (e instanceof HttpMessageNotReadableException || e instanceof JsonParseException) {
                 body = e.getMessage();
+                status = HttpStatus.BAD_REQUEST;
                 log.debug("Failed to process request in DeviceAuthCallback: {}", body);
+            } else if (e instanceof IllegalStateException || e instanceof UnsupportedOperationException) {
+                body = "Invalid payload structure";
+                status = HttpStatus.BAD_REQUEST;
+                log.debug("Failed to process request in DeviceAuthCallback: {}", e.getMessage());
             } else {
                 log.warn("Failed to process request in DeviceAuthCallback", e);
             }
-            responseWriter.setResult(new ResponseEntity<>(body, HttpStatus.INTERNAL_SERVER_ERROR));
+            responseWriter.setResult(new ResponseEntity<>(body, status));
         }
     }
 

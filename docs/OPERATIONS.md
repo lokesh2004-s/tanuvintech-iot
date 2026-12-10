@@ -205,12 +205,24 @@ TimescaleDB's `pg_dump` prints three warnings about "circular foreign-key constr
 
 ### 4.2 Disk budget
 
-By default, backups sit on the same disk as the database (LEDGER `tvt_m1_backup_disk`, unmeasured until the M4 load
-test). With a year of telemetry, the database is 85–135 GB. Three dumps, one base backup and a week of WAL can
-exceed what is left on a 200 GB disk. Do one or both of the following:
+By default, backups sit on the same disk as the database (LEDGER `tvt_m1_backup_disk`). The M4 load test (§9)
+measured them at the design load of 100 msg/s:
 
-- Mount a second volume and set `TVT_BACKUP_DIR` to it (an absolute path, for example `/mnt/backups`).
+| At one year | Size |
+|---|---|
+| Database | about 120–157 GB (90–129 GB if chunks are compressed after 2 days instead of 7) |
+| One nightly dump | about 38 GB (≈ 2.9 bytes per compressed row) |
+| Weekly base backup | close to the database size |
+| WAL archive | 6.3–7.5 GB per day, 44–53 GB for a week |
+
+So at one year the backups need roughly 290–320 GB beyond the database, and **do not fit on the 200 GB disk**. In the
+first months they do: at month *n* the database is about 5–9 GB × *n* plus 40 GB of uncompressed window and about
+15 GB of other data, and one dump about 3 GB × *n*. Before that runs out:
+
+- Mount a second volume of at least 350 GB (250 GB with one dump kept) and set `TVT_BACKUP_DIR` to it (an absolute
+  path, for example `/mnt/backups`).
 - Lower `TVT_BACKUP_KEEP_DUMPS` to 1–2 and rely on the off-site copy for older dumps.
+- `disk-check.sh` (§4.3) warns at 80 % either way.
 
 ### 4.3 Monitoring
 
@@ -383,3 +395,124 @@ Patch the OS regularly. Docker restarts every service (`restart: unless-stopped`
 Both use throwaway compose projects (`tvt-restoretest`, `tvt-smoke`) on high host ports and remove everything at
 the end (`KEEP=1` keeps it for inspection). They need about 2 GB of free RAM for Docker. The smoke test also needs
 the built jar and UI.
+
+## 9. Load test (M4)
+
+Run on 2026-12-10 with `node simulator/loadtest/loadtest.mjs` (profile `100@3600,500@300,100@300`, 1,000 devices:
+800 MQTT and 200 HTTP, 4 keys per message, values from a random walk). The driver starts a throwaway compose project
+(`tvt-loadtest`), seeds the devices, runs the [simulator](../simulator/README.md) in a container on the compose
+network and measures from the database. The raw output (`result.json`, `sim-report.json`, `docker-stats.csv`, logs)
+stays in `simulator/out/`, which is not committed.
+
+### 9.1 Two interruptions, and what is valid
+
+**The PC slept for 29 minutes during the steady hour.** No log line, probe row or stored row exists from
+**08:57:30 to 09:26:18 UTC (1,728 s)**; the simulator, the server and PostgreSQL were all frozen with the Docker VM.
+On waking, the simulator skipped the sends it had missed rather than bursting to catch up (172,584 messages never
+sent), and 82 HTTP requests that were open at the moment of sleep failed. The longest ack in phase 1, 1,729 s, is a
+message sent just before the sleep.
+
+- The steady phase therefore has **31.2 minutes of clean running in two windows**: 08:41:06–08:57:30 (16.4 min)
+  and 09:26:18–09:41:06 (14.8 min). Measurements use these windows minus a 60 s settle after waking:
+  **1,812 s (30.2 min)**. The driver finds such stalls itself (a gap of more than 30 s between probe rows) and reports
+  both the whole phase and the valid windows.
+- The steady state is not one continuous hour. The simulator's 10-second rates stayed at 100 sent and 100 acked
+  per second in both windows; latency was not split per window. Slow effects over a full hour, such as autovacuum
+  on `ts_kv_latest` or chunk growth, were observed for 30 minutes only.
+- **The driver process was killed at 09:42:15 UTC**, 70 s into the burst, when the session that ran it ended. The stack
+  and the simulator container kept running. A sampler was restarted at about 09:43 and the driver re-attached with
+  `--attach <out dir>`, which waited for the simulator and then measured. Lost with the first driver: the CPU and
+  memory samples of the steady hour and the first ~70 s of the burst, and the WAL checkpoints. WAL per phase was
+  recomputed from the archive files' times, which counts whole 16 MiB segments.
+
+To repeat a clean hour: keep the PC awake (lid open), run the driver in a terminal that stays open, and check
+`stalls` in `result.json`.
+
+### 9.2 Results
+
+The test machine: Docker Desktop VM with 4 vCPU and 3.9 GB (the 4 GB cap), on a 16 GB Windows PC that also ran the
+simulator. Container limits were scaled down (§9.4).
+
+| | Steady 100 msg/s (valid 30.2 min) | Burst 500 msg/s (5 min) | Cool-down 100 msg/s (5 min) |
+|---|---|---|---|
+| Messages sent / acked / failed | 187,415 / 187,332 / 82 (whole phase, see §9.1) | 149,998 / 149,998 / 0 | 29,999 / 29,999 / 0 |
+| Stored, messages/s | **100.1** (734,193 rows) | **500.1** (607,671 rows) | 100.1 (121,580 rows) |
+| HTTP 429 / back-pressure gate closed | 0 / no | 0 / no | 0 / no |
+| Device ack latency p99 (simulator) | 52 ms | 178 ms | 49 ms |
+| **Ingest-to-storage p50 / p99 / max** | 103 / **207** / 609 ms (9,025 probes) | 136 / **1,030** / 1,821 ms (7,614) | 107 / 224 / 1,224 ms (1,519) |
+| tvt-server CPU avg / max (100 % = 1 vCPU) | not sampled (§9.1); cool-down stands in | 54 % / 108 % | 25 % / 52 % |
+| tvt-server memory (limit 1,800 MiB, heap ≤ 1,280 MiB) | — | 1,716 MiB | 1,714 MiB |
+| PostgreSQL CPU avg / max | — | 100 % / 319 % | 22 % / 52 % |
+| PostgreSQL memory (limit 1,200 MiB) | — | 493 MiB | 522 MiB |
+| WAL written (whole segments) / archived gzip | 242 KB/s / 73 KB/s | 1.12 MB/s / 320 KB/s | 280 KB/s / 87 KB/s |
+
+- Ingest-to-storage is the time from the device's `ts` to the commit of the row in `ts_kv` (a trigger on the probe
+  key stamps `clock_timestamp()`; simulator and database share the Docker VM clock). The p50 of about 100 ms is
+  mostly the CE time-series batch delay. It is **not** ingest-to-WebSocket, the §8 target in ARCHITECTURE.md (p99
+  under 2 s), which needs the M5 WebSocket path. The burst p99 of 1.03 s leaves about 1 s for that path.
+- In the burst PostgreSQL is the busiest process (one vCPU on average, three at peak); tvt-server stays under about
+  one vCPU. The JVM sits close to its container limit at 1.7 GB of 1.8 GB, mostly heap reserved at start
+  (`-Xms1g`). The container was not killed or restarted; GC logs were not collected.
+- The steady-hour WAL rate counts the phase minus the frozen time (27 segments in 1,872 s).
+
+**Compression** (every chunk compressed with `compress_chunk`, sizes from `chunk_compression_stats` and
+`hypertable_size`):
+
+| Data | Rows | Bytes/row before | Bytes/row after | Ratio |
+|---|---|---|---|---|
+| Live `ts_kv` from the run (2 partial day chunks) | 1,488,551 | 163 | 7.4 | 22× |
+| Full day, 100 devices × 4 keys every 10 s, random walk (smooth sensors) | 3,456,000 | 171 | 5.0 | 34× |
+| Same, independent random values (noisy sensors, worst realistic case) | 3,456,000 | 172 | 8.1 | 21× |
+
+The restore test's 2.9× (`tvt_m1_compression_ratio`) came from a tiny table of random doubles; at production
+density the segments are long enough to compress 21–34×, above the 10–20× assumed in §5 of ARCHITECTURE.md and well
+above the 8× fallback threshold. Uncompressed rows are about **165 bytes**, twice the 80 bytes assumed.
+
+**Backups at this load:**
+
+| Item | Measured | Per row |
+|---|---|---|
+| Nightly dump (`pg_dump -Fc -Z6`), empty system data | about 20 MB (smoke run) | — |
+| Dump growth, compressed chunks | live +4 MB for 1.45 M rows; density samples +20 MB for 6.9 M rows | **≈ 2.9 bytes** |
+| Dump growth, uncompressed chunks | live +11 MB for 1.45 M rows | ≈ 7.5 bytes |
+| WAL archive (gzip -1), 100 msg/s | 73–87 KB/s | **6.3–7.5 GB/day** |
+| Raw WAL, 100 msg/s | 242–280 KB/s, 21–24 GB/day (recycled in `pg_wal`, `max_wal_size=4GB`) | — |
+| Archive failures | 0 | — |
+
+Most of the WAL is the 4 inserts per message into `ts_kv` with its index, the 4 updates of `ts_kv_latest`, and full
+page writes after each checkpoint. Compressing a day's chunk writes extra WAL once per chunk (not separately measured).
+
+### 9.3 Sizing at one year (100 msg/s, 4 keys: 34.6 M rows/day, 12.6 B rows/year)
+
+| Item | Assumed (ARCHITECTURE.md §5) | Measured, extrapolated linearly |
+|---|---|---|
+| Compressed telemetry, one year | 50–100 GB (10–20×) | **64–102 GB** (5.0–8.1 bytes/row) |
+| Uncompressed 7-day window | about 20 GB (80 bytes/row) | **about 40 GB** (165 bytes/row); about 11.5 GB if compressed after 2 days |
+| Entities, audit, events, `pg_wal` | about 15 GB | not measured beyond `pg_wal` (≤ 4 GB plus a margin); keep 15 GB |
+| **Database at one year** | **85–135 GB of 200 GB** | **about 120–157 GB of 200 GB**; 90–129 GB with a 2-day window |
+| One nightly dump | — | **about 38 GB** (12.6 B × 2.9 bytes + the uncompressed window) |
+| Weekly base backup (tar + gzip) | — | close to the database size: the compressed chunks barely shrink further |
+| WAL archive, one week | — | **44–53 GB** |
+
+**The backups do not fit on the database disk** (`tvt_m1_backup_disk`): the database alone is 60–80 % of 200 GB at one
+year, and three dumps (about 115 GB), a base backup (about 120–157 GB) and a week of WAL (about 50 GB) add up to
+roughly 290–320 GB more. A separate backup volume of at least **350 GB** (or 250 GB with one dump kept, §4.2), plus the
+off-site copy (§4.4), is needed before the first year fills. Owner decision, recorded in LEDGER.
+
+### 9.4 Not run at full scale
+
+- **Memory and CPU scaled down** to fit the 4 GB Docker cap: tvt-server 1.8 GB limit with a 1.28 GB heap (production
+  3.5 GB / 2.5 GB), PostgreSQL 1.2 GB with `shared_buffers=512MB` (production 3.5 GB / 2 GB). The 4 vCPU were shared
+  with Windows and the simulator. Production settings for WAL and archiving were used as in
+  `deploy/docker-compose.prod.yml`. The 8 GB production host should do at least as well; that was not tested.
+- **The steady hour is 30.2 valid minutes in two windows, not one hour** (§9.1). Resource samples for it are
+  missing; the 5-minute cool-down at the same rate stands in.
+- **The year is extrapolated**, not run: the database held 1.5 M live rows plus 6.9 M sample rows, against 12.6 B in a
+  year. Retention, continuous aggregates and the scheduled compression job were not exercised here (the restore test
+  covers the jobs).
+- **Values are synthetic.** Real sensors with constant or slowly changing values compress at least as well as the
+  random walk; text or JSON values would not.
+- **The probe trigger** adds one insert into an unlogged table for 5 % of the messages; its cost is included in the
+  numbers.
+- **Not measured:** ingest-to-WebSocket latency (M5), the back-pressure gate under a real overload (the 500 msg/s
+  burst never reached it; `TvtDeviceApiIT` tests it), MQTTS, and a production host.

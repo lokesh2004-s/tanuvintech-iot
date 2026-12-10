@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# Load-test overlay for deploy/docker-compose.yml (M4, docs/OPERATIONS.md "Load test").
+#
+# Used by simulator/loadtest/loadtest.mjs as a throw-away project (tvt-loadtest) on high ports. It keeps the
+# production PostgreSQL WAL, checkpoint, archiving and TimescaleDB settings (deploy/docker-compose.prod.yml) and scales
+# only the memory settings down so the whole stack fits a 4 GB Docker VM (see OPERATIONS.md for the mapping).
+
+services:
+  postgres:
+    mem_limit: 1200m
+    shm_size: 256m
+    entrypoint: ["bash", "-c", "mkdir -p /wal-archive && chown postgres:postgres /wal-archive && exec docker-entrypoint.sh \"$$@\"", "--"]
+    command:
+      - postgres
+      # memory: production 2GB / 4GB / 512MB, scaled for this overlay's 1.2 GB container
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+      # unchanged from production
+      - -c
+      - max_worker_processes=16
+      - -c
+      - max_parallel_workers=4
+      - -c
+      - max_parallel_workers_per_gather=2
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - wal_level=replica
+      - -c
+      - wal_compression=on
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - min_wal_size=1GB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /wal-archive/%f.gz && gzip -1 -c %p > /wal-archive/%f.gz.part && mv /wal-archive/%f.gz.part /wal-archive/%f.gz
+      - -c
+      - archive_timeout=900
+      - -c
+      - max_wal_senders=4
+      - -c
+      - shared_preload_libraries=timescaledb
+      - -c
+      - timescaledb.max_background_workers=8
+      - -c
+      - timescaledb.telemetry_level=off
+      - -c
+      - log_min_duration_statement=2000
+    volumes:
+      - walarchive:/wal-archive
+
+  tvt-server:
+    mem_limit: 1800m
+    environment:
+      # production: -Xms1g -Xmx2560m
+      JAVA_OPTS: -Xms1g -Xmx1280m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+    ports: !override
+      - "${TVT_MQTT_PORT:-21883}:1883"
+
+  nginx:
+    mem_limit: 128m
+    ports: !override
+      - "${TVT_HTTP_PORT:-28080}:80"
+
+volumes:
+  walarchive:

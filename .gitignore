@@ -36,6 +36,10 @@ docs/discovery/local/
 deploy/backups/
 deploy/.smoke/
 
+# Simulator device tokens and raw load-test output (M4): local test data, never committed
+simulator/.tokens/
+simulator/out/
+
 # Playwright E2E output (M3)
 tests/e2e/test-results/
 tests/e2e/playwright-report/
