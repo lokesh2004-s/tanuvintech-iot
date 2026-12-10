@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: calculated-field types outside TvtCalculatedFieldScope are refused before any lookup (M7).
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.tanuvintech.common.cf.TvtCalculatedFieldScope;
+import org.thingsboard.server.common.data.exception.ThingsboardErrorCode;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -113,6 +116,10 @@ public class CalculatedFieldController extends BaseController {
     @PostMapping("/calculatedField")
     public CalculatedField saveCalculatedField(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "A JSON value representing the calculated field.")
                                                @RequestBody CalculatedField calculatedField) throws Exception {
+        String refusal = TvtCalculatedFieldScope.refusalReason(calculatedField.getType());
+        if (refusal != null) {
+            throw new ThingsboardException(refusal, ThingsboardErrorCode.BAD_REQUEST_PARAMS);
+        }
         calculatedField.setTenantId(getTenantId());
         checkEntityId(calculatedField.getEntityId(), Operation.WRITE_CALCULATED_FIELD);
         checkReferencedEntities(calculatedField.getConfiguration());

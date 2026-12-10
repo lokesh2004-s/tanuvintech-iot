@@ -2,6 +2,46 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M7 — Calculated fields and alarm rules (2026-12-10)
+
+### Calculated fields
+
+- The CE 4.3 calculated-field engine, with the N21 page, the calculated-field dialog and the argument pop-up from
+  CE. Only Simple and Script (TBEL) fields can be created; Geofencing, Propagation and the aggregation types are
+  refused on save (400, nothing changed) and are not offered in the UI (`TvtCalculatedFieldScope`,
+  `tvtCalculatedFieldTypes`, `tvt_m7_cf_types`).
+- Arguments: attribute, latest telemetry and rolling time series (time window and limit), on the entity itself or
+  another entity. Output to time series or attributes (scope, decimals), processing strategy immediate or through
+  the rule chain. Fields can sit on a device or on a device profile (they then apply to every device of the profile).
+- Script fields run in TBEL under the M6 `TVT_SCRIPT_*` limits.
+- *Add from IoT Hub* is hidden on the calculated-field and alarm-rule pages (IoT Hub is OUT, L003).
+
+### Alarm rules (`/api/alarm/rule(s)`)
+
+- The CE 4.3 alarm rules (ALARM calculated fields): the alarm-rule dialog, the condition editor (simple, duration,
+  repeating; argument filters or a TBEL expression; schedule) and the argument-filter editor, on the Alarm rules page
+  and on the device and device-profile *Alarm rules* tabs.
+- Alarms from rules use the M6 lifecycle and notifications: raise, escalate, de-escalate and clear, with the bell and
+  an email on create and clear.
+- `unk_e36394a40873` (the save request) is resolved by design and tested, not observed. The device-profile wizard
+  keeps its three CE steps; alarm rules go on the profile's *Alarm rules* tab (`tvt_m3_device_profile_wizard_steps`).
+  Where the dialogs differ from the reference is recorded in `tvt_m7_dialogs_vs_reference`.
+
+### F4 (designed and tested)
+
+- A Simple calculated field converts simulator telemetry (°C → °F) and the value shows on the device's latest
+  telemetry ([FLOWS.md F4](docs/discovery/FLOWS.md)). An alarm rule raises a critical alarm from simulator telemetry,
+  notifies the bell and by email, and clears on a normal reading.
+
+### Tests
+
+- ITs: `TvtCalculatedFieldsIT`, `TvtAlarmRulesIT` (own Mailpit container); both probe every endpoint from another
+  tenant's admin and from a customer. Unit: `TvtCalculatedFieldScopeTest`.
+- E2E: `tests/e2e/specs/f4-calculated-field.spec.ts`, `tests/e2e/specs/alarm-rule.spec.ts` (empty states,
+  validation, creation through the dialogs, the computed value / alarm, bell and email).
+- LEDGER: 12 obligations closed (N21, the calculated-field and alarm-rule dialogs and endpoints, F4); new unknowns
+  `tvt_m7_cf_types`, `tvt_m7_dialogs_vs_reference`.
+
 ## M6 — Rule engine subset, alarms, notifications (2026-12-10)
 
 ### Rule engine ([docs/RULE_NODES.md](docs/RULE_NODES.md))

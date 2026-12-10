@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: "Add from IoT Hub" follows the IoT Hub menu item, which is OUT (L003, M7).
+import { isTvtMenuItemEnabled } from '@app/tvt/features';
 import {
   checkBoxCell,
   DateEntityTableColumn,
@@ -143,7 +145,7 @@ export class AlarmRulesTableConfig extends EntityTableConfig<AlarmRuleTableEntit
       {
         name: this.translate.instant('iot-hub.add-from-iot-hub'),
         icon: 'hub',
-        isEnabled: () => true,
+        isEnabled: () => isTvtMenuItemEnabled('iot_hub'),
         onAction: () => this.addAlarmRuleFromIotHub()
       }
     ];

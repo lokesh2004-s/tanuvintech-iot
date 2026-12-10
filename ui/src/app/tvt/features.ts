@@ -32,6 +32,13 @@ export const tvtFeatureFlags = {
 export const tvtNotificationDeliveryMethods: ReadonlyArray<string> = ['WEB', 'EMAIL'];
 export const tvtNotificationTargetTypes: ReadonlyArray<string> = ['PLATFORM_USERS'];
 
+/**
+ * M7 calculated-field scope (docs/ARCHITECTURE.md §4 "calc-fields", LEDGER tvt_m7_cf_types): the calculated-field
+ * dialog offers Simple and Script (TBEL) only; alarm rules (type ALARM) have their own screens. Geofencing,
+ * propagation and the aggregation types are refused by the server (TvtCalculatedFieldScope).
+ */
+export const tvtCalculatedFieldTypes: ReadonlyArray<string> = ['SIMPLE', 'SCRIPT'];
+
 interface HiddenItem {
   menuId: string;
   path: string;

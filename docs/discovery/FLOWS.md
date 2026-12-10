@@ -104,6 +104,35 @@ the CE 4.3 alarm and notification engines (R) and tested end to end; the referen
 Tests: `TvtNotificationsIT.f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears`, `TvtAlarmLifecycleIT`,
 `TvtAlarmNotificationIsolationIT` (other tenant and other customer), `tests/e2e/specs/f3-alarm-notification.spec.ts`.
 
+### Alarm rules (M7: screens O, save request D)
+
+Observed: the Alarm rules tab (`/alarms/alarm-rules`), the per-entity Alarm rules tabs, the reads `GET /api/alarm/rules`
+and `GET /api/alarm/rules/{entityType}/{id}`, and the editor labels (NAVIGATION.md "Alarm rule dialog"). The save request
+was not observed (`unk_e36394a4…`).
+
+**Built in M7 from the CE 4.3 reference (R); the save request is designed and tested, not observed (D):**
+
+1. Alarms → Alarm rules → Add → "Create new alarm rule". The dialog has Alarm type (the rule name is the alarm type),
+   the entity (Device, Asset, Customer, Device profile or Asset profile), Arguments (the calculated-field argument
+   pop-up; rolling arguments are not allowed), Trigger conditions (one per severity), an optional Clear condition, and
+   Advanced settings (propagation).
+2. Each condition opens the condition editor: mode Simple (argument filters with And/Or and a preview) or Script (TBEL,
+   with *Test script* → `POST /api/alarm/rule/testScript`); condition type Simple, Duration or Repeating; schedule
+   "Active all the time", specific times or custom. The argument-filter editor picks the argument, the value type and
+   one or more predicates with a static value or another argument.
+3. Saved with `POST /api/alarm/rule` (LEDGER `unk_e36394a4…` has the body). The rule is a calculated field of type ALARM.
+4. At runtime the CE engine evaluates the rule on every new argument value. A matching trigger raises or updates the
+   alarm (severity follows the highest matching trigger); the clear condition clears it. Alarms go through the M6 alarm
+   service, so the lifecycle, the Alarms page, `ALARM_COUNT` / `ALARM_DATA` and notification rules with the *Alarm*
+   trigger (bell + email) work as in F3 above.
+
+Where the CE dialog differs from the reference: `tvt_m7_dialogs_vs_reference` (entity picker, Add from IoT Hub hidden).
+The device-profile create wizard keeps its three CE steps (`tvt_m3_device_profile_wizard_steps`).
+
+Tests: `TvtAlarmRulesIT` (raise, severity change, clear, repeating count, schedule, TBEL condition on a device profile,
+invalid bodies, bell + email, cross-tenant and customer probes), `tests/e2e/specs/alarm-rule.spec.ts` (rule built in the
+editor → simulator telemetry → alarm → bell + email → clear).
+
 ## F4. Calculated field (O)
 
 1. Calculated fields (N21) → Add → "Create new calculated field".
@@ -115,6 +144,24 @@ Tests: `TvtNotificationsIT.f3TelemetryRaisesAlarmBellNotificationAndEmailThenCle
 5. The per-entity tab reads `GET /api/{entityType}/{id}/calculatedFields`.
 
 **Gap:** evaluating the expression at runtime, with no telemetry, is **D**.
+
+**Built in M7 from the CE 4.3 engine and dialog (R); runtime designed and tested, not observed (D):**
+
+- The page, dialog and argument pop-up are the CE 4.3 components; the steps above work as observed. Differences from
+  the reference: the entity is picked with one entity selector (entity type, then the entity) instead of Entity type +
+  Device profile; the Type list offers Simple and Script (TBEL) only (`tvt_m7_cf_types`); "Add from IoT Hub" is hidden
+  (IoT Hub OUT). See `tvt_m7_dialogs_vs_reference`.
+- Arguments: attribute (server, client or shared scope), latest telemetry, and rolling time series (Script only: a time
+  window and a point limit), from the current entity or another entity of the same tenant.
+- Output to time series or attributes, with decimals. Processing strategy: "Process right away" saves the result
+  directly; "via Rule Chains" sends it through the root rule chain.
+- Script fields run in TBEL with the M6 limits (`TVT_SCRIPT_TIMEOUT_MS`, `TVT_SCRIPT_MAX_MEMORY_MB`); a runaway script
+  writes nothing and other fields keep working.
+
+Tests: `TvtCalculatedFieldsIT` (Simple and Script, attribute / latest / rolling arguments, time-series and attribute
+output, device-profile fields, TBEL limits, refused types, cross-tenant and customer probes),
+`tests/e2e/specs/f4-calculated-field.spec.ts` (created from the page, simulator telemetry → computed value on the
+device's Latest telemetry tab).
 
 ## F5. Dashboard build + public share (build O, share D)
 

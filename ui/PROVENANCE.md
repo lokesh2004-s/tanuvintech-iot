@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (86)
+### Modified (89)
 
 | File | Reason |
 |---|---|
@@ -33,6 +33,8 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/core/services/menu.models.ts` | navigation trimmed to IN-scope items (tvt/features.ts, M3). |
 | `src/app/core/services/menu.service.ts` | routes of hidden (OUT / flagged-off) menu items redirect to /home (tvt/features.ts, M3). |
 | `src/app/core/ws/websocket.service.ts` | reconnect backoff 1 s to 30 s; an expired token (error 2, close 4401) reconnects quietly; "too many sessions" only for the session limits (M5). |
+| `src/app/modules/home/components/alarm-rules/alarm-rules-table-config.ts` | "Add from IoT Hub" follows the IoT Hub menu item, which is OUT (L003, M7). |
+| `src/app/modules/home/components/calculated-fields/calculated-fields-table-config.ts` | "Add from IoT Hub" follows the IoT Hub menu item, which is OUT (L003, M7). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. |
 | `src/app/modules/home/components/device/copy-device-credentials.component.ts` | no 'Copy access token' once the token is hidden (hashed at rest, M3). |
@@ -71,6 +73,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/shared/components/script-lang.component.html` | TBEL only unless tvtFeatureFlags.jsScripts (D13) |
 | `src/app/shared/components/script-lang.component.ts` | JavaScript is not offered unless tvtFeatureFlags.jsScripts (D13, M6). |
 | `src/app/shared/models/ce-grant/community-grant.models.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/shared/models/calculated-field.models.ts` | the offered calculated-field types are Simple and Script only (tvtCalculatedFieldTypes, M7). |
 | `src/app/shared/models/constants.ts` | help links point at Tanuvintech documentation, never upstream docs. |
 | `src/app/shared/models/widget/maps/map.models.ts` | upstream shared Google/HERE keys removed from the layer defaults (M5). |
 | `src/assets/dashboard/customer_user_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |

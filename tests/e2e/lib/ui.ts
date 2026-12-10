@@ -22,6 +22,33 @@ export async function tableLoaded(page: Page): Promise<void> {
   await expect(page.locator('tb-entities-table mat-progress-bar')).toHaveCount(0, { timeout: 30_000 }).catch(() => undefined);
 }
 
+/**
+ * Page-mode tables with a text add button (M7 Calculated fields, Alarm rules): clicks "{@code buttonLabel}" and, when
+ * it opens a menu, picks {@code menuItem}.
+ */
+export async function clickPageAdd(page: Page, buttonLabel: string, menuItem?: string): Promise<void> {
+  await page.getByRole('button', { name: buttonLabel }).filter({ visible: true }).first().click();
+  if (menuItem) {
+    await page.getByRole('menuitem', { name: menuItem }).click();
+  }
+}
+
+/** Opens a mat-select and picks the visible option whose text matches. */
+export async function pickOption(page: Page, select: Locator, option: string | RegExp): Promise<void> {
+  await select.click();
+  await page.locator('mat-option').filter({ hasText: option }).filter({ visible: true }).first().click();
+}
+
+/** tb-entity-select inside {@code scope} (M7 calculated-field and alarm-rule dialogs): entity type, then the entity by name. */
+export async function pickEntity(page: Page, scope: Locator, typeLabel: string, name: string): Promise<void> {
+  const entitySelect = scope.locator('tb-entity-select');
+  await pickOption(page, entitySelect.locator('mat-select').first(), new RegExp(`^\\s*${typeLabel}\\s*$`));
+  const input = entitySelect.locator('tb-entity-autocomplete input');
+  await input.click();
+  await input.fill(name);
+  await page.locator('mat-option').filter({ hasText: name }).filter({ visible: true }).first().click();
+}
+
 export function tableRow(page: Page, text: string): Locator {
   return page.locator('tb-entities-table mat-row', { hasText: text });
 }

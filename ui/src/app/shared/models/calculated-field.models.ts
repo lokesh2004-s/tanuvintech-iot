@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: the offered calculated-field types are Simple and Script only (tvtCalculatedFieldTypes, M7).
+import { tvtCalculatedFieldTypes } from '@app/tvt/features';
 import { HasEntityDebugSettings, HasTenantId, HasVersion } from '@shared/models/entity.models';
 import { BaseData, ExportableEntity } from '@shared/models/base-data';
 import { CalculatedFieldId } from '@shared/models/id/calculated-field-id';
@@ -115,6 +117,7 @@ export const CalculatedFieldTypeTranslations = new Map<CalculatedFieldType, Calc
 )
 
 export const calculatedFieldTypes = Object.values(CalculatedFieldType).filter(type => type !== CalculatedFieldType.ALARM)
+  .filter(type => tvtCalculatedFieldTypes.includes(type))
 
 export type CalculatedFieldConfiguration =
   | CalculatedFieldSimpleConfiguration

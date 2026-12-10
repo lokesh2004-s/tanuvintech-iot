@@ -99,6 +99,8 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/thingsboard/server/controller/NotificationTemplateController.java`, `NotificationTargetController.java` | M6: templates limited to WEB/EMAIL, recipients to platform users |
 | `application/src/main/java/org/thingsboard/server/service/install/InstallScripts.java` | M6 (with M5): no edge rule chains for new tenants (Edge OUT; push-to-cloud outside the subset) |
 | `application/src/main/resources/thingsboard.yml` | M6: TBEL limits from `TVT_SCRIPT_*`; `tvt.scripts`, `tvt.mail`, `tvt.notifications` sections |
+| `dao/src/main/java/org/thingsboard/server/dao/service/validator/CalculatedFieldDataValidator.java` | M7: only the calculated-field types in `TvtCalculatedFieldScope` (Simple, Script, Alarm) can be saved |
+| `application/src/main/java/org/thingsboard/server/controller/CalculatedFieldController.java` | M7: out-of-scope calculated-field types refused (400) before any lookup |
 
 ## Added files
 
@@ -126,3 +128,5 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/data/src/main/java/org/tanuvintech/common/rule/TvtRuleNodeScope.java` (M6; test `application/src/test/.../rule/TvtRuleNodeScopeTest.java`) |
 | `application/src/main/java/org/tanuvintech/server/rule/TvtScriptPolicy.java`, `mail/TvtMailSettings.java`, `notification/TvtNotificationScope.java` (M6; test `notification/TvtNotificationScopeTest.java`) |
 | `application/src/test/java/org/tanuvintech/server/it/` (M6: `TvtRuleNodeSubsetIT`, `TvtAlarmLifecycleIT`, `TvtNotificationsIT`, `TvtAlarmNotificationIsolationIT`) |
+| `common/data/src/main/java/org/tanuvintech/common/cf/TvtCalculatedFieldScope.java` (M7; test `application/src/test/.../cf/TvtCalculatedFieldScopeTest.java`) |
+| `application/src/test/java/org/tanuvintech/server/it/` (M7: `TvtCalculatedFieldsIT`, `TvtAlarmRulesIT`) and `../tests/e2e/specs/` (M7: `f4-calculated-field.spec.ts`, `alarm-rule.spec.ts`) |

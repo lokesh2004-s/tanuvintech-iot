@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: only the calculated-field types in TvtCalculatedFieldScope can be saved (M7).
 package org.thingsboard.server.dao.service.validator;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.tanuvintech.common.cf.TvtCalculatedFieldScope;
 import org.springframework.stereotype.Component;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.HasTenantId;
@@ -45,6 +47,10 @@ public class CalculatedFieldDataValidator extends DataValidator<CalculatedField>
 
     @Override
     protected void validateDataImpl(TenantId tenantId, CalculatedField calculatedField) {
+        String refusal = TvtCalculatedFieldScope.refusalReason(calculatedField.getType());
+        if (refusal != null) {
+            throw new DataValidationException(refusal);
+        }
         validateNumberOfArgumentsPerCF(tenantId, calculatedField);
         validateCalculatedFieldConfiguration(calculatedField);
         validateSchedulingConfiguration(tenantId, calculatedField);
