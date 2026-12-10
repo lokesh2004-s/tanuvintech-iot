@@ -1,0 +1,83 @@
+# Widgets and dashboards
+
+Status: implemented in M5. The dashboard engine, the widget editor and the system widget library are the CE
+v4.3.1.9 ones (`ui/`, `backend/application/src/main/data/json/system/`). This page records the library's
+**scope**, the **map keys** and the **CSP** facts. The public share is in [SECURITY.md](SECURITY.md#public-dashboards).
+
+## Library scope
+
+Picker bundles observed on the reference (LEDGER L201-L226) and what the fork installs. "System bundle" is the alias
+the server creates on install (`InstallScripts.loadSystemWidgets`).
+
+| LEDGER | Bundle | System bundle alias | Scope | Installed |
+|---|---|---|---|---|
+| L201 | Charts | `charts` | IN | yes |
+| L202 | Cards | `cards` | IN | yes |
+| L203 | Alarm widgets | `alarm_widgets` | IN | yes |
+| L204 | Tables | `tables` | IN | yes |
+| L205 | Count widgets | `count_widgets` | IN | yes |
+| L206 | Maps | `maps_v2` | IN | yes |
+| L207 | Analogue gauges | `analogue_gauges` | IN | yes |
+| L208 | Buttons | `buttons` | IN | yes |
+| L209 | Control widgets | `control_widgets` | IN | yes |
+| L210 | Status indicators | `status_indicators` | IN | yes |
+| L211 | Liquid level | `liquid_level_tanks` | IN | yes |
+| L212 | Digital gauges | `digital_gauges` | IN | yes |
+| L213 | Entity admin widgets | `entity_admin_widgets` | IN | yes |
+| L214 | Input widgets | `input_widgets` | IN | yes |
+| L215 | Entity widgets | `entity_widgets` | IN | yes |
+| L216 | Home page widgets | `home_page_widgets` | IN | yes |
+| L217 | Navigation widgets | `navigation_widgets` | IN | yes |
+| L218 | Date | `date` | IN | yes |
+| L219 | HTML widgets | `html_widgets` | IN | yes |
+| L221 | Gateway widgets | `gateway_widgets` | IN (D2) | yes |
+| L220 | SCADA symbols (+5 packs) | `scada_symbols`, `general_high_performance_scada_symbol`, `high_performance_scada_energy_system`, `high_performance_scada_fluid_system`, `high_performance_scada_oil_gas`, `scada_fluid_system` | OUT (D4) | no |
+| L222 | Edge widgets | `edge_widgets` | OUT | no |
+| L223 | GPIO widgets | `gpio_widgets` | DECIDE | no (hidden until decided; remove it from the exclusion list to install it) |
+| L224 | Advanced analytics | none in CE | OUT | no (not in CE) |
+| L225 | Device Emulator | none in CE | OUT | no (not in CE) |
+| L226 | Files | none in CE | DECIDE | no (not in CE) |
+
+How it is enforced:
+
+- `tvt.widgets.excluded-bundles` (env `TVT_WIDGETS_EXCLUDED_BUNDLES`) lists the excluded aliases.
+- A fresh install skips those bundles and every widget type that only they use. When `scada_symbols` is excluded it
+  also skips the SCADA symbol images. A type that an in-scope bundle also lists is kept.
+- On every start, `TvtWidgetScope` removes excluded **system** bundles from an existing database, and the widget
+  types that only they use. Tenant bundles are never touched. It is idempotent.
+- Known gap: SCADA symbol images uploaded to an existing database by an earlier version stay in the image library.
+  They are harmless and can be deleted from the UI (`tvt_m5_scada_images`).
+
+Tests: `TvtWidgetsIT` (installed set, cleanup of an injected excluded bundle, map keys, no upstream keys in the
+shipped widget files) and the M5 E2E spec `widget-bundles.spec.ts` (one widget from each in-scope bundle renders in a
+real browser under the production CSP).
+
+## Map keys
+
+The upstream library shipped shared public Google Maps and HERE keys in four widget definitions and in the UI map
+models. They are removed. Map layers resolve keys in this order:
+
+1. the key typed into the widget's own settings;
+2. the operator's key: `TVT_MAP_GOOGLE_API_KEY` / `TVT_MAP_HERE_API_KEY` (served to the UI by
+   `GET /api/noauth/tvt/map-keys`, cached 5 minutes);
+3. none: the layer falls back to **OpenStreetMap**, which needs no key. The default layer of new map widgets is
+   OpenStreetMap already.
+
+Keys for Google/HERE are browser keys by design. They are visible to anyone who can open a dashboard that uses them,
+so restrict them to your domain (HTTP referrer) in the provider's console.
+
+## Content-Security-Policy
+
+The production CSP is in `deploy/nginx/snippets/tvt-security-headers.conf`. The M5 browser check is
+`tests/e2e/specs/widget-bundles.spec.ts`. It renders a dashboard with a widget from every in-scope bundle under the
+production CSP, with and without `'unsafe-eval'`. The result is recorded in OPERATIONS.md "CSP" and in LEDGER
+`tvt_m1_csp_unsafe_eval`.
+
+- Measured in M5 (Chromium, 2026-12-10): a dashboard with one widget from each of the 20 in-scope bundles renders
+  under the production CSP with **0 CSP violations and 0 widget errors**.
+- `'unsafe-eval'` stays. Without it the same dashboard logs 175 blocked `eval` calls and **all 20 widgets fail**
+  ("Widget Error"). The widget engine compiles each widget's component and JavaScript at runtime. Removing it would
+  mean precompiling widgets, which is not planned before M9.
+- Google map layers load `https://maps.googleapis.com`, which `script-src 'self'` blocks. If you use them, set
+  `TVT_CSP_SCRIPT_SRC_EXTRA=https://maps.googleapis.com`. Only `https://host` sources are accepted. Tiles from
+  OpenStreetMap, HERE and others are images, which `img-src https:` already allows.

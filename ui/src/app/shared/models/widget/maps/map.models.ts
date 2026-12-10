@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the shared upstream Google/HERE keys are removed (operator keys: tvt/map-keys.ts).
 import {
   DataKey,
   Datasource,
@@ -1104,7 +1105,7 @@ export interface GoogleMapLayerSettings extends MapLayerSettings {
 export const defaultGoogleMapLayerSettings: GoogleMapLayerSettings = {
   provider: MapProvider.google,
   layerType: GoogleLayerType.roadmap,
-  apiKey: 'AIzaSyDoEx2kaGz3PxwbI9T7ccTSg5xjdw8Nw8Q'
+  apiKey: ''
 };
 
 export enum HereLayerType {
@@ -1134,7 +1135,7 @@ export interface HereMapLayerSettings extends MapLayerSettings {
 export const defaultHereMapLayerSettings: HereMapLayerSettings = {
   provider: MapProvider.here,
   layerType: HereLayerType.hereNormalDay,
-  apiKey: 'kVXykxAfZ6LS4EbCTO02soFVfjA7HoBzNVVH9u7nzoE'
+  apiKey: ''
 }
 
 const hereV3Variants: {[v2Variant: string]: string} = {

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: no shared upstream Google key; the widget's key, then the operator's, else OpenStreetMap.
 import L from 'leaflet';
+import { tvtMapKey } from '@app/tvt/map-keys';
 import LeafletMap from '../leaflet-map';
 import { DEFAULT_ZOOM_LEVEL, WidgetUnitedMapSettings } from '../map-models';
 import 'leaflet.gridlayer.googlemutant';
@@ -19,20 +21,32 @@ export class GoogleMap extends LeafletMap {
   constructor(ctx: WidgetContext, $container: HTMLElement, options: WidgetUnitedMapSettings) {
     super(ctx, $container, options);
     this.resource = ctx.$injector.get(ResourcesService);
-    this.loadGoogle(() => {
-      const map = L.map($container, {
-        attributionControl: false,
-        doubleClickZoom: !this.options.disableDoubleClickZooming,
-        zoomControl: !this.options.disableZoomControl
-      }).setView(options?.parsedDefaultCenterPosition, options?.defaultZoomLevel || DEFAULT_ZOOM_LEVEL);
-      (L.gridLayer as any).googleMutant({
-        type: options?.gmDefaultMapType || 'roadmap'
-      }).addTo(map);
-      super.setMap(map);
-    }, options.gmApiKey);
+    tvtMapKey(ctx.http, 'google', options.gmApiKey).subscribe((apiKey) => {
+      if (!apiKey) {
+        // Tanuvintech: no key configured, show OpenStreetMap (docs/WIDGETS.md)
+        const osm = L.map($container, {
+          doubleClickZoom: !this.options.disableDoubleClickZooming,
+          zoomControl: !this.options.disableZoomControl
+        }).setView(options?.parsedDefaultCenterPosition, options?.defaultZoomLevel || DEFAULT_ZOOM_LEVEL);
+        L.tileLayer.provider('OpenStreetMap.Mapnik').addTo(osm);
+        super.setMap(osm);
+        return;
+      }
+      this.loadGoogle(() => {
+        const map = L.map($container, {
+          attributionControl: false,
+          doubleClickZoom: !this.options.disableDoubleClickZooming,
+          zoomControl: !this.options.disableZoomControl
+        }).setView(options?.parsedDefaultCenterPosition, options?.defaultZoomLevel || DEFAULT_ZOOM_LEVEL);
+        (L.gridLayer as any).googleMutant({
+          type: options?.gmDefaultMapType || 'roadmap'
+        }).addTo(map);
+        super.setMap(map);
+      }, apiKey);
+    });
   }
 
-  private loadGoogle(callback: () => void, apiKey = 'AIzaSyDoEx2kaGz3PxwbI9T7ccTSg5xjdw8Nw8Q') {
+  private loadGoogle(callback: () => void, apiKey: string) {
     if (gmGlobals[apiKey]) {
       callback();
     } else {

@@ -66,7 +66,9 @@ REA's `trace_application_feature` needs a local JavaScript application graph, wh
 - **HTTP:** `POST /api/v1/{token}/telemetry` (R).
 - **Pipeline:** ingest → rule engine (Input node, "save time series") → TimescaleDB → WebSocket fan-out by entity id.
 
-Open unknown: `unk_f1ac963e…`.
+Open unknown: `unk_f1ac963e…`. Since M5 the whole path is built and tested, but it is still not observed on the
+reference: ingest (M4), then the live chart over WebSocket (F5 E2E), with latency in OPERATIONS.md "Live update
+latency".
 
 ## F3. Rule chain → alarm → notification (partial O)
 
@@ -105,6 +107,19 @@ Open unknown: `unk_f1ac963e…`.
    - "Add new widget" opens a picker with 31 system bundles (`GET /api/widgetsBundles`).
    - Opening a dashboard calls `GET /api/dashboard/{id}` and `GET /api/user/dashboards/{id}/VISIT` (recent-dashboards tracking).
 4. **Not observed:** adding a widget, saving the layout, and the public share action and link. Open unknown: `unk_edb4f1ce…`.
+
+**Built in M5 (D for the share, never observed):**
+
+- Dashboards, the editor and the widget library are the CE 4.3 ones. The installed bundles are the in-scope set in
+  [WIDGETS.md](../WIDGETS.md). The fork has no entity groups (D11), so the save is `POST /api/dashboard` without
+  `entityGroupIds`, and the route is `/dashboards/{id}`.
+- Share: Dashboards list → "Make public" assigns the dashboard to the tenant's public customer and shows the link
+  `/dashboard/{id}?publicId={publicCustomerId}`. The devices the dashboard shows are made public the same way. An
+  anonymous viewer signs in with `POST /api/auth/login/public`, gets a read-only session with its own rate limits, and
+  sees live updates over `/api/ws` ([SECURITY.md §4b](../SECURITY.md)).
+- E2E: `tests/e2e/specs/f5-dashboard-share.spec.ts`. Simulator telemetry feeds a live time-series chart. The
+  dashboard is saved, made public, and opened anonymously in a fresh browser context: live points arrive, and writes
+  answer 403.
 
 ## F6. Customer + user with roles (O)
 

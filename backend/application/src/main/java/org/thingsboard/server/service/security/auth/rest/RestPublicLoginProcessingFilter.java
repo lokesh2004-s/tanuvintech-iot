@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: pass the request details (client address) so the public login can be rate-limited.
 package org.thingsboard.server.service.security.auth.rest;
 
 import jakarta.servlet.FilterChain;
@@ -61,6 +62,7 @@ public class RestPublicLoginProcessingFilter extends AbstractAuthenticationProce
         UserPrincipal principal = new UserPrincipal(UserPrincipal.Type.PUBLIC_ID, loginRequest.getPublicId());
 
         UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(principal, "");
+        token.setDetails(new RestAuthenticationDetails(request)); // Tanuvintech: client address for the public login limit
 
         return this.getAuthenticationManager().authenticate(token);
     }

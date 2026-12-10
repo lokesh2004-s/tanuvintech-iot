@@ -422,6 +422,13 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
         report.add("|---|---|");
         extraProbes(t2Admin, t2Customer, c2User, attackerDevice);
 
+        // WebSocket subscriptions (M5): every explicit filter on a victim entity is refused with error 3, and broad
+        // subscriptions carry nothing of the victim's, before or after new victim telemetry arrives.
+        report.add("");
+        report.add("| WebSocket probe | Result |");
+        report.add("|---|---|");
+        wsProbes(attackers);
+
         writeReport(ops.values().stream().mapToInt(List::size).sum(), servedCount, probeCount);
         assertThat(failures).as("isolation failures (see target/tvt-cross-tenant-report.md)").isEmpty();
         assertThat(servedCount).as("the fork serves most of the observed surface").isGreaterThan(50);
@@ -537,6 +544,78 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
         JsonNode settings = victimGet("/api/user/settings");
         extra("Victim user settings unchanged after attackers' PUT /api/user/settings",
                 ("VICTIM-SETTINGS-" + tag).equals(settings.path("tvtMarker").asText()), 200);
+    }
+
+    private void wsProbes(List<Actor> attackers) throws Exception {
+        String victimKey = "victimKey" + tag;
+        Map<Actor, TvtWsClient> sessions = new LinkedHashMap<>();
+        Map<Actor, StringBuilder> requests = new LinkedHashMap<>();
+        try {
+            for (Actor a : attackers) {
+                TvtWsClient ws = TvtWsClient.openAuthenticated(wsPort, a.token());
+                sessions.put(a, ws);
+                StringBuilder sent = new StringBuilder();
+                requests.put(a, sent);
+                Map<String, ObjectNode> targeted = new LinkedHashMap<>();
+                targeted.put("ENTITY_DATA singleEntity", TvtWsClient.latestCmd(1, TvtWsClient.singleEntity(device.getId()), victimKey));
+                targeted.put("ENTITY_DATA entityList", TvtWsClient.latestCmd(2, TvtWsClient.entityList("DEVICE", device.getId().getId()), victimKey));
+                targeted.put("TIMESERIES (v1)", TvtWsClient.v1Timeseries(3, device.getId()));
+                targeted.put("ATTRIBUTES (v1)", TvtWsClient.v1Attributes(4, device.getId()));
+                targeted.put("ALARM_DATA singleEntity", TvtWsClient.alarmData(5, TvtWsClient.singleEntity(device.getId())));
+                targeted.put("ENTITY_COUNT singleEntity", TvtWsClient.entityCount(6, TvtWsClient.singleEntity(device.getId())));
+                for (Map.Entry<String, ObjectNode> t : targeted.entrySet()) {
+                    int cmdId = t.getValue().get("cmdId").asInt();
+                    ws.cmds(t.getValue());
+                    sent.append(t.getValue());
+                    JsonNode reply = ws.awaitCmd(cmdId, 10_000);
+                    int code = TvtWsClient.err(reply);
+                    report.add("| WS " + t.getKey() + " on the victim device as " + a.name() + " | " + (code == 3 ? "" : "FAIL ")
+                            + "error " + code + " |");
+                    if (code != 3) {
+                        failures.add("ws: " + t.getKey() + " as " + a.name() + " -> " + reply);
+                    }
+                }
+                ObjectNode broadData = TvtWsClient.latestCmd(7, TvtWsClient.entityType("DEVICE"), victimKey);
+                ObjectNode broadAlarms = TvtWsClient.alarmData(8, TvtWsClient.entityType("DEVICE"));
+                ws.cmds(broadData, broadAlarms);
+                sent.append(broadData).append(broadAlarms);
+                JsonNode d7 = ws.awaitCmd(7, 10_000);
+                JsonNode d8 = ws.awaitCmd(8, 10_000);
+                boolean ok = d7 != null && TvtWsClient.err(d7) == 0 && d8 != null && TvtWsClient.err(d8) == 0;
+                report.add("| WS broad DEVICE data + alarm subscriptions accepted as " + a.name() + " | " + (ok ? "" : "FAIL ") + "ok |");
+                if (!ok) {
+                    failures.add("ws: broad subscriptions as " + a.name() + " -> " + d7 + " / " + d8);
+                }
+            }
+
+            // New victim data while the attackers' broad subscriptions are live.
+            send(HttpMethod.POST, "/api/plugins/telemetry/DEVICE/" + device.getId().getId() + "/timeseries/ANY",
+                    JacksonUtil.newObjectNode().put(victimKey, 4242), victimToken, null).andExpect(status().isOk());
+            ObjectNode alarm = JacksonUtil.newObjectNode();
+            alarm.set("originator", JacksonUtil.valueToTree(device.getId()));
+            alarm.put("type", "VICTIM-ALARM-" + tag).put("severity", "MAJOR");
+            send(HttpMethod.POST, "/api/alarm", alarm, victimToken, null).andExpect(status().isOk());
+            Thread.sleep(3000);
+
+            for (Map.Entry<Actor, TvtWsClient> s : sessions.entrySet()) {
+                Actor a = s.getKey();
+                String frames = s.getValue().all().toString();
+                Map<String, String> markers = a.sameTenant() ? customerMarkers : tenantMarkers;
+                String leak = findLeak(frames, markers, requests.get(a).toString());
+                boolean noValue = !frames.contains("4242");
+                boolean ok = leak == null && noValue;
+                report.add("| WS frames received by " + a.name() + " carry no victim data | " + (ok ? "" : "FAIL ")
+                        + (leak != null ? "leaked " + leak : noValue ? "clean" : "victim value 4242") + " |");
+                if (!ok) {
+                    failures.add("ws: frames to " + a.name() + " leaked " + (leak != null ? leak : "4242") + ": "
+                            + (frames.length() > 400 ? frames.substring(0, 400) : frames));
+                }
+            }
+        } finally {
+            for (TvtWsClient ws : sessions.values()) {
+                ws.closeBlocking();
+            }
+        }
     }
 
     private void extra(String name, boolean ok, int code) {

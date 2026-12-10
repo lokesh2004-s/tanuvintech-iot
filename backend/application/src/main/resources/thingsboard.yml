@@ -63,7 +63,8 @@ server:
     # Timeout for sending data to client WebSocket session in milliseconds
     send_timeout: "${TB_SERVER_WS_SEND_TIMEOUT:5000}"
     # recommended timeout >= 30 seconds. The platform will attempt to send a 'ping' request 3 times within the timeout
-    ping_timeout: "${TB_SERVER_WS_PING_TIMEOUT:30000}"
+    # Modified by Tanuvintech 2026: 90 s = a ping every 30 s, session dropped after 2 unanswered pings (WEBSOCKET.md "Heartbeat").
+    ping_timeout: "${TB_SERVER_WS_PING_TIMEOUT:90000}"
     dynamic_page_link:
       # Refresh rate of the dynamic alarm end entity data queries
       refresh_interval: "${TB_SERVER_WS_DYNAMIC_PAGE_LINK_REFRESH_INTERVAL_SEC:60}"
@@ -2312,3 +2313,28 @@ tvt:
       per-user: "${TVT_SECURITY_LOGIN_RATE_PER_USER:10:60}"
       # Comma-separated client addresses exempt from the per-IP limits (for example a monitoring probe)
       exempt-ips: "${TVT_SECURITY_LOGIN_RATE_EXEMPT_IPS:}"
+  # WebSocket /api/ws limits (M5, docs/WEBSOCKET.md "Limits"). Designed values, not observed on the reference.
+  ws:
+    # Open sessions per signed-in user (all roles). The 11th is refused with error 4 and close code 1008.
+    max-sessions-per-user: "${TVT_WS_MAX_SESSIONS_PER_USER:10}"
+    # Open sessions per public (anonymous) customer, shared by every anonymous viewer of that tenant's public dashboards.
+    max-sessions-per-public-customer: "${TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER:100}"
+    # Live subscriptions per session (each subscribing cmdId counts once until it is unsubscribed).
+    max-subscriptions-per-session: "${TVT_WS_MAX_SUBSCRIPTIONS_PER_SESSION:200}"
+    # Entities per ENTITY_DATA / ALARM_DATA page. The forked UI asks for 1024, so the design value 100 is not used.
+    max-entities-per-page: "${TVT_WS_MAX_ENTITIES_PER_PAGE:1024}"
+  # Public dashboards (M5, ARCHITECTURE.md §9, docs/SECURITY.md "Public dashboards"). Designed, not observed.
+  public:
+    # capacity:seconds token buckets for anonymous (public-customer) sessions, per client address and per tenant.
+    rate-per-ip: "${TVT_PUBLIC_RATE_PER_IP:300:60}"
+    rate-per-tenant: "${TVT_PUBLIC_RATE_PER_TENANT:3000:60}"
+    # capacity:seconds on POST /api/auth/login/public per client address (separate from the password-login limit).
+    login-rate-per-ip: "${TVT_PUBLIC_LOGIN_RATE_PER_IP:60:60}"
+  widgets:
+    # System widget bundles that are not installed (D4: SCADA out; Edge out; GPIO is a DECIDE item, hidden until decided).
+    excluded-bundles: "${TVT_WIDGETS_EXCLUDED_BUNDLES:scada_symbols,general_high_performance_scada_symbol,high_performance_scada_energy_system,high_performance_scada_fluid_system,high_performance_scada_oil_gas,scada_fluid_system,edge_widgets,gpio_widgets}"
+  # Map provider keys for the map widgets (M5, docs/WIDGETS.md "Maps"). Empty = the widget falls back to OpenStreetMap.
+  # These are browser keys: restrict them to your domain in the provider's console.
+  map:
+    google-api-key: "${TVT_MAP_GOOGLE_API_KEY:}"
+    here-api-key: "${TVT_MAP_HERE_API_KEY:}"

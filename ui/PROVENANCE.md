@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (72)
+### Modified (79)
 
 | File | Reason |
 |---|---|
@@ -32,6 +32,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/core/http/device.service.ts` | acknowledgeDeviceToken() ends the 'shown once' window of a device access token (M3). |
 | `src/app/core/services/menu.models.ts` | navigation trimmed to IN-scope items (tvt/features.ts, M3). |
 | `src/app/core/services/menu.service.ts` | routes of hidden (OUT / flagged-off) menu items redirect to /home (tvt/features.ts, M3). |
+| `src/app/core/ws/websocket.service.ts` | reconnect backoff 1 s to 30 s; an expired token (error 2, close 4401) reconnects quietly; "too many sessions" only for the session limits (M5). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. |
 | `src/app/modules/home/components/device/copy-device-credentials.component.ts` | no 'Copy access token' once the token is hidden (hashed at rest, M3). |
@@ -46,9 +47,14 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/getting-started-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/version-info.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/widget/lib/maps/map-layer.ts` | no upstream Google/HERE keys: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
+| `src/app/modules/home/components/widget/lib/maps-legacy/map-models.ts` | upstream shared Google/HERE keys removed (M5, docs/WIDGETS.md). |
+| `src/app/modules/home/components/widget/lib/maps-legacy/providers/google-map.ts` | no upstream Google key: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
+| `src/app/modules/home/components/widget/lib/maps-legacy/providers/here-map.ts` | no upstream HERE key: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
 | `src/app/modules/home/home.component.html` | upstream GitHub star badge removed from the toolbar (branding; it also called api.github.com). |
 | `src/app/modules/home/home.component.ts` | Tanuvintech logo. |
 | `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. |
+| `src/app/modules/home/pages/dashboard/make-dashboard-public-dialog.component.html` | no upstream product hashtag in social shares (M5). |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.ts` | shows the access token once (hashed at rest) and acknowledges it on close (M3). |
 | `src/app/modules/home/pages/device/devices-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
@@ -59,6 +65,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/shared/components/logo.component.ts` | Tanuvintech logo. |
 | `src/app/shared/models/ce-grant/community-grant.models.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/shared/models/constants.ts` | help links point at Tanuvintech documentation, never upstream docs. |
+| `src/app/shared/models/widget/maps/map.models.ts` | upstream shared Google/HERE keys removed from the layer defaults (M5). |
 | `src/assets/dashboard/customer_user_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
 | `src/assets/dashboard/sys_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
 | `src/assets/dashboard/tenant_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
@@ -100,13 +107,14 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/environments/environment.ts` | product name from the Tanuvintech brand file. |
 | `src/index.html` | product title and favicon (rebrand pass 1). |
 
-### Added (7)
+### Added (8)
 
 | File |
 |---|
 | `src/app/tvt/brand.ts` |
 | `src/app/tvt/device-token.ts` |
 | `src/app/tvt/features.ts` |
+| `src/app/tvt/map-keys.ts` |
 | `src/assets/tvt/README.txt` |
 | `src/assets/tvt/favicon.svg` |
 | `src/assets/tvt/logo_title_white.svg` |

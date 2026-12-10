@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: public (anonymous) sessions are read-only (PublicAccessGuard, docs/SECURITY.md "Public dashboards").
 package org.thingsboard.server.service.security.permission;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.tanuvintech.server.publicshare.PublicAccessGuard;
 import org.thingsboard.server.common.data.HasTenantId;
 import org.thingsboard.server.common.data.exception.ThingsboardErrorCode;
 import org.thingsboard.server.common.data.exception.ThingsboardException;
@@ -36,7 +38,7 @@ public class DefaultAccessControlService implements AccessControlService {
     @Override
     public void checkPermission(SecurityUser user, Resource resource, Operation operation) throws ThingsboardException {
         PermissionChecker permissionChecker = getPermissionChecker(user.getAuthority(), resource);
-        if (!permissionChecker.hasPermission(user, operation)) {
+        if (!PublicAccessGuard.allows(user, operation) || !permissionChecker.hasPermission(user, operation)) {
             permissionDenied();
         }
     }
@@ -45,7 +47,7 @@ public class DefaultAccessControlService implements AccessControlService {
     @SuppressWarnings("unchecked")
     public boolean hasPermission(SecurityUser user, Resource resource, Operation operation) throws ThingsboardException {
         var permissionChecker = getPermissionChecker(user.getAuthority(), resource);
-        return permissionChecker.hasPermission(user, operation);
+        return PublicAccessGuard.allows(user, operation) && permissionChecker.hasPermission(user, operation);
     }
 
     @Override
@@ -53,7 +55,7 @@ public class DefaultAccessControlService implements AccessControlService {
     public <I extends EntityId, T extends HasTenantId> void checkPermission(SecurityUser user, Resource resource,
                                                                             Operation operation, I entityId, T entity) throws ThingsboardException {
         PermissionChecker permissionChecker = getPermissionChecker(user.getAuthority(), resource);
-        if (!permissionChecker.hasPermission(user, operation, entityId, entity)) {
+        if (!PublicAccessGuard.allows(user, operation) || !permissionChecker.hasPermission(user, operation, entityId, entity)) {
             permissionDenied();
         }
     }
@@ -62,7 +64,7 @@ public class DefaultAccessControlService implements AccessControlService {
     @SuppressWarnings("unchecked")
     public <I extends EntityId, T extends HasTenantId> boolean hasPermission(SecurityUser user, Resource resource, Operation operation, I entityId, T entity) throws ThingsboardException {
         var permissionChecker = getPermissionChecker(user.getAuthority(), resource);
-        return permissionChecker.hasPermission(user, operation, entityId, entity);
+        return PublicAccessGuard.allows(user, operation) && permissionChecker.hasPermission(user, operation, entityId, entity);
     }
 
     private PermissionChecker getPermissionChecker(Authority authority, Resource resource) throws ThingsboardException {

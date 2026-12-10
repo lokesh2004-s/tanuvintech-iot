@@ -2,6 +2,66 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M5 — WebSocket, widgets, public dashboards (2026-12-10)
+
+### WebSocket `/api/ws` ([docs/WEBSOCKET.md](docs/WEBSOCKET.md))
+
+- The CE command set (ENTITY_DATA, ENTITY_COUNT, ALARM_DATA, v1 TIMESERIES/ATTRIBUTES/HISTORY, notifications) with
+  the designed error codes: 1 bad request, 2 unauthorized, 3 forbidden, 4 limit reached, 5 internal.
+- The first frame must authenticate; a token in the URL is refused; a failed auth closes with 1008. A command that
+  arrives after the access token expired gets error 2 and close 4401, and the UI reconnects quietly with a fresh
+  token (expiry is checked when a command arrives, `tvt_m5_ws_token_expiry`).
+- Limits (env, defaults): 10 sessions per user (`TVT_WS_MAX_SESSIONS_PER_USER`), 200 subscriptions per session
+  (`TVT_WS_MAX_SUBSCRIPTIONS_PER_SESSION`, unsubscribe frees the slot), page size at most 1024
+  (`tvt_m5_ws_page_cap`). Merging subscriptions is not built (`tvt_m5_ws_merge`).
+- Scope: explicit entity filters (single entity, entity list, v1 entity ids) are checked against the session's tenant
+  and customer before CE runs them: error 3, no data. Broad type filters stay CE-scoped.
+- Heartbeat: server ping every 30 s, a silent client is dropped after 90 s (`TB_SERVER_WS_PING_TIMEOUT`, close 4500).
+  UI reconnect backoff 1 s to 30 s.
+- Tests: `TvtWebSocketIT` (12). The cross-tenant suite now probes every subscription type as another tenant's admin,
+  another tenant's customer and another customer of the same tenant, and checks every frame for victim data.
+
+### Widgets ([docs/WIDGETS.md](docs/WIDGETS.md))
+
+- The 20 in-scope CE bundles are installed. SCADA (D4), Edge and GPIO bundles are not installed, and an upgrade
+  removes them from existing databases (`tvt.widgets.excluded-bundles`).
+- The upstream shared Google and HERE map keys are removed from the widget definitions and the UI. Operators set
+  `TVT_MAP_GOOGLE_API_KEY` / `TVT_MAP_HERE_API_KEY`; without a key the map widgets fall back to OpenStreetMap.
+  Google Maps needs `TVT_CSP_SCRIPT_SRC_EXTRA` in production (`tvt_m5_google_maps_csp`).
+
+### Public dashboards (F5, designed, `unk_edb4f1ce`; [docs/SECURITY.md](docs/SECURITY.md) §4b)
+
+- "Make public" uses the CE public customer. Public sessions are read-only (writes answer 403), user lists and audit
+  logs are refused, and they get their own limits: requests per IP and per tenant (`TVT_PUBLIC_RATE_PER_IP`,
+  `TVT_PUBLIC_RATE_PER_TENANT`, 429 with `Retry-After`), public logins per IP (`TVT_PUBLIC_LOGIN_RATE_PER_IP`) and
+  WebSocket sessions per public customer (`TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER`).
+- Embedding a public dashboard in another site stays blocked by `frame-ancestors` (`tvt_m5_public_embed`).
+- Tests: `TvtPublicShareIT` (6) and the F5 E2E.
+
+### CSP, latency
+
+- **CSP checked in a browser** (`tests/e2e/specs/widget-bundles.spec.ts`): one widget from each of the 20 in-scope
+  bundles renders under the production CSP with no violations. Without `'unsafe-eval'` all 20 fail (175 blocked
+  `eval` calls), so it stays (`tvt_m1_csp_unsafe_eval`, OPERATIONS.md §11).
+- **Ingest-to-WebSocket latency** (`simulator/loadtest/ws-latency.mjs`, M4 scaling, 1,000 devices, one dashboard-like
+  subscriber over all devices): p99 **509 ms** in the 500 msg/s burst (p50 148 ms), against a 2 s target
+  (OPERATIONS.md §10).
+
+### Fixes
+
+- nginx: `/api/ws` was shadowed by the `/api` regex location, which dropped the `Upgrade` header, so WebSocket
+  handshakes through nginx failed with 400 (since the configs were written in M0/M1). The location is now `^~ /api/ws` (dev and production configs).
+  Found by the F5 E2E, the first test to open a dashboard through nginx.
+- A WebSocket session refused by a CE tenant-profile limit no longer keeps its Tanuvintech session slot.
+- v1 ATTRIBUTES and all-keys TIMESERIES subscriptions to a foreign entity now answer error 3, not 5.
+
+### Other
+
+- The make-public dialog no longer shares with the upstream product hashtag.
+- gitleaks: the map model files are no longer allowlisted; only the M0 import commit's copies of the upstream map keys
+  are (commit-scoped `[[allowlists]]`, the format gitleaks 8.28 needs).
+- Unit tests for the WebSocket limits, the public-access guard, rate buckets and JWT expiry.
+
 ## M4 — Device API, simulator, load test (2026-12-10)
 
 ### Device API on the CE transports ([docs/DEVICE_API.md](docs/DEVICE_API.md))

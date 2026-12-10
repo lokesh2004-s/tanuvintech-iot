@@ -59,7 +59,8 @@ server {
     include /etc/nginx/snippets/tvt-security-headers.conf;
 
     # WebSocket (telemetry subscriptions, notifications)
-    location /api/ws {
+    # ^~: a prefix match that wins over the regex location below (M5; without it the Upgrade header was dropped)
+    location ^~ /api/ws {
         include /etc/nginx/snippets/tvt-security-headers.conf;
         proxy_pass http://tvt_server;
         proxy_http_version 1.1;

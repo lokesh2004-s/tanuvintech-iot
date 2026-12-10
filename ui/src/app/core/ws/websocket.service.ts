@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: reconnect backoff 1 s to 30 s (docs/WEBSOCKET.md); an expired token (error 2, close
+// 4401) reconnects quietly with a refreshed token; "too many sessions" is shown only for the session limits.
 import { CmdWrapper, WsService, WsSubscriber } from '@shared/models/websocket/websocket.models';
 import { select, Store } from '@ngrx/store';
 import { AppState } from '@core/core.state';
@@ -18,8 +20,11 @@ import { ActionNotificationShow } from '@core/notification/notification.actions'
 import { NotificationType } from '@core/notification/notification.models';
 import Timeout = NodeJS.Timeout;
 
-const RECONNECT_INTERVAL = 2000;
-const MAX_RECONNECT_INTERVAL = 60000;
+const RECONNECT_INTERVAL = 1000;
+const MAX_RECONNECT_INTERVAL = 30000;
+/** Tanuvintech: close code and error code the server sends when a command arrives after the access token expired. */
+const WS_CLOSE_TOKEN_EXPIRED = 4401;
+const WS_ERROR_UNAUTHORIZED = 2;
 const WS_IDLE_TIMEOUT = 90000;
 const MAX_PUBLISH_COMMANDS = 10;
 
@@ -216,7 +221,9 @@ export abstract class WebsocketService<T extends WsSubscriber> implements WsServ
 
   private onMessage(message: CmdUpdateMsg) {
     if (message.errorCode) {
-      this.showWsError(message.errorCode, message.errorMsg);
+      if (message.errorCode !== WS_ERROR_UNAUTHORIZED) {
+        this.showWsError(message.errorCode, message.errorMsg);
+      }
     } else {
       this.processOnMessage(message as WebsocketDataMsg);
     }
@@ -240,6 +247,7 @@ export abstract class WebsocketService<T extends WsSubscriber> implements WsServ
     // lastShownCloseCode is cleared only after a productive connection (onMessage).
     if (closeEvent && closeEvent.code > 1001 && closeEvent.code !== 1006
       && closeEvent.code !== 1011 && closeEvent.code !== 1012 && closeEvent.code !== 4500
+      && closeEvent.code !== WS_CLOSE_TOKEN_EXPIRED
       && this.lastShownCloseCode !== closeEvent.code) {
       this.lastShownCloseCode = closeEvent.code;
       this.showWsError(closeEvent.code, closeEvent.reason);
@@ -270,7 +278,7 @@ export abstract class WebsocketService<T extends WsSubscriber> implements WsServ
     let message = errorMsg;
     let notificationType: NotificationType = 'error';
 
-    if (errorCode === 1008 || (errorMsg && errorMsg.includes('limit reached'))) {
+    if ((errorCode === 1008 && !errorMsg) || (errorMsg && errorMsg.includes('limit reached') && errorMsg.includes('sessions'))) {
       message = 'Too many active sessions. Please close unused browser tabs or sign out from other devices';
       notificationType = 'warn';
     } else if (errorCode === 1009) {

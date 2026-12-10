@@ -246,13 +246,58 @@ validation, replacement, gateway compose, migration, provisioning), `DeviceToken
 **Not covered.** MQTT basic passwords are still stored as CE stores them, in `credentials_value`
 (`tvt_m3_mqtt_basic_password`).
 
+## 4b. Public dashboards (M5)
+
+This is a design (ARCHITECTURE.md §9, flow F5). Nobody observed how the reference shares a dashboard publicly, so it
+is not presented as observed (LEDGER `unk_edb4f1ce`).
+
+**Model (CE, kept).** Each tenant has one hidden *public customer*. "Make public" assigns a dashboard to it. Every
+device, asset or entity view that the dashboard shows must be made public the same way, or it shows no data. The
+public link is `/dashboard/{dashboardId}?publicId={publicCustomerId}`. Opening it signs in anonymously with
+`POST /api/auth/login/public {publicId}`, which returns a short-lived token for a principal of type `PUBLIC_ID`
+(authority `CUSTOMER_USER` on the public customer). "Make private" removes the assignment, and the next request with
+the token fails.
+
+**What Tanuvintech adds:**
+
+- **Read-only.** A public session may only `READ`, `READ_ATTRIBUTES` and `READ_TELEMETRY`. CE also let it write
+  attributes and telemetry, send RPC to devices and acknowledge or clear alarms on public entities. This is enforced
+  in two places:
+  - the permission layer (`DefaultAccessControlService`, via `PublicAccessGuard.allows`);
+  - an HTTP guard on `/api/**` (`PublicAccessInterceptor`). It allows GET, HEAD and OPTIONS plus a short list of
+    POST queries (`entitiesQuery`, `alarmsQuery`, relation queries). Anything else gets 403
+    `{"errorCode":20,"message":"Public dashboards are read-only"}`. User lists and audit logs answer 403 as well. CE
+    would answer them with an empty page, but a dashboard never needs them.
+- **Its own rate limits**, separate from signed-in users:
+
+  | Limit | Default | Env variable | Over the limit |
+  |---|---|---|---|
+  | Requests per client IP (per tenant) | 300 per 60 s | `TVT_PUBLIC_RATE_PER_IP` | 429 with `Retry-After`, errorCode 33 |
+  | Requests per tenant | 3000 per 60 s | `TVT_PUBLIC_RATE_PER_TENANT` | same |
+  | Public logins per IP | 60 per 60 s | `TVT_PUBLIC_LOGIN_RATE_PER_IP` | same |
+  | WebSocket sessions per public customer, shared by every anonymous viewer of a tenant | 100 | `TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER` | error 4, then close 1008 |
+
+- **Isolation.** A public session sees only what is assigned to its tenant's public customer. Another tenant's public
+  dashboards and devices, non-public dashboards and devices of its own tenant, tenant lists and users all answer
+  403 or 404. A non-public customer id is not accepted as a `publicId` (401).
+
+**Embedding.** `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` stop other sites from embedding a public
+dashboard in an iframe. Share the link instead. Allowing embedding means changing the security headers
+(`tvt_m5_public_embed`).
+
+**Tests.** `TvtPublicShareIT` covers anonymous read, 12 write paths refused with nothing changed, isolation, both
+rate limits, and the WebSocket scope and session budget. The F5 E2E is
+`tests/e2e/specs/f5-dashboard-share.spec.ts`: it builds a dashboard with a live chart from simulator telemetry,
+shares it, and checks it anonymously in a fresh browser context.
+
 ## 5. Headers and transport
 
 nginx sets these headers (`deploy/nginx/snippets/tvt-security-headers.conf`, M1):
 
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
 - CSP with `default-src 'self'` and `frame-ancestors 'self'`. Scripts still need `'unsafe-inline' 'unsafe-eval'` for
-  the widget engine (`tvt_m1_csp_unsafe_eval`).
+  the widget engine (`tvt_m1_csp_unsafe_eval`). M5 checked this in a browser: all 20 in-scope widget bundles render
+  under this CSP with no violations, and without `'unsafe-eval'` every widget fails (docs/WIDGETS.md).
 - `X-Frame-Options: SAMEORIGIN`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`

@@ -138,7 +138,55 @@ Object.assign(CLOSED, {
   'HTTP POST /api/v1/{token}/attributes': m4('httpTelemetryAttributesAndErrors'),
   'Device provisioning by profile key/secret': ['closed (M4)', DEV_IT + '#provisioningOverHttpAndMqtt; ' + ENT_IT + '#provisioningReturnsThePlainTokenToTheDevice'],
   'Time series': ['closed (M4)', DEV_IT + '#mqttTelemetryWithHashedToken; load test in OPERATIONS.md "Load test"'],
-});// Backend parts done; the screen or the rest of the obligation stays open.
+});
+const WS_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java';
+const PUB_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java';
+const WID_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java';
+const F5 = 'tests/e2e/specs/f5-dashboard-share.spec.ts';
+const WID_E2E = 'tests/e2e/specs/widget-bundles.spec.ts';
+const m5ws = t => ['closed (M5)', WS_IT + '#' + t];
+const m5w = ['closed (M5)', WID_IT + '#installsInScopeBundlesOnlyAndCleansExistingDatabases; ' + WID_E2E];
+Object.assign(CLOSED, {
+  'cmd NOTIFICATIONS_COUNT': m5ws('notificationsCountAndMarkAsRead'),
+  'cmd NOTIFICATIONS': m5ws('notificationsCountAndMarkAsRead'),
+  'cmd ENTITY_DATA': ['closed (M5)', WS_IT + '#routesUpdatesByCmdIdForTsLatestAndHistory; ' + ISO_IT + ' (WebSocket probes)'],
+  'cmd ALARM_COUNT': ['closed (M5)', 'CE engine unchanged; tenant scope via ' + ISO_IT + ' (WebSocket probes, ALARM_DATA/ENTITY_COUNT); subscription limit ' + WS_IT],
+  'cmd ENTITY_COUNT': ['closed (M5)', ISO_IT + ' (WebSocket probes)'],
+  'cmd ALARM_DATA': ['closed (M5)', ISO_IT + ' (WebSocket probes)'],
+  'authCmd first-frame authentication': ['closed (M5)', WS_IT + '#firstFrameMustAuthenticate, #badTokenClosesWith1008, #tokenInUrlIsRefused'],
+  'tsCmd time series': m5ws('routesUpdatesByCmdIdForTsLatestAndHistory'),
+  'historyCmd': m5ws('routesUpdatesByCmdIdForTsLatestAndHistory'),
+  'UNSUBSCRIBE': m5ws('subscriptionLimitAndUnsubscribeFreesSlot'),
+  'MARK_NOTIFICATIONS_AS_READ': m5ws('notificationsCountAndMarkAsRead'),
+  'error codes / limits / heartbeat / reconnect': ['closed (M5)', WS_IT + ' (#unknownCommandIsBadRequest, #expiredTokenGetsError2AndClose4401, #subscriptionLimitAndUnsubscribeFreesSlot, #pageSizeAboveCapIsRefused, #sessionsPerUserLimit, #serverPingsAndDropsSilentClients, #reconnectReplaysSubscriptionsWithSameCmdIds)'],
+  'Charts': m5w, 'Cards': m5w, 'Alarm widgets': m5w, 'Tables': m5w, 'Count widgets': m5w, 'Maps': ['closed (M5)', WID_IT + '; ' + WID_E2E + ' (OSM default, env keys)'],
+  'Analogue gauges': m5w, 'Buttons': m5w, 'Control widgets': m5w, 'Status indicators': m5w, 'Liquid level': m5w, 'Digital gauges': m5w,
+  'Entity admin widgets': m5w, 'Input widgets': m5w, 'Entity widgets': m5w, 'Home page widgets': m5w, 'Navigation widgets': m5w, 'Date': m5w,
+  'HTML widgets': m5w, 'Gateway widgets': m5w,
+  'Dashboard': ['closed (M5)', F5 + '; ' + PUB_IT],
+  'Widget type / bundle': m5w,
+  'N4 Dashboards (/dashboards)': ['closed (M5)', F5 + ' (list, make public)'],
+  'N24 Widgets (/resources/widgets-library)': ['closed (M5)', WID_IT + ' (system library content); ' + WID_E2E],
+  'Dashboard editor (edit mode, widget bundle picker)': ['closed (M5)', F5 + ' (edit mode, apply); ' + WID_E2E + ' (a widget from every in-scope bundle)'],
+  'POST /api/dashboard': ['closed (M5)', F5 + '; ' + PUB_IT + '#publicSessionIsReadOnly'],
+  'GET /api/dashboard/{id}': ['closed (M5)', F5 + '; ' + PUB_IT + '#anonymousViewerReadsThePublicDashboardAndDevice'],
+  'GET /api/widgetsBundles': ['closed (M5)', WID_E2E],
+  '/api/auth/login/public': ['closed (M5)', PUB_IT + ' (#publicLoginHasItsOwnRateLimit, isolation); ' + F5],
+  'F2 MQTT/HTTP telemetry → charts': ['closed (M5)', F5 + ' (simulator → live chart); ' + DEV_IT + '; latency in OPERATIONS.md "Live update latency"'],
+  'F5 Dashboard build (O) + public share (D)': ['closed (M5)', F5 + '; ' + PUB_IT],
+});
+const NOTES_M5 = ({
+  'SCADA symbols (+5 packs)': 'not installed; removed from existing databases at start (M5, docs/WIDGETS.md)',
+  'Edge widgets': 'not installed (M5, docs/WIDGETS.md)',
+  'GPIO widgets': 'hidden until decided: in tvt.widgets.excluded-bundles (M5, docs/WIDGETS.md)',
+  'Files': 'no such bundle in the CE base (M5, docs/WIDGETS.md)',
+  'Advanced analytics bundle': 'no such bundle in the CE base',
+  'Device Emulator': 'no such bundle in the CE base',
+  'GET /api/dashboard/home': 'served by CE; not exercised by an M5 test',
+  'GET /api/dashboards/all': 'served by CE (tenant dashboards list); not exercised by an M5 test',
+  'F5 Dashboard build (O) + public share (D)': 'public share designed, not observed (unk_edb4f1ce); see SECURITY.md §4b',
+});
+// Backend parts done; the screen or the rest of the obligation stays open.
 const NOTES = {
   'N29 Two-factor authentication (/security-settings/2fa)': 'backend TOTP-only tested in TvtAuthHardeningIT (M2); screen open',
   'N33 Audit logs (/security-settings/auditLogs)': 'login, lockout and refresh-reuse audit entries tested in TvtAuthHardeningIT (M2)',
@@ -148,7 +196,8 @@ const NOTES = {
   'Customer details drawer (9 tabs, Hierarchy)': 'drawer opens with its tabs in F6 (M3); per-tab behaviour not yet',
   'User details drawer (7 tabs)': 'user creation and activation tested in F6 (M3); drawer tabs not yet',
   'Device provisioning by profile key/secret': 'REST provisioning service (M3) and the HTTP and MQTT device paths (M4) tested; still not observed on the reference',
-  'F2 MQTT/HTTP telemetry → charts': 'ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4, OPERATIONS.md "Load test"); live chart over WebSocket not yet (M5)',
+  'F2 MQTT/HTTP telemetry → charts': 'ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4); live chart over WebSocket in the F5 E2E (M5)',
+  ...NOTES_M5,
   'Audit log entry': 'LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2)',
 };
 for (const r of rows) {
@@ -160,17 +209,17 @@ for (const r of rows) {
 // Unknowns (record_unknown registry, status open unless stated)
 const unknowns = [
   ['unk_79e942f7e90d', 'high', 'Login / token refresh / logout requests and token lifetimes. RESOLVED BY DESIGN in M2 (designed, not observed on the reference): POST /api/auth/login → 15-min JWT access + 7-day refresh; POST /api/auth/token rotates the pair on every use (reuse of a used refresh token revokes the whole session); POST /api/auth/logout and any password change/reset revoke refresh tokens, which are stored as SHA-256 hashes. Lockout 5 failures/15 min; per-IP and per-user rate limits (429). See docs/SECURITY.md.', 'SECURITY.md; ' + AUTH_IT],
-  ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). The live chart (WebSocket push to a widget) is still open for M5.', 'DEVICE_API.md; ' + DEV_IT + '; OPERATIONS.md "Load test"; FLOWS.md F2'],
+  ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). RESOLVED BY DESIGN in M5 for the live chart (still not observed on the reference): the CE subscription manager pushes saved telemetry over /api/ws to ENTITY_DATA subscriptions; the F5 E2E shows simulator telemetry arriving in a time-series chart, and the ingest-to-WebSocket latency is measured in OPERATIONS.md "Live update latency".', 'DEVICE_API.md; WEBSOCKET.md; ' + DEV_IT + '; ' + F5 + '; OPERATIONS.md "Load test", "Live update latency"; FLOWS.md F2'],
   ['unk_e36394a40873', 'medium', 'Alarm rule save request and body', 'FLOWS.md F3'],
   ['unk_9f008e6a0d14', 'medium', 'Rule chain → alarm → notification at runtime', 'FLOWS.md F3'],
-  ['unk_edb4f1cefc9f', 'medium', 'Dashboard public share mechanism and URL', 'FLOWS.md F5'],
+  ['unk_edb4f1cefc9f', 'medium', 'Dashboard public share mechanism and URL. RESOLVED BY DESIGN in M5 (designed, not observed on the reference): the CE public customer is kept (dashboard and devices assigned to it; link /dashboard/{id}?publicId={publicCustomerId}; anonymous POST /api/auth/login/public), made read-only (READ, READ_ATTRIBUTES, READ_TELEMETRY only; other requests 403), with its own rate limits (per IP, per tenant, public logins, WebSocket sessions per public customer) and isolation tests.', 'SECURITY.md §4b; ' + PUB_IT + '; ' + F5],
   // Found in M0 (not REA registry entries): flagged so they are never treated as observed.
   ['tvt_m0_fork_base', 'high', 'The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base?', 'PROVENANCE.md; verify per obligation in M3–M7'],
   ['tvt_m0_upstream_license', 'medium', 'ThingsBoard 4.4.0 and later is BUSL-1.1, so no upstream change after the 4.3.x Apache-2.0 line can be merged. How will security fixes be handled?', 'PROVENANCE.md; owner decision on update policy'],
   // Found in M1 (assumptions in the production deploy, not observed).
   ['tvt_m1_backup_disk', 'high', 'Backups default to the same 200 GB disk as the database, and a same-disk backup does not survive a disk loss. MEASURED in M4 at 100 msg/s (dev PC, scaled; extrapolated to a year): database about 120–157 GB, one nightly dump about 38 GB (≈ 2.9 bytes per compressed row), a base backup close to the database size, WAL archive 6.3–7.5 GB/day (44–53 GB per week). Backups need roughly 290–320 GB beyond the database at one year: they do not fit. Still open: owner decision on a backup volume of at least 350 GB (250 GB with one dump) and the off-site target.', 'OPERATIONS.md §4.2, §9; simulator/loadtest/loadtest.mjs'],
   ['tvt_m1_mqtts_cert_reload', 'medium', 'The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days.', 'deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added'],
-  ['tvt_m1_csp_unsafe_eval', 'medium', "The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards.", 'deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9'],
+  ['tvt_m1_csp_unsafe_eval', 'medium', "The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). M5 checked it in Chromium: a dashboard with one widget from each of the 20 in-scope bundles renders under the production CSP with no violations and no widget errors; without 'unsafe-eval' 175 eval calls are blocked and all 20 widgets fail. So 'unsafe-eval' is still required; removing it needs precompiled widgets.", 'deploy/nginx/snippets/tvt-security-headers.conf; ' + WID_E2E + '; WIDGETS.md "Content-Security-Policy"; tightening in M9'],
   // Found in M2 (designed, not observed).
   ['tvt_m2_device_token_hashing', 'medium', 'Device access tokens were stored in plain text. RESOLVED BY DESIGN in M3 (designed, not observed): stored as h1$ SHA-256 hashes, existing rows migrated on start; the plaintext is shown once to the user who set it (Check connectivity / credentials dialog) and to a provisioning device, then masked; connection commands show a placeholder. See docs/SECURITY.md §4a.', 'SECURITY.md §4a; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java'],
   ['tvt_m2_login_state_in_memory', 'medium', 'Login lockout counters and rate-limit buckets are in memory per server process. With one tvt-server (§3) that is exact; a restart clears them, and a second server would need shared state (Postgres or Valkey).', 'LoginGuard.java; revisit if the server is scaled out'],
@@ -186,10 +235,18 @@ const unknowns = [
   ['tvt_m3_users_page', 'medium', 'The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet.', 'LEDGER N17; owner decision whether to build it'],
   // Found in M4 (designed, not observed).
   ['tvt_m4_sizing_revised', 'high', 'ARCHITECTURE.md §5 sizing revised by the M4 load test (dev PC, scaled, extrapolated linearly from 1.5 M live and 6.9 M sample rows): uncompressed rows are about 165 bytes, not 80, so the 7-day uncompressed window is about 40 GB, not 20 GB; compressed telemetry is 64–102 GB/year (assumed 50–100 GB); the database at one year is about 120–157 GB of 200 GB (assumed 85–135 GB). Compressing after 2 days instead of 7 would bring it to 90–129 GB. Owner decision on the compression window; the backup volume is tvt_m1_backup_disk.', 'OPERATIONS.md §9.3; ARCHITECTURE.md §5'],
-  ['tvt_m4_loadtest_partial', 'medium', 'The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: ingest-to-WebSocket (M5), a production host, a continuous hour.', 'OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live'],
+  ['tvt_m4_loadtest_partial', 'medium', 'The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: a production host, a continuous hour. M5 added ingest-to-WebSocket at the same scaling: p99 509 ms in a 500 msg/s burst (OPERATIONS.md §10).', 'OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live'],
   ['tvt_m4_at_most_once_ingest', 'medium', 'The monolith uses the CE in-memory queue (§6). A message is acknowledged to the device (MQTT PUBACK, HTTP 200) once it is queued, before it is stored, so a tvt-server crash or restart loses what is still queued (at most the back-pressure capacity, 50,000 messages by default; normally under a second of traffic). Devices that need delivery guarantees must resend on reconnect.', 'DEVICE_API.md §6; ARCHITECTURE.md §6; revisit with a persistent queue if the server is scaled out'],
   ['tvt_m4_gate_counts_all_topics', 'low', 'The back-pressure gate compares the total backlog of all in-memory queue topics (rule engine, core, notifications as well as telemetry) with tvt.ingest.queue-capacity. A rule chain that falls behind therefore also pauses device ingest. That is intended (it protects memory) but means the threshold is not a pure telemetry queue length.', 'IngestGate.java; TvtDeviceApiIT#backPressurePausesMqttAndAnswers429'],
   ['tvt_m4_token_in_url', 'medium', 'The HTTP device API carries the access token in the URL path (CE design, R). The nginx access log now redacts it, but the nginx error log and any proxy in front of nginx can still record it. MQTT keeps the token out of URLs.', 'deploy/nginx/tvt-log.conf; DEVICE_API.md §2'],
+  // Found in M5 (designed, not observed).
+  ['tvt_m5_ws_page_cap', 'low', 'WEBSOCKET.md designed a cap of 100 entities per ENTITY_DATA page, but the CE dashboard UI requests pages of 1024 entities (entity aliases), so the cap is 1024 (TVT_WS_MAX_ENTITIES_PER_PAGE). Larger pages get error 4.', 'WEBSOCKET.md "Limits"; ' + WS_IT + '#pageSizeAboveCapIsRefused'],
+  ['tvt_m5_ws_merge', 'low', 'The designed per-subscription merging (at most one update per 500 ms, latest value wins) is not built: the CE engine sends time-series increments that charts append, so merging would drop points. CE\'s per-session update rate limit and queue limit stay. Revisit if a busy dashboard floods browsers.', 'WEBSOCKET.md "Limits"'],
+  ['tvt_m5_ws_token_expiry', 'low', 'An expired access token is detected when the client next sends a command (error 2, close 4401). A session that only receives keeps receiving after its token expires, as in CE, until it next sends a command or reconnects. The UI refreshes its token and reconnects quietly.', 'TbWebSocketHandler.java; ' + WS_IT + '#expiredTokenGetsError2AndClose4401'],
+  ['tvt_m5_ws_replay_ids', 'low', 'On reconnect the CE UI re-sends its subscriptions with cmdIds renumbered from 1 in subscription order, so they equal the earlier ids only when the order is unchanged. The server accepts any ids; nothing depends on the ids staying the same.', 'websocket.service.ts; ' + WS_IT + '#reconnectReplaysSubscriptionsWithSameCmdIds'],
+  ['tvt_m5_public_embed', 'low', 'frame-ancestors \'self\' and X-Frame-Options SAMEORIGIN stop other sites from embedding a public dashboard in an iframe. Owner decision whether embedding should be allowed (it needs a per-deployment frame-ancestors list).', 'SECURITY.md §4b; tvt-security-headers.conf'],
+  ['tvt_m5_scada_images', 'low', 'Databases created before M5 keep the SCADA symbol images in the image library after the SCADA bundles and widget types are removed at start. They are unused and can be deleted in the UI.', 'WIDGETS.md "Library scope"; TvtWidgetScope.java'],
+  ['tvt_m5_google_maps_csp', 'low', 'Google map layers load https://maps.googleapis.com scripts, which the production CSP blocks unless TVT_CSP_SCRIPT_SRC_EXTRA adds it. OpenStreetMap (default) and HERE tiles need no CSP change. Google and HERE keys are browser keys, visible to dashboard viewers; restrict them by referrer.', 'WIDGETS.md "Map keys", "Content-Security-Policy"'],
   ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
 ];
 

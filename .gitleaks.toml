@@ -6,7 +6,7 @@ title = "Tanuvintech gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Reviewed exceptions"
 paths = [
   # Local-development demo login, documented as demo-only (README, CHANGELOG M0).
@@ -18,13 +18,23 @@ paths = [
   '''^ui/yarn\.lock$''',
   # Unchanged upstream CE files (reviewed in M0, 730 findings): public default map-provider keys that upstream
   # ships in system widget definitions and map models, documentation examples of API keys, and a PEM marker
-  # string. None is a Tanuvintech secret. Replacing the upstream map keys with owner-configured ones is
-  # tracked in CHANGELOG (M0 known gaps, due M5).
+  # string. None is a Tanuvintech secret. M5 removed the upstream map keys (operator keys via TVT_MAP_*), so the
+  # map model files are no longer allowlisted.
   '''^backend/application/src/main/data/json/system/widget_types/''',
   '''^backend/application/src/main/data/resources/js_extensions/''',
   '''^backend/application/src/main/java/org/thingsboard/server/controller/ControllerConstants\.java$''',
   '''^backend/application/src/main/resources/thingsboard\.yml$''',
   '''^backend/common/message/src/main/java/org/thingsboard/server/common/msg/EncryptionUtil\.java$''',
+]
+
+# History only: the M0 import commit still contains the upstream public map keys in the UI map models (removed in
+# M5). Allowlisted for that commit and these files only, so a key added to them later is still found.
+[[allowlists]]
+description = "Upstream map keys in the M0 import commit"
+condition = "AND"
+commits = ["66f8e4747c9523c56246c7490271d23c5bca1ad7"]
+paths = [
   '''^ui/src/app/shared/models/widget/maps/map\.models\.ts$''',
-  '''^ui/src/app/modules/home/components/widget/lib/maps-legacy/''',
+  '''^ui/src/app/modules/home/components/widget/lib/maps-legacy/map-models\.ts$''',
+  '''^ui/src/app/modules/home/components/widget/lib/maps-legacy/providers/google-map\.ts$''',
 ]

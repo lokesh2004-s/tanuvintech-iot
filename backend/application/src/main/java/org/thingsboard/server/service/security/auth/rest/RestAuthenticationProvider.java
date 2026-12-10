@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech 2026: login rate limits and temporary lockout (LoginGuard), BCrypt cost upgrade on login.
+// Modified by Tanuvintech 2026: login rate limits and temporary lockout (LoginGuard), BCrypt cost upgrade on login;
+// M5: a separate per-address limit on the public (anonymous) login.
 package org.thingsboard.server.service.security.auth.rest;
 
 import lombok.extern.slf4j.Slf4j;
@@ -14,8 +15,10 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
+import org.tanuvintech.server.publicshare.PublicAccessGuard;
 import org.tanuvintech.server.security.PasswordRehasher;
 import org.tanuvintech.server.security.login.LoginGuard;
+import org.tanuvintech.server.security.login.LoginThrottledException;
 import org.thingsboard.server.common.data.User;
 import org.thingsboard.server.common.data.audit.ActionType;
 import org.thingsboard.server.common.data.id.TenantId;
@@ -49,6 +52,8 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
     private LoginGuard loginGuard; // Tanuvintech
     @Autowired
     private PasswordRehasher passwordRehasher; // Tanuvintech
+    @Autowired
+    private PublicAccessGuard publicAccessGuard; // Tanuvintech (M5)
 
     @Autowired
     public RestAuthenticationProvider(final UserService userService,
@@ -110,6 +115,12 @@ public class RestAuthenticationProvider extends AbstractAuthenticationProvider {
                 systemSecurityService.logLoginAction(securityUser, authentication.getDetails(), ActionType.LOGIN, null);
             }
         } else {
+            // Tanuvintech: the public login has its own per-address limit (PublicAccessGuard), separate from password logins.
+            String clientAddress = authentication.getDetails() instanceof RestAuthenticationDetails details ? details.getClientAddress() : null;
+            long wait = publicAccessGuard.checkLogin(clientAddress);
+            if (wait > 0) {
+                throw new LoginThrottledException("Too many public logins from this address", wait);
+            }
             String publicId = userPrincipal.getValue();
             securityUser = authenticateByPublicId(userPrincipal, publicId);
         }

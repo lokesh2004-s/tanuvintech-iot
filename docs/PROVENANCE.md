@@ -57,14 +57,14 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/pom.xml` | UI no longer bundled into the jar; gradle (deb/rpm) and assembly (zip) plugins removed |
 | `application/src/main/java/org/thingsboard/server/ThingsboardServerApplication.java` | Component scan includes `org.tanuvintech.server` |
 | `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials; BCrypt cost 12 (M2); encoder bean made static so a fresh install gets the configured strength (M4) |
-| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section; M2: 15-min access tokens, issuer `tanuvintech`, impersonation off, `tvt.security` section; M4: `tvt.ingest` section, device-credential cache TTL 5 minutes |
+| `application/src/main/resources/thingsboard.yml` | TimescaleDB defaults; CoAP/LwM2M/SNMP/Edge, update check and community grant off; new `tvt:` section; M2: 15-min access tokens, issuer `tanuvintech`, impersonation off, `tvt.security` section; M4: `tvt.ingest` section, device-credential cache TTL 5 minutes; M5: WebSocket ping timeout 90 s, `tvt.ws`, `tvt.public`, `tvt.widgets`, `tvt.map` sections |
 | `application/src/main/java/org/thingsboard/server/config/CryptoConfig.java` | M2: BCrypt cost 12 (`tvt.security.bcrypt-strength`) |
 | `application/src/main/java/org/thingsboard/server/controller/AdminController.java` | M2: security and JWT settings checked against the security baseline before saving |
 | `application/src/main/java/org/thingsboard/server/exception/ThingsboardErrorResponseHandler.java` | M2: login throttling answers 429 with `Retry-After` |
 | `application/src/main/java/org/thingsboard/server/service/entitiy/user/DefaultUserService.java` | M2: "Display activation link" issues a fresh token (stored tokens are hashed) |
 | `application/src/main/java/org/thingsboard/server/service/security/auth/jwt/RefreshTokenAuthenticationProvider.java` | M2: refresh tokens checked against the rotation store; reuse audited |
 | `application/src/main/java/org/thingsboard/server/service/security/auth/mfa/config/DefaultTwoFaConfigManager.java` | M2: 2FA settings checked against the baseline (TOTP only) |
-| `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestAuthenticationProvider.java` | M2: lockout and rate limits before the password check; BCrypt rehash on login |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestAuthenticationProvider.java` | M2: lockout and rate limits before the password check; BCrypt rehash on login; M5: public-login rate limit |
 | `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestAwareAuthenticationSuccessHandler.java` | M2: refresh issues a rotated pair in the same session |
 | `application/src/main/java/org/thingsboard/server/service/security/model/token/JwtTokenFactory.java` | M2: refresh tokens registered (hashed) in the rotation store; `rotateTokenPair` |
 | `dao/src/main/java/org/thingsboard/server/dao/sql/user/JpaUserCredentialsDao.java` | M2: activation and reset tokens stored as SHA-256 hashes |
@@ -80,6 +80,13 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/transport/mqtt/src/main/java/org/thingsboard/server/transport/mqtt/MqttTransportContext.java` | M4: exposes the ingest gate to the handler |
 | `application/src/main/java/org/thingsboard/server/ThingsboardInstallApplication.java` | M4: installer scans `org.tanuvintech.server.dao` (fresh installs failed since M3) |
 | `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M4: malformed or wrongly shaped device payloads answer 400 instead of 500 |
+| `application/src/main/java/org/thingsboard/server/controller/plugin/TbWebSocketHandler.java` | M5: no token in the URL; auth failure closes 1008; expired token gives error 2 and close 4401; per-user and per-public-customer session limits |
+| `application/src/main/java/org/thingsboard/server/service/ws/DefaultWebSocketService.java` | M5: subscription and page limits (error 4), tenant/customer scope check on explicit entity filters, access failures reported as error 3 |
+| `application/src/main/java/org/thingsboard/server/service/subscription/SubscriptionErrorCode.java` | M5: error codes as designed in docs/WEBSOCKET.md (CE numbered them differently) |
+| `application/src/main/java/org/thingsboard/server/service/security/permission/DefaultAccessControlService.java` | M5: public (anonymous) sessions may only read |
+| `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestPublicLoginProcessingFilter.java` | M5: client address passed to the authentication provider (public login rate limit) |
+| `application/src/main/java/org/thingsboard/server/service/install/InstallScripts.java` | M5: system widget bundles in `tvt.widgets.excluded-bundles` (SCADA, Edge, GPIO) are not installed |
+| `application/src/main/data/json/system/widget_types/{google_map,here_map,markers_placement___google_maps,route_map___google}.json` | M5: upstream shared Google/HERE map keys removed (JSON has no comment syntax, so the reason is recorded here) |
 
 ## Added files
 
@@ -98,4 +105,9 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/transport/transport-api/src/main/java/org/tanuvintech/server/transport/IngestGate.java` (M4; test `application/src/test/.../transport/IngestGateTest.java`) |
 | `application/src/main/java/org/tanuvintech/server/ingest/DeviceApiBackPressure.java` (M4) |
 | `application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java` (M4) |
-| `../simulator/` (M4: device simulator and load-test driver, Node.js, no third-party dependencies) |
+| `../simulator/` (M4: device simulator and load-test driver, Node.js, no third-party dependencies; M5: `loadtest/ws-latency.mjs`, `loadtest/ws-probe.mjs`) |
+| `application/src/main/java/org/tanuvintech/server/ws/` (M5: `TvtWsLimits`, `TvtWsScopeGuard`, `JwtExpiry`) |
+| `application/src/main/java/org/tanuvintech/server/publicshare/` (M5: `PublicAccessGuard`, `PublicAccessInterceptor`, `RateBuckets`) |
+| `application/src/main/java/org/tanuvintech/server/widget/` (M5: `TvtWidgetScope`, `TvtMapKeysController`) |
+| `application/src/test/java/org/tanuvintech/server/it/` (M5: `TvtWebSocketIT`, `TvtPublicShareIT`, `TvtWidgetsIT`, `TvtWsClient`) |
+| `../tests/e2e/specs/` (M5: `f5-dashboard-share.spec.ts`, `widget-bundles.spec.ts`) |

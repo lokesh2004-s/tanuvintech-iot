@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: system widget bundles listed in tvt.widgets.excluded-bundles (D4 SCADA, Edge, GPIO) are
+// not installed, nor the widget types only they use, nor the SCADA symbols (docs/WIDGETS.md).
 package org.thingsboard.server.service.install;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -81,6 +83,51 @@ public class InstallScripts {
 
     @Value("${install.data_dir:}")
     private String dataDir;
+
+    // Tanuvintech: comma-separated system bundle aliases that are not installed
+    @Value("${tvt.widgets.excluded-bundles:}")
+    private String tvtExcludedBundles;
+
+    public java.util.Set<String> getTvtExcludedBundleAliases() {
+        java.util.Set<String> aliases = new java.util.HashSet<>();
+        if (tvtExcludedBundles != null) {
+            for (String a : tvtExcludedBundles.split(",")) {
+                if (!a.isBlank()) {
+                    aliases.add(a.trim());
+                }
+            }
+        }
+        return aliases;
+    }
+
+    /** Tanuvintech: widget type FQNs used only by excluded bundles, read from the bundle files on disk. */
+    public java.util.Set<String> getTvtExclusiveExcludedFqns() {
+        java.util.Set<String> excludedAliases = getTvtExcludedBundleAliases();
+        java.util.Set<String> excluded = new java.util.HashSet<>();
+        java.util.Set<String> included = new java.util.HashSet<>();
+        Path dir = getWidgetBundlesDir();
+        if (!Files.exists(dir)) {
+            return excluded;
+        }
+        try (Stream<Path> files = listDir(dir).filter(path -> path.toString().endsWith(JSON_EXT))) {
+            files.forEach(path -> {
+                JsonNode json = JacksonUtil.toJsonNode(path.toFile());
+                if (json == null || !json.has("widgetsBundle")) {
+                    return;
+                }
+                String alias = json.get("widgetsBundle").path("alias").asText();
+                java.util.Set<String> target = excludedAliases.contains(alias) ? excluded : included;
+                json.path("widgetTypeFqns").forEach(fqn -> target.add(fqn.asText()));
+                json.path("widgetTypes").forEach(wt -> {
+                    if (wt.hasNonNull("fqn")) {
+                        target.add(wt.get("fqn").asText());
+                    }
+                });
+            });
+        }
+        excluded.removeAll(included);
+        return excluded;
+    }
 
     @Autowired
     private RuleChainService ruleChainService;
@@ -197,6 +244,8 @@ public class InstallScripts {
 
     public void loadSystemWidgets() {
         log.info("Loading system widgets");
+        java.util.Set<String> tvtExcludedAliases = getTvtExcludedBundleAliases();
+        java.util.Set<String> tvtExcludedFqns = getTvtExclusiveExcludedFqns();
         Map<Path, JsonNode> widgetsBundlesMap = new HashMap<>();
         Path widgetBundlesDir = getWidgetBundlesDir();
         try (Stream<Path> dirStream = listDir(widgetBundlesDir).filter(path -> path.toString().endsWith(JSON_EXT))) {
@@ -226,6 +275,10 @@ public class InstallScripts {
                             log.error("Failed to delete system widgets bundle: [{}]", bundleAlias);
                             throw new RuntimeException("Failed to delete system widgets bundle: [" + bundleAlias + "]", e);
                         }
+                        if (tvtExcludedAliases.contains(bundleAlias)) {
+                            log.info("Skipping excluded system widgets bundle: [{}]", bundleAlias);
+                            widgetsBundlesMap.remove(path);
+                        }
                     }
             );
         }
@@ -237,6 +290,9 @@ public class InstallScripts {
                             try {
                                 JsonNode widgetTypeJson = JacksonUtil.toJsonNode(path.toFile());
                                 WidgetTypeDetails widgetTypeDetails = JacksonUtil.treeToValue(widgetTypeJson, WidgetTypeDetails.class);
+                                if (widgetTypeDetails.getFqn() != null && tvtExcludedFqns.contains(widgetTypeDetails.getFqn())) {
+                                    return; // Tanuvintech: only used by an excluded bundle
+                                }
                                 widgetTypeService.saveWidgetType(widgetTypeDetails);
                             } catch (Exception e) {
                                 log.error("Unable to load widget type from json: [{}]", path.toString());
@@ -246,7 +302,9 @@ public class InstallScripts {
                 );
             }
         }
-        this.loadSystemScadaSymbols();
+        if (!tvtExcludedAliases.contains("scada_symbols")) { // Tanuvintech: D4, SCADA out
+            this.loadSystemScadaSymbols();
+        }
         for (var widgetsBundleDescriptorEntry : widgetsBundlesMap.entrySet()) {
             Path path = widgetsBundleDescriptorEntry.getKey();
             try {

@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: subscriptions-per-session limit, entities-per-page cap, tenant/customer scope check
+// (error 3) and the designed error codes (docs/WEBSOCKET.md); see tvtAdmit().
 package org.thingsboard.server.service.ws;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -15,7 +17,12 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.tanuvintech.server.ws.TvtWsLimits;
+import org.tanuvintech.server.ws.TvtWsScopeGuard;
+import org.thingsboard.server.common.data.query.EntityDataPageLink;
+import org.thingsboard.server.common.data.query.EntityFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.CloseStatus;
 import org.thingsboard.common.util.JacksonUtil;
@@ -128,6 +135,12 @@ public class DefaultWebSocketService implements WebSocketService {
     @Value("${server.ws.ping_timeout:30000}")
     private long pingTimeout;
 
+    // Tanuvintech (field injection keeps the CE constructor unchanged)
+    @Autowired
+    private TvtWsLimits tvtWsLimits;
+    @Autowired
+    private TvtWsScopeGuard tvtWsScopeGuard;
+
     private final ConcurrentMap<TenantId, Set<String>> tenantSubscriptionsMap = new ConcurrentHashMap<>();
     private final ConcurrentMap<CustomerId, Set<String>> customerSubscriptionsMap = new ConcurrentHashMap<>();
     private final ConcurrentMap<UserId, Set<String>> regularUserSubscriptionsMap = new ConcurrentHashMap<>();
@@ -213,6 +226,9 @@ public class DefaultWebSocketService implements WebSocketService {
         for (WsCmd cmd : commandsWrapper.getCmds()) {
             log.debug("[{}][{}][{}] Processing cmd: {}", sessionId, cmd.getType(), cmd.getCmdId(), cmd);
             try {
+                if (!tvtAdmit(sessionRef, cmd)) {
+                    continue;
+                }
                 Optional.ofNullable(cmdsHandlers.get(cmd.getType()))
                         .ifPresent(cmdHandler -> cmdHandler.handle(sessionRef, cmd));
             } catch (TbRateLimitsException e) {
@@ -222,6 +238,73 @@ public class DefaultWebSocketService implements WebSocketService {
                 log.error("{} Failed to handle WS cmd: {}", sessionRef, cmd, e);
             }
         }
+    }
+
+    /**
+     * Tanuvintech: counts subscribing commands against the per-session limit (error 4), caps the entities per page
+     * (error 4) and refuses explicit entity filters outside the caller's tenant/customer (error 3). Unsubscribe commands
+     * release their slot. Returns false if the command was refused (an error frame has been sent).
+     */
+    private boolean tvtAdmit(WebSocketSessionRef sessionRef, WsCmd cmd) {
+        if (tvtWsLimits == null) {
+            return true; // CE unit tests build this service without the Tanuvintech beans
+        }
+        String sessionId = sessionRef.getSessionId();
+        switch (cmd.getType()) {
+            case ENTITY_DATA_UNSUBSCRIBE, ALARM_DATA_UNSUBSCRIBE, ENTITY_COUNT_UNSUBSCRIBE, ALARM_COUNT_UNSUBSCRIBE,
+                 ALARM_STATUS_UNSUBSCRIBE, NOTIFICATIONS_UNSUBSCRIBE -> {
+                tvtWsLimits.unsubscribe(sessionId, cmd.getCmdId());
+                return true;
+            }
+            case ATTRIBUTES, TIMESERIES -> {
+                if (cmd instanceof SubscriptionCmd subCmd && subCmd.isUnsubscribe()) {
+                    tvtWsLimits.unsubscribe(sessionId, cmd.getCmdId());
+                    return true;
+                }
+            }
+            case ENTITY_DATA, ENTITY_COUNT, ALARM_DATA, ALARM_COUNT, ALARM_STATUS, NOTIFICATIONS, NOTIFICATIONS_COUNT -> {
+            }
+            default -> {
+                return true; // one-shot commands (history, mark as read) hold no subscription
+            }
+        }
+        EntityFilter filter = null;
+        EntityDataPageLink pageLink = null;
+        if (cmd instanceof EntityDataCmd c && c.getQuery() != null) {
+            filter = c.getQuery().getEntityFilter();
+            pageLink = c.getQuery().getPageLink();
+        } else if (cmd instanceof AlarmDataCmd c && c.getQuery() != null) {
+            filter = c.getQuery().getEntityFilter();
+            pageLink = c.getQuery().getPageLink();
+        } else if (cmd instanceof EntityCountCmd c && c.getQuery() != null) {
+            filter = c.getQuery().getEntityFilter();
+        } else if (cmd instanceof AlarmCountCmd c && c.getQuery() != null) {
+            filter = c.getQuery().getEntityFilter();
+        }
+        int maxPage = tvtWsLimits.getMaxEntitiesPerPage();
+        if (pageLink != null && maxPage > 0 && pageLink.getPageSize() > maxPage) {
+            sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.LIMIT_EXCEEDED,
+                    "Max entities per page limit reached (" + maxPage + ")");
+            return false;
+        }
+        if (filter != null && !tvtWsScopeGuard.isInScope(sessionRef.getSecurityCtx(), filter)) {
+            sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN,
+                    "Entity is outside your tenant or customer scope, or does not exist");
+            return false;
+        }
+        if (!tvtWsLimits.trySubscribe(sessionId, cmd.getCmdId())) {
+            sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.LIMIT_EXCEEDED,
+                    "Max subscriptions per session limit reached (" + tvtWsLimits.getMaxSubscriptionsPerSession() + ")");
+            return false;
+        }
+        return true;
+    }
+
+    /** Tanuvintech: a foreign or missing entity is reported as error 3 (Forbidden), the same for both cases. */
+    private static boolean tvtIsScopeFailure(Throwable e) {
+        return e instanceof UnauthorizedException
+                || e instanceof org.thingsboard.server.exception.AccessDeniedException
+                || e instanceof org.thingsboard.server.exception.EntityNotFoundException;
     }
 
     private void handleWsEntityDataCmd(WebSocketSessionRef sessionRef, EntityDataCmd cmd) {
@@ -486,9 +569,9 @@ public class DefaultWebSocketService implements WebSocketService {
             public void onFailure(Throwable e) {
                 log.error(FAILED_TO_FETCH_ATTRIBUTES, e);
                 TelemetrySubscriptionUpdate update;
-                if (e instanceof UnauthorizedException) {
-                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.UNAUTHORIZED,
-                            SubscriptionErrorCode.UNAUTHORIZED.getDefaultMsg());
+                if (tvtIsScopeFailure(e)) {
+                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN,
+                            SubscriptionErrorCode.FORBIDDEN.getDefaultMsg());
                 } else {
                     update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.INTERNAL_ERROR,
                             FAILED_TO_FETCH_ATTRIBUTES);
@@ -535,9 +618,9 @@ public class DefaultWebSocketService implements WebSocketService {
             @Override
             public void onFailure(Throwable e) {
                 TelemetrySubscriptionUpdate update;
-                if (UnauthorizedException.class.isInstance(e)) {
-                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.UNAUTHORIZED,
-                            SubscriptionErrorCode.UNAUTHORIZED.getDefaultMsg());
+                if (tvtIsScopeFailure(e)) {
+                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN,
+                            SubscriptionErrorCode.FORBIDDEN.getDefaultMsg());
                 } else {
                     update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.INTERNAL_ERROR,
                             FAILED_TO_FETCH_DATA);
@@ -596,6 +679,10 @@ public class DefaultWebSocketService implements WebSocketService {
 
             @Override
             public void onFailure(Throwable e) {
+                if (tvtIsScopeFailure(e)) { // Tanuvintech: error 3, as for the other subscription paths
+                    sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN, SubscriptionErrorCode.FORBIDDEN.getDefaultMsg());
+                    return;
+                }
                 log.error(FAILED_TO_FETCH_ATTRIBUTES, e);
                 sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.INTERNAL_ERROR, FAILED_TO_FETCH_ATTRIBUTES);
             }
@@ -677,9 +764,9 @@ public class DefaultWebSocketService implements WebSocketService {
             @Override
             public void onFailure(Throwable e) {
                 TelemetrySubscriptionUpdate update;
-                if (UnauthorizedException.class.isInstance(e)) {
-                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.UNAUTHORIZED,
-                            SubscriptionErrorCode.UNAUTHORIZED.getDefaultMsg());
+                if (tvtIsScopeFailure(e)) {
+                    update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN,
+                            SubscriptionErrorCode.FORBIDDEN.getDefaultMsg());
                 } else {
                     update = new TelemetrySubscriptionUpdate(cmd.getCmdId(), SubscriptionErrorCode.INTERNAL_ERROR,
                             FAILED_TO_FETCH_DATA);
@@ -736,6 +823,10 @@ public class DefaultWebSocketService implements WebSocketService {
 
             @Override
             public void onFailure(Throwable e) {
+                if (tvtIsScopeFailure(e)) { // Tanuvintech: error 3, as for the other subscription paths
+                    sendError(sessionRef, cmd.getCmdId(), SubscriptionErrorCode.FORBIDDEN, SubscriptionErrorCode.FORBIDDEN.getDefaultMsg());
+                    return;
+                }
                 if (e instanceof RateLimitExceededException || e.getCause() instanceof RateLimitExceededException) {
                     log.trace("[{}] Tenant rate limit detected for subscription: [{}]:{}", sessionRef.getSecurityCtx().getTenantId(), entityId, cmd);
                 } else {

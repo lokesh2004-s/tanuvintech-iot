@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026 (docs/WEBSOCKET.md): authentication only by the first-frame authCmd (no token in the URL),
+// auth failure closes with 1008, sessions-per-user limit (error 4), expired token on a later command answers error 2
+// and closes with 4401, the update-rate frame uses cmdId and error 4.
 package org.thingsboard.server.controller.plugin;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -27,6 +30,8 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.adapter.NativeWebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import org.tanuvintech.server.ws.JwtExpiry;
+import org.tanuvintech.server.ws.TvtWsLimits;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.cache.limits.RateLimitService;
 import org.thingsboard.server.common.data.TenantProfile;
@@ -92,6 +97,11 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
     private RateLimitService rateLimitService;
     @Autowired
     private JwtAuthenticationProvider authenticationProvider;
+    @Autowired(required = false)
+    private TvtWsLimits tvtWsLimits; // Tanuvintech; absent in CE unit tests
+
+    /** Tanuvintech: close code sent when a command arrives after the session's access token expired. */
+    public static final int TVT_CLOSE_TOKEN_EXPIRED = 4401;
 
     @Value("${server.ws.send_timeout:5000}")
     private long sendTimeout;
@@ -176,6 +186,12 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
 
         if (sessionRef.getSecurityCtx() != null) {
             log.trace("{} Processing {}", sessionRef, msg);
+            if (System.currentTimeMillis() >= sessionMd.tokenExpiresAt) {
+                // Tanuvintech: error 2, then close; the UI reconnects with a refreshed token and replays its commands.
+                int cmdId = cmdsWrapper.getCmds() == null || cmdsWrapper.getCmds().isEmpty() ? 0 : cmdsWrapper.getCmds().get(0).getCmdId();
+                sendDirect(sessionMd, cmdId, SubscriptionErrorCode.UNAUTHORIZED, "Access token expired; reconnect with a new token");
+                return;
+            }
             webSocketService.handleCommands(sessionRef, cmdsWrapper);
         } else {
             AuthCmd authCmd = cmdsWrapper.getAuthCmd();
@@ -188,12 +204,16 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
             try {
                 securityCtx = authenticate(authCmd.getToken());
             } catch (Exception e) {
-                close(sessionRef, CloseStatus.BAD_DATA.withReason(e.getMessage()));
+                close(sessionRef, CloseStatus.POLICY_VIOLATION.withReason("Authentication failed"));
                 return;
             }
+            sessionMd.tokenExpiresAt = JwtExpiry.expiresAtMillis(authCmd.getToken());
+            sessionMd.authCmdId = authCmd.getCmdId();
             sessionRef.setSecurityCtx(securityCtx);
             pendingSessions.invalidate(sessionMd.session.getId());
-            establishSession(sessionMd.session, sessionRef, sessionMd);
+            if (!establishSession(sessionMd.session, sessionRef, sessionMd)) {
+                return;
+            }
 
             webSocketService.handleCommands(sessionRef, cmdsWrapper);
         }
@@ -228,6 +248,9 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
             WebSocketSessionRef sessionRef = toRef(session);
             log.debug("[{}][{}] Session opened from address: {}", sessionRef.getSessionId(), session.getId(), session.getRemoteAddress());
             establishSession(session, sessionRef, null);
+        } catch (BadCredentialsException e) {
+            log.trace("[{}] Failed to start session", session.getId(), e);
+            session.close(CloseStatus.POLICY_VIOLATION.withReason(e.getMessage()));
         } catch (InvalidParameterException e) {
             log.warn("[{}] Failed to start session", session.getId(), e);
             session.close(CloseStatus.BAD_DATA.withReason(e.getMessage()));
@@ -240,10 +263,14 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
         }
     }
 
-    private void establishSession(WebSocketSession session, WebSocketSessionRef sessionRef, SessionMetaData sessionMd) throws IOException {
+    private boolean establishSession(WebSocketSession session, WebSocketSessionRef sessionRef, SessionMetaData sessionMd) throws IOException {
         if (sessionRef.getSecurityCtx() != null) {
-            if (!checkLimits(session, sessionRef)) {
-                return;
+            if (!checkLimits(session, sessionRef, sessionMd == null ? 0 : sessionMd.authCmdId)) {
+                if (tvtWsLimits != null) {
+                    // a CE tenant-profile limit may refuse after the Tanuvintech limit admitted the session
+                    tvtWsLimits.closeSession(sessionRef.getSecurityCtx(), session.getId());
+                }
+                return false;
             }
             int maxMsgQueueSize = Optional.ofNullable(getTenantProfileConfiguration(sessionRef))
                     .map(DefaultTenantProfileConfiguration::getWsMsgQueueLimitPerSession)
@@ -264,6 +291,19 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
             pendingSessions.put(session.getId(), sessionMd);
             externalSessionMap.put(sessionRef.getSessionId(), session.getId());
         }
+        return true;
+    }
+
+    /** Tanuvintech: error frame in the designed envelope {cmdId, errorCode, errorMsg} (docs/WEBSOCKET.md). */
+    static String tvtErrorFrame(int cmdId, SubscriptionErrorCode code, String msg) {
+        return JacksonUtil.toString(JacksonUtil.newObjectNode()
+                .put("cmdId", cmdId).put("errorCode", code.getCode()).put("errorMsg", msg));
+    }
+
+    /** Queues an error frame and closes the session with 4401 once the queue has drained. */
+    private void sendDirect(SessionMetaData sessionMd, int cmdId, SubscriptionErrorCode code, String msg) {
+        sessionMd.closeWhenDrained = new CloseStatus(TVT_CLOSE_TOKEN_EXPIRED, "Token expired");
+        sessionMd.sendMsg(tvtErrorFrame(cmdId, code, msg));
     }
 
     @Override
@@ -319,11 +359,12 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
                     .orElseThrow(() -> new InvalidParameterException("Unknown session type"));
         }
 
-        SecurityUser securityCtx = null;
-        String token = StringUtils.substringAfter(session.getUri().getQuery(), "token=");
-        if (StringUtils.isNotEmpty(token)) {
-            securityCtx = authenticate(token);
+        // Tanuvintech: no token in the URL (it would end up in proxy and access logs); authenticate with authCmd.
+        String query = session.getUri().getQuery();
+        if (query != null && query.contains("token=")) {
+            throw new BadCredentialsException("Token in the URL is not accepted; send authCmd in the first frame");
         }
+        SecurityUser securityCtx = null;
         return WebSocketSessionRef.builder()
                 .sessionId(UUID.randomUUID().toString())
                 .securityCtx(securityCtx)
@@ -364,6 +405,11 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
         private final Lock inboundMsgQueueProcessorLock = new ReentrantLock();
 
         private volatile long lastActivityTime;
+
+        // Tanuvintech
+        volatile long tokenExpiresAt = Long.MAX_VALUE;
+        volatile int authCmdId;
+        volatile CloseStatus closeWhenDrained;
 
         SessionMetaData(WebSocketSession session, WebSocketSessionRef sessionRef) {
             super();
@@ -449,7 +495,15 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
         }
 
         private void processNextMsg() {
-            if (outboundMsgQueue.isEmpty() || !isSending.compareAndSet(false, true)) {
+            if (outboundMsgQueue.isEmpty()) {
+                CloseStatus closeStatus = closeWhenDrained;
+                if (closeStatus != null && !isSending.get()) {
+                    closeWhenDrained = null;
+                    closeSession(closeStatus);
+                }
+                return;
+            }
+            if (!isSending.compareAndSet(false, true)) {
                 return;
             }
             TbWebSocketMsg<?> msg = outboundMsgQueue.poll();
@@ -496,7 +550,7 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
                 if (!rateLimitService.checkRateLimit(LimitedApi.WS_UPDATES_PER_SESSION, tenantId, (Object) sessionRef.getSessionId())) {
                     if (blacklistedSessions.putIfAbsent(externalId, sessionRef) == null) {
                         log.info("{} Failed to process session update. Max session updates limit reached", sessionRef);
-                        sessionMd.sendMsg("{\"subscriptionId\":" + subscriptionId + ", \"errorCode\":" + ThingsboardErrorCode.TOO_MANY_UPDATES.getErrorCode() + ", \"errorMsg\":\"Too many updates!\"}");
+                        sessionMd.sendMsg(tvtErrorFrame(subscriptionId, SubscriptionErrorCode.LIMIT_EXCEEDED, "Too many updates!"));
                     }
                     return;
                 } else {
@@ -557,7 +611,16 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
         return false;
     }
 
-    private boolean checkLimits(WebSocketSession session, WebSocketSessionRef sessionRef) throws IOException {
+    private boolean checkLimits(WebSocketSession session, WebSocketSessionRef sessionRef, int authCmdId) throws IOException {
+        if (tvtWsLimits != null) {
+            String refusal = tvtWsLimits.tryOpenSession(sessionRef.getSecurityCtx(), session.getId());
+            if (refusal != null) {
+                // Nothing has been sent on this session yet, so a synchronous send cannot overlap an async one.
+                session.sendMessage(new TextMessage(tvtErrorFrame(authCmdId, SubscriptionErrorCode.LIMIT_EXCEEDED, refusal)));
+                session.close(CloseStatus.POLICY_VIOLATION.withReason(refusal));
+                return false;
+            }
+        }
         var tenantProfileConfiguration = getTenantProfileConfiguration(sessionRef);
         if (tenantProfileConfiguration == null) {
             return true;
@@ -629,6 +692,10 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
     }
 
     private void cleanupLimits(WebSocketSession session, WebSocketSessionRef sessionRef) {
+        if (tvtWsLimits != null) {
+            tvtWsLimits.closeSession(sessionRef.getSecurityCtx(), session.getId());
+            tvtWsLimits.clearSubscriptions(sessionRef.getSessionId()); // subscriptions are keyed by the external id
+        }
         var tenantProfileConfiguration = getTenantProfileConfiguration(sessionRef);
         if (tenantProfileConfiguration == null) return;
 

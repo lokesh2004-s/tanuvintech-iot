@@ -42,7 +42,7 @@ REA's `build_reconstruction_obligation_ledger` takes the evidence bundle inline.
 | IN | 193 |
 | DECIDE | 2 |
 | OUT | 46 |
-| Closed | 58 |
+| Closed | 101 |
 | Observed (O) | 190 |
 | Static only (S) | 34 |
 | Designed / reference (D, R/D, O+D) | 17 |
@@ -55,15 +55,15 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | Unknown | Severity | Question | Where designed |
 |---|---|---|---|
 | unk_79e942f7e90d… | high | Login / token refresh / logout requests and token lifetimes. RESOLVED BY DESIGN in M2 (designed, not observed on the reference): POST /api/auth/login → 15-min JWT access + 7-day refresh; POST /api/auth/token rotates the pair on every use (reuse of a used refresh token revokes the whole session); POST /api/auth/logout and any password change/reset revoke refresh tokens, which are stored as SHA-256 hashes. Lockout 5 failures/15 min; per-IP and per-user rate limits (429). See docs/SECURITY.md. | SECURITY.md; backend/application/src/test/java/org/tanuvintech/server/it/TvtAuthHardeningIT.java |
-| unk_f1ac963e607b… | high | Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). The live chart (WebSocket push to a widget) is still open for M5. | DEVICE_API.md; backend/application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java; OPERATIONS.md "Load test"; FLOWS.md F2 |
+| unk_f1ac963e607b… | high | Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). RESOLVED BY DESIGN in M5 for the live chart (still not observed on the reference): the CE subscription manager pushes saved telemetry over /api/ws to ENTITY_DATA subscriptions; the F5 E2E shows simulator telemetry arriving in a time-series chart, and the ingest-to-WebSocket latency is measured in OPERATIONS.md "Live update latency". | DEVICE_API.md; WEBSOCKET.md; backend/application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java; tests/e2e/specs/f5-dashboard-share.spec.ts; OPERATIONS.md "Load test", "Live update latency"; FLOWS.md F2 |
 | unk_e36394a40873… | medium | Alarm rule save request and body | FLOWS.md F3 |
 | unk_9f008e6a0d14… | medium | Rule chain → alarm → notification at runtime | FLOWS.md F3 |
-| unk_edb4f1cefc9f… | medium | Dashboard public share mechanism and URL | FLOWS.md F5 |
+| unk_edb4f1cefc9f… | medium | Dashboard public share mechanism and URL. RESOLVED BY DESIGN in M5 (designed, not observed on the reference): the CE public customer is kept (dashboard and devices assigned to it; link /dashboard/{id}?publicId={publicCustomerId}; anonymous POST /api/auth/login/public), made read-only (READ, READ_ATTRIBUTES, READ_TELEMETRY only; other requests 403), with its own rate limits (per IP, per tenant, public logins, WebSocket sessions per public customer) and isolation tests. | SECURITY.md §4b; backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java; tests/e2e/specs/f5-dashboard-share.spec.ts |
 | tvt_m0_fork_base… | high | The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base? | PROVENANCE.md; verify per obligation in M3–M7 |
 | tvt_m0_upstream_license… | medium | ThingsBoard 4.4.0 and later is BUSL-1.1, so no upstream change after the 4.3.x Apache-2.0 line can be merged. How will security fixes be handled? | PROVENANCE.md; owner decision on update policy |
 | tvt_m1_backup_disk… | high | Backups default to the same 200 GB disk as the database, and a same-disk backup does not survive a disk loss. MEASURED in M4 at 100 msg/s (dev PC, scaled; extrapolated to a year): database about 120–157 GB, one nightly dump about 38 GB (≈ 2.9 bytes per compressed row), a base backup close to the database size, WAL archive 6.3–7.5 GB/day (44–53 GB per week). Backups need roughly 290–320 GB beyond the database at one year: they do not fit. Still open: owner decision on a backup volume of at least 350 GB (250 GB with one dump) and the off-site target. | OPERATIONS.md §4.2, §9; simulator/loadtest/loadtest.mjs |
 | tvt_m1_mqtts_cert_reload… | medium | The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days. | deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added |
-| tvt_m1_csp_unsafe_eval… | medium | The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards. | deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9 |
+| tvt_m1_csp_unsafe_eval… | medium | The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). M5 checked it in Chromium: a dashboard with one widget from each of the 20 in-scope bundles renders under the production CSP with no violations and no widget errors; without 'unsafe-eval' 175 eval calls are blocked and all 20 widgets fail. So 'unsafe-eval' is still required; removing it needs precompiled widgets. | deploy/nginx/snippets/tvt-security-headers.conf; tests/e2e/specs/widget-bundles.spec.ts; WIDGETS.md "Content-Security-Policy"; tightening in M9 |
 | tvt_m2_device_token_hashing… | medium | Device access tokens were stored in plain text. RESOLVED BY DESIGN in M3 (designed, not observed): stored as h1$ SHA-256 hashes, existing rows migrated on start; the plaintext is shown once to the user who set it (Check connectivity / credentials dialog) and to a provisioning device, then masked; connection commands show a placeholder. See docs/SECURITY.md §4a. | SECURITY.md §4a; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java |
 | tvt_m2_login_state_in_memory… | medium | Login lockout counters and rate-limit buckets are in memory per server process. With one tvt-server (§3) that is exact; a restart clears them, and a second server would need shared state (Postgres or Valkey). | LoginGuard.java; revisit if the server is scaled out |
 | tvt_m2_refresh_reuse_grace… | low | A used refresh token presented again within 10 s (tvt.security.refresh.reuse-grace-seconds) is refused but does not revoke the session, so two browser tabs refreshing at once do not log each other out. A thief who replays within those 10 s is refused but not detected. | RefreshTokenService.java; TvtAuthHardeningIT runs with grace 0 |
@@ -76,10 +76,17 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | tvt_m3_device_profile_wizard_steps… | low | The reference (4.4.2) shows Alarm rules as the third step of the device-profile wizard. CE 4.3 has Details, Transport configuration, Device provisioning; alarm rules are a separate feature planned for M7. | tests/e2e/specs/f1-device-provisioning.spec.ts; M7 |
 | tvt_m3_users_page… | medium | The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet. | LEDGER N17; owner decision whether to build it |
 | tvt_m4_sizing_revised… | high | ARCHITECTURE.md §5 sizing revised by the M4 load test (dev PC, scaled, extrapolated linearly from 1.5 M live and 6.9 M sample rows): uncompressed rows are about 165 bytes, not 80, so the 7-day uncompressed window is about 40 GB, not 20 GB; compressed telemetry is 64–102 GB/year (assumed 50–100 GB); the database at one year is about 120–157 GB of 200 GB (assumed 85–135 GB). Compressing after 2 days instead of 7 would bring it to 90–129 GB. Owner decision on the compression window; the backup volume is tvt_m1_backup_disk. | OPERATIONS.md §9.3; ARCHITECTURE.md §5 |
-| tvt_m4_loadtest_partial… | medium | The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: ingest-to-WebSocket (M5), a production host, a continuous hour. | OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live |
+| tvt_m4_loadtest_partial… | medium | The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: a production host, a continuous hour. M5 added ingest-to-WebSocket at the same scaling: p99 509 ms in a 500 msg/s burst (OPERATIONS.md §10). | OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live |
 | tvt_m4_at_most_once_ingest… | medium | The monolith uses the CE in-memory queue (§6). A message is acknowledged to the device (MQTT PUBACK, HTTP 200) once it is queued, before it is stored, so a tvt-server crash or restart loses what is still queued (at most the back-pressure capacity, 50,000 messages by default; normally under a second of traffic). Devices that need delivery guarantees must resend on reconnect. | DEVICE_API.md §6; ARCHITECTURE.md §6; revisit with a persistent queue if the server is scaled out |
 | tvt_m4_gate_counts_all_topics… | low | The back-pressure gate compares the total backlog of all in-memory queue topics (rule engine, core, notifications as well as telemetry) with tvt.ingest.queue-capacity. A rule chain that falls behind therefore also pauses device ingest. That is intended (it protects memory) but means the threshold is not a pure telemetry queue length. | IngestGate.java; TvtDeviceApiIT#backPressurePausesMqttAndAnswers429 |
 | tvt_m4_token_in_url… | medium | The HTTP device API carries the access token in the URL path (CE design, R). The nginx access log now redacts it, but the nginx error log and any proxy in front of nginx can still record it. MQTT keeps the token out of URLs. | deploy/nginx/tvt-log.conf; DEVICE_API.md §2 |
+| tvt_m5_ws_page_cap… | low | WEBSOCKET.md designed a cap of 100 entities per ENTITY_DATA page, but the CE dashboard UI requests pages of 1024 entities (entity aliases), so the cap is 1024 (TVT_WS_MAX_ENTITIES_PER_PAGE). Larger pages get error 4. | WEBSOCKET.md "Limits"; backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#pageSizeAboveCapIsRefused |
+| tvt_m5_ws_merge… | low | The designed per-subscription merging (at most one update per 500 ms, latest value wins) is not built: the CE engine sends time-series increments that charts append, so merging would drop points. CE's per-session update rate limit and queue limit stay. Revisit if a busy dashboard floods browsers. | WEBSOCKET.md "Limits" |
+| tvt_m5_ws_token_expiry… | low | An expired access token is detected when the client next sends a command (error 2, close 4401). A session that only receives keeps receiving after its token expires, as in CE, until it next sends a command or reconnects. The UI refreshes its token and reconnects quietly. | TbWebSocketHandler.java; backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#expiredTokenGetsError2AndClose4401 |
+| tvt_m5_ws_replay_ids… | low | On reconnect the CE UI re-sends its subscriptions with cmdIds renumbered from 1 in subscription order, so they equal the earlier ids only when the order is unchanged. The server accepts any ids; nothing depends on the ids staying the same. | websocket.service.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#reconnectReplaysSubscriptionsWithSameCmdIds |
+| tvt_m5_public_embed… | low | frame-ancestors 'self' and X-Frame-Options SAMEORIGIN stop other sites from embedding a public dashboard in an iframe. Owner decision whether embedding should be allowed (it needs a per-deployment frame-ancestors list). | SECURITY.md §4b; tvt-security-headers.conf |
+| tvt_m5_scada_images… | low | Databases created before M5 keep the SCADA symbol images in the image library after the SCADA bundles and widget types are removed at start. They are unused and can be deleted in the UI. | WIDGETS.md "Library scope"; TvtWidgetScope.java |
+| tvt_m5_google_maps_csp… | low | Google map layers load https://maps.googleapis.com scripts, which the production CSP blocks unless TVT_CSP_SCRIPT_SRC_EXTRA adds it. OpenStreetMap (default) and HERE tiles need no CSP change. Google and HERE keys are browser keys, visible to dashboard viewers; restrict them by referrer. | WIDGETS.md "Map keys", "Content-Security-Policy" |
 | tvt_m3_info_endpoints… | medium | The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller's own scope (tenant, or a customer user's customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference. | TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers |
 
 ## Screen
@@ -89,7 +96,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L001 | N1 Home (/home) | O | IN | open | bundle-10-recapture (1920+1366) |  |
 | L002 | N2 AI Assistant (NEW) (/ai-assistant) | O | OUT | open | bundle-10-recapture (1920+1366) |  |
 | L003 | N3 IoT Hub (NEW) (/iot-hub) | O | OUT | open | bundle-10-recapture (1920+1366) |  |
-| L004 | N4 Dashboards (/dashboards) | O | IN | open | bundle-10-recapture (1920+1366) | Monitor |
+| L004 | N4 Dashboards (/dashboards) | O | IN | closed (M5) | bundle-10-recapture (1920+1366); test: tests/e2e/specs/f5-dashboard-share.spec.ts (list, make public) | Monitor |
 | L005 | N5 Alarms (/alarms) | O | IN | open | bundle-10-recapture (1920+1366) | Monitor |
 | L006 | N6 Notifications (/notification) | O | IN | open | bundle-10-recapture (1920+1366) | Monitor |
 | L007 | N7 Reports (/reporting) | O | OUT | open | bundle-10-recapture (1920+1366) | Monitor |
@@ -109,7 +116,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L021 | N21 Calculated fields (/calculatedFields) | O | IN | open | bundle-10-recapture (1920+1366) | Data processing |
 | L022 | N22 Rule chains (/ruleChains) | O | IN | open | bundle-10-recapture (1920+1366) | Data processing |
 | L023 | N23 White labeling (/white-labeling) | O | OUT | open | bundle-10-recapture (1920+1366) |  |
-| L024 | N24 Widgets (/resources/widgets-library) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
+| L024 | N24 Widgets (/resources/widgets-library) | O | IN | closed (M5) | bundle-10-recapture (1920+1366); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java (system library content); tests/e2e/specs/widget-bundles.spec.ts | Resources |
 | L025 | N25 Images (/resources/images) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
 | L026 | N26 SCADA symbols (/resources/scada-symbols) | O | OUT | open | bundle-10-recapture (1920+1366) | Resources |
 | L027 | N27 Scripts (/resources/javascript-library) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
@@ -143,7 +150,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L050 | User details drawer (7 tabs) | O | IN | open | bundle-12-details | user creation and activation tested in F6 (M3); drawer tabs not yet |
 | L051 | Device profile details (7 tabs) + 3-step create wizard | O | IN | closed (M3) | bundle-03/12; test: tests/e2e/specs/f1-device-provisioning.spec.ts (wizard) | CE 4.3 wizard steps are Details, Transport, Device provisioning (see tvt_m3_device_profile_wizard_steps) |
 | L052 | Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models) | O | IN | open | bundle-12-details | D9: Repository, Auto-commit and AI models tabs OUT (off in tvt/features.ts) |
-| L053 | Dashboard editor (edit mode, widget bundle picker) | O | IN | open | bundle-13-editors |  |
+| L053 | Dashboard editor (edit mode, widget bundle picker) | O | IN | closed (M5) | bundle-13-editors; test: tests/e2e/specs/f5-dashboard-share.spec.ts (edit mode, apply); tests/e2e/specs/widget-bundles.spec.ts (a widget from every in-scope bundle) |  |
 | L054 | Rule chain editor (node palette, canvas) | O | IN | open | bundle-13-editors |  |
 | L055 | Calculated field dialog + argument popover | O | IN | open | bundle-07-create |  |
 | L056 | Alarm rule dialog + condition + argument filter editors | O | IN | open | bundle-08-create |  |
@@ -176,10 +183,10 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L078 | GET /api/customer/info/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L079 | GET /api/customerInfos/all | O | IN | closed (M3) | ev_3449161ca885, ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L080 | GET /api/customMenu | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
-| L081 | POST /api/dashboard | O | IN | open | ev_0d6c14ec07e7 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L082 | GET /api/dashboard/{id} | O | IN | open | ev_0d6c14ec07e7, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L083 | GET /api/dashboard/home | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L084 | GET /api/dashboards/all | O | IN | open | ev_bc4cc018415c, ev_0d6c14ec07e7, ev_de32e3ca9fef, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L081 | POST /api/dashboard | O | IN | closed (M5) | ev_0d6c14ec07e7; test: tests/e2e/specs/f5-dashboard-share.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java#publicSessionIsReadOnly | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L082 | GET /api/dashboard/{id} | O | IN | closed (M5) | ev_0d6c14ec07e7, ev_d52e584c7434; test: tests/e2e/specs/f5-dashboard-share.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java#anonymousViewerReadsThePublicDashboardAndDevice | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L083 | GET /api/dashboard/home | O | IN | open | ev_bc4cc018415c | served by CE; not exercised by an M5 test; cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L084 | GET /api/dashboards/all | O | IN | open | ev_bc4cc018415c, ev_0d6c14ec07e7, ev_de32e3ca9fef, ev_d52e584c7434 | served by CE (tenant dashboards list); not exercised by an M5 test; cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L085 | POST /api/device | O | IN | closed (M3) | ev_5e3075196a33; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#generatedTokenIsHashedAtRestAndShownOnlyToItsCreator | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L086 | GET /api/device-connectivity/{id} | O | IN | closed (M3) | ev_5e3075196a33, ev_f47f9b48b988; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#tokenIsShownOnceUntilAcknowledged | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L087 | POST /api/device-with-credentials | O | IN | closed (M3) | ev_f47f9b48b988; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#deviceWithCredentialsHashesTheChosenToken | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
@@ -228,7 +235,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L130 | GET /api/v2/alarms | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L131 | GET /api/versions/published | O | OUT | open | ev_bc4cc018415c |  |
 | L132 | GET /api/whiteLabel/whiteLabelParams | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
-| L133 | GET /api/widgetsBundles | O | IN | open | ev_146bc4f15fe6, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L133 | GET /api/widgetsBundles | O | IN | closed (M5) | ev_146bc4f15fe6, ev_909dce565837; test: tests/e2e/specs/widget-bundles.spec.ts | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 
 ## REST (static)
 
@@ -241,7 +248,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L138 | /api/alarmsQuery/find | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 | L139 | /api/auth/2fa/providers | S | IN | closed (M2) | bundle-14-static ev_85bb5dcdf681; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtAuthHardeningIT.java#totpIsTheOnlyTwoFactorProvider | method/shape unknown; design from CE reference (R) |
 | L140 | /api/auth/login | S | IN | closed (M2) | bundle-14-static ev_85bb5dcdf681; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtAuthHardeningIT.java (lockout, rate limits, BCrypt, expiry, rotation) | method/shape unknown; design from CE reference (R) |
-| L141 | /api/auth/login/public | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L141 | /api/auth/login/public | S | IN | closed (M5) | bundle-14-static ev_85bb5dcdf681; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java (#publicLoginHasItsOwnRateLimit, isolation); tests/e2e/specs/f5-dashboard-share.spec.ts | method/shape unknown; design from CE reference (R) |
 | L142 | /api/entityView | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 | L143 | /api/entityView/types | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 | L144 | /api/entityViews | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
@@ -271,18 +278,18 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L166 | cmd NOTIFICATIONS_COUNT | O | IN | open | ev_54d904cf6d7a |  |
-| L167 | cmd ENTITY_DATA | O | IN | open | ev_54d904cf6d7a |  |
-| L168 | cmd ALARM_COUNT | O | IN | open | ev_bc4cc018415c |  |
-| L169 | cmd ENTITY_COUNT | O | IN | open | ev_bc4cc018415c |  |
-| L170 | cmd ALARM_DATA | O | IN | open | ev_bc4cc018415c |  |
-| L171 | cmd NOTIFICATIONS | O | IN | open | ev_bc4cc018415c |  |
-| L172 | authCmd first-frame authentication | O | IN | open | ev_54d904cf6d7a |  |
-| L173 | tsCmd time series | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L174 | historyCmd | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L175 | UNSUBSCRIBE | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L176 | MARK_NOTIFICATIONS_AS_READ | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L177 | error codes / limits / heartbeat / reconnect | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L166 | cmd NOTIFICATIONS_COUNT | O | IN | closed (M5) | ev_54d904cf6d7a; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#notificationsCountAndMarkAsRead |  |
+| L167 | cmd ENTITY_DATA | O | IN | closed (M5) | ev_54d904cf6d7a; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#routesUpdatesByCmdIdForTsLatestAndHistory; backend/application/src/test/java/org/tanuvintech/server/it/TvtCrossTenantIsolationIT.java (WebSocket probes) |  |
+| L168 | cmd ALARM_COUNT | O | IN | closed (M5) | ev_bc4cc018415c; test: CE engine unchanged; tenant scope via backend/application/src/test/java/org/tanuvintech/server/it/TvtCrossTenantIsolationIT.java (WebSocket probes, ALARM_DATA/ENTITY_COUNT); subscription limit backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java |  |
+| L169 | cmd ENTITY_COUNT | O | IN | closed (M5) | ev_bc4cc018415c; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtCrossTenantIsolationIT.java (WebSocket probes) |  |
+| L170 | cmd ALARM_DATA | O | IN | closed (M5) | ev_bc4cc018415c; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtCrossTenantIsolationIT.java (WebSocket probes) |  |
+| L171 | cmd NOTIFICATIONS | O | IN | closed (M5) | ev_bc4cc018415c; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#notificationsCountAndMarkAsRead |  |
+| L172 | authCmd first-frame authentication | O | IN | closed (M5) | ev_54d904cf6d7a; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#firstFrameMustAuthenticate, #badTokenClosesWith1008, #tokenInUrlIsRefused |  |
+| L173 | tsCmd time series | D | IN | closed (M5) | WEBSOCKET.md; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#routesUpdatesByCmdIdForTsLatestAndHistory | designed, not observed |
+| L174 | historyCmd | D | IN | closed (M5) | WEBSOCKET.md; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#routesUpdatesByCmdIdForTsLatestAndHistory | designed, not observed |
+| L175 | UNSUBSCRIBE | D | IN | closed (M5) | WEBSOCKET.md; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#subscriptionLimitAndUnsubscribeFreesSlot | designed, not observed |
+| L176 | MARK_NOTIFICATIONS_AS_READ | D | IN | closed (M5) | WEBSOCKET.md; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java#notificationsCountAndMarkAsRead | designed, not observed |
+| L177 | error codes / limits / heartbeat / reconnect | D | IN | closed (M5) | WEBSOCKET.md; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWebSocketIT.java (#unknownCommandIsBadRequest, #expiredTokenGetsError2AndClose4401, #subscriptionLimitAndUnsubscribeFreesSlot, #pageSizeAboveCapIsRefused, #sessionsPerUserLimit, #serverPingsAndDropsSilentClients, #reconnectReplaysSubscriptionsWithSameCmdIds) | designed, not observed |
 
 ## Entity
 
@@ -297,7 +304,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L184 | Asset | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
 | L185 | Asset profile | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
 | L186 | Entity view | O | IN | open | api-observed.json / detail panels |  |
-| L187 | Dashboard | O | IN | open | api-observed.json / detail panels |  |
+| L187 | Dashboard | O | IN | closed (M5) | api-observed.json / detail panels; test: tests/e2e/specs/f5-dashboard-share.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java |  |
 | L188 | Rule chain + metadata | O | IN | open | api-observed.json / detail panels |  |
 | L189 | Calculated field | O | IN | open | api-observed.json / detail panels |  |
 | L190 | Alarm rule | O | IN | open | api-observed.json / detail panels |  |
@@ -308,7 +315,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L195 | Notification | O | IN | open | api-observed.json / detail panels |  |
 | L196 | Audit log entry | O | IN | open | api-observed.json / detail panels | LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2) |
 | L197 | Event (error/lifecycle/debug) | O | IN | open | api-observed.json / detail panels |  |
-| L198 | Widget type / bundle | O | IN | open | api-observed.json / detail panels |  |
+| L198 | Widget type / bundle | O | IN | closed (M5) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts |  |
 | L199 | Image / resource | O | IN | open | api-observed.json / detail panels |  |
 | L200 | User settings | O | IN | open | api-observed.json / detail panels |  |
 
@@ -316,42 +323,42 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L201 | Charts | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L202 | Cards | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L203 | Alarm widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L204 | Tables | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L205 | Count widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L206 | Maps | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L207 | Analogue gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L208 | Buttons | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L209 | Control widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L210 | Status indicators | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L211 | Liquid level | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L212 | Digital gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L213 | Entity admin widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L214 | Input widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L215 | Entity widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L216 | Home page widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L217 | Navigation widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L218 | Date | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L219 | HTML widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L220 | SCADA symbols (+5 packs) | O | OUT | open | bundle-13-editors (picker) | D4 |
-| L221 | Gateway widgets | O | IN | open | bundle-13-editors (picker) | D2 |
-| L222 | Edge widgets | O | OUT | open | bundle-13-editors (picker) |  |
-| L223 | GPIO widgets | O | DECIDE | open | bundle-13-editors (picker) |  |
-| L224 | Advanced analytics bundle | O | OUT | open | bundle-13-editors (picker) |  |
-| L225 | Device Emulator | O | OUT | open | bundle-13-editors (picker) |  |
-| L226 | Files | O | DECIDE | open | bundle-13-editors (picker) |  |
+| L201 | Charts | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L202 | Cards | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L203 | Alarm widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L204 | Tables | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L205 | Count widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L206 | Maps | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java; tests/e2e/specs/widget-bundles.spec.ts (OSM default, env keys) | implementation from CE ui-ngx where available |
+| L207 | Analogue gauges | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L208 | Buttons | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L209 | Control widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L210 | Status indicators | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L211 | Liquid level | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L212 | Digital gauges | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L213 | Entity admin widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L214 | Input widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L215 | Entity widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L216 | Home page widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L217 | Navigation widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L218 | Date | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L219 | HTML widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | implementation from CE ui-ngx where available |
+| L220 | SCADA symbols (+5 packs) | O | OUT | open | bundle-13-editors (picker) | D4; not installed; removed from existing databases at start (M5, docs/WIDGETS.md) |
+| L221 | Gateway widgets | O | IN | closed (M5) | bundle-13-editors (picker); test: backend/application/src/test/java/org/tanuvintech/server/it/TvtWidgetsIT.java#installsInScopeBundlesOnlyAndCleansExistingDatabases; tests/e2e/specs/widget-bundles.spec.ts | D2 |
+| L222 | Edge widgets | O | OUT | open | bundle-13-editors (picker) | not installed (M5, docs/WIDGETS.md) |
+| L223 | GPIO widgets | O | DECIDE | open | bundle-13-editors (picker) | hidden until decided: in tvt.widgets.excluded-bundles (M5, docs/WIDGETS.md) |
+| L224 | Advanced analytics bundle | O | OUT | open | bundle-13-editors (picker) | no such bundle in the CE base |
+| L225 | Device Emulator | O | OUT | open | bundle-13-editors (picker) | no such bundle in the CE base |
+| L226 | Files | O | DECIDE | open | bundle-13-editors (picker) | no such bundle in the CE base (M5, docs/WIDGETS.md) |
 
 ## Flow
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
 | L227 | F1 Device provisioning + credentials | O | IN | closed (M3) | discovery/FLOWS.md; test: tests/e2e/specs/f1-device-provisioning.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java |  |
-| L228 | F2 MQTT/HTTP telemetry → charts | D | IN | open | discovery/FLOWS.md | ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4, OPERATIONS.md "Load test"); live chart over WebSocket not yet (M5) |
+| L228 | F2 MQTT/HTTP telemetry → charts | D | IN | closed (M5) | discovery/FLOWS.md; test: tests/e2e/specs/f5-dashboard-share.spec.ts (simulator → live chart); backend/application/src/test/java/org/tanuvintech/server/it/TvtDeviceApiIT.java; latency in OPERATIONS.md "Live update latency" | ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4); live chart over WebSocket in the F5 E2E (M5) |
 | L229 | F3 Rule chain → alarm → notification | O+D | IN | open | discovery/FLOWS.md |  |
 | L230 | F4 Calculated field | O | IN | open | discovery/FLOWS.md |  |
-| L231 | F5 Dashboard build (O) + public share (D) | O+D | IN | open | discovery/FLOWS.md |  |
+| L231 | F5 Dashboard build (O) + public share (D) | O+D | IN | closed (M5) | discovery/FLOWS.md; test: tests/e2e/specs/f5-dashboard-share.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtPublicShareIT.java | public share designed, not observed (unk_edb4f1ce); see SECURITY.md §4b |
 | L232 | F6 Customer + user with roles | O | IN | closed (M3) | discovery/FLOWS.md; test: tests/e2e/specs/f6-customer-user.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers |  |
 | L233 | F7 Integration + converter | S | OUT | open | discovery/FLOWS.md |  |
 | L234 | F8 White-label login page | S | OUT | open | discovery/FLOWS.md | D10 |

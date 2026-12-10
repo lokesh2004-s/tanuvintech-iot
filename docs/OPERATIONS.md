@@ -514,5 +514,37 @@ off-site copy (§4.4), is needed before the first year fills. Owner decision, re
   random walk; text or JSON values would not.
 - **The probe trigger** adds one insert into an unlogged table for 5 % of the messages; its cost is included in the
   numbers.
-- **Not measured:** ingest-to-WebSocket latency (M5), the back-pressure gate under a real overload (the 500 msg/s
+- **Not measured in M4:** ingest-to-WebSocket latency (measured in M5, §10), the back-pressure gate under a real overload (the 500 msg/s
   burst never reached it; `TvtDeviceApiIT` tests it), MQTTS, and a production host.
+
+## 10. Live update latency (M5)
+
+Run on 2026-12-10 with `node simulator/loadtest/ws-latency.mjs` (profile `100@60,500@300,100@60`, 1,000 devices:
+800 MQTT and 200 HTTP, 4 keys, 5 % of the messages carry a `probe` key with the send time). It uses the same
+throwaway compose project and memory scaling as §9 (project `tvt-wslatency`, Docker VM 4 vCPU / 3.9 GB). A
+dashboard-like client (`simulator/loadtest/ws-probe.mjs`) signs in as the tenant administrator and holds one
+`ENTITY_DATA` subscription over all 1,000 devices (latest value of `probe`, page size 1024) through nginx.
+Latency = arrival of the WebSocket update minus the device's send time. The client and the simulator both run on the
+Docker VM clock. Target (ARCHITECTURE.md): p99 under 2 s at 500 msg/s bursts.
+
+| Phase | Rate | Samples | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|---|
+| 1 (warm-up) | 100 msg/s, 60 s | 419 | 116 ms | 256 ms | 604 ms | 728 ms |
+| 2 (burst) | 500 msg/s, 300 s | 7,599 | 148 ms | 301 ms | **509 ms** | 886 ms |
+| 3 | 100 msg/s, 60 s | 303 | 115 ms | 191 ms | 219 ms | 285 ms |
+
+- **Pass:** burst p99 509 ms, a quarter of the 2 s target. All messages were sent and acknowledged (no failures, no
+  429); the WebSocket client got 8,189 updates and no error frames.
+- The first minute includes JIT warm-up of a freshly installed server, which explains its higher p99.
+- The PC stayed awake for the whole run (about 10 minutes); no gaps.
+- Limits, as for §9: dev PC, memory about half of production, one subscriber. Many browsers on the same data were
+  not tested; each adds one update per message per subscription (WEBSOCKET.md "Limits", `tvt_m5_ws_merge`).
+
+## 11. CSP check (M5)
+
+`tests/e2e/specs/widget-bundles.spec.ts` serves the production CSP (`deploy/nginx/snippets/tvt-security-headers.conf`)
+to a real Chromium and opens a dashboard with one widget from each of the 20 in-scope bundles (2026-12-10):
+
+- Production CSP: 0 violations, 0 widget errors.
+- Without `'unsafe-eval'`: 175 blocked `eval` calls, all 20 widgets fail. `'unsafe-eval'` stays
+  (`tvt_m1_csp_unsafe_eval`, docs/WIDGETS.md).

@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: no shared upstream Google/HERE keys; the widget's key, then the operator's key
+// (tvt/map-keys.ts), else an OpenStreetMap layer.
 import {
   CartoMapLayerSettings,
   CustomMapLayerSettings,
@@ -29,6 +31,13 @@ import L, { LeafletEvent } from 'leaflet';
 import { catchError, map } from 'rxjs/operators';
 import { ResourcesService } from '@core/services/resources.service';
 import { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { tvtMapKey } from '@app/tvt/map-keys';
+
+/** Tanuvintech: OpenStreetMap layer used when a Google or HERE layer has no key. */
+function tvtKeylessFallbackLayer(provider: string): L.Layer {
+  console.warn(`No ${provider} map key configured; showing OpenStreetMap instead (docs/WIDGETS.md).`);
+  return L.tileLayer.provider(defaultOpenStreetMapLayerSettings.layerType);
+}
 
 const referenceLayerStyleUrlMap = new Map<ReferenceLayerType, string>(
   [
@@ -251,21 +260,27 @@ class TbGoogleMapLayer extends TbMapLayer<GoogleMapLayerSettings> {
   }
 
   protected createLayer(): Observable<L.Layer> {
-    return this.loadGoogle().pipe(
-      map((loaded) => {
-        if (loaded) {
-          return (L.gridLayer as any).googleMutant({
-            type: this.settings.layerType
-          });
-        } else {
-          return null;
+    return tvtMapKey(this.ctx.http, 'google', this.settings.apiKey).pipe(
+      switchMap((apiKey) => {
+        if (!apiKey) {
+          return of(tvtKeylessFallbackLayer('Google'));
         }
+        return this.loadGoogle(apiKey).pipe(
+          map((loaded) => {
+            if (loaded) {
+              return (L.gridLayer as any).googleMutant({
+                type: this.settings.layerType
+              });
+            } else {
+              return null;
+            }
+          })
+        );
       })
     );
   }
 
-  private loadGoogle(): Observable<boolean> {
-    const apiKey = this.settings.apiKey || defaultGoogleMapLayerSettings.apiKey;
+  private loadGoogle(apiKey: string): Observable<boolean> {
     if (TbGoogleMapLayer.loadedApiKeysGlobal[apiKey]) {
       return of(true);
     } else {
@@ -317,9 +332,11 @@ class TbHereMapLayer extends TbMapLayer<HereMapLayerSettings> {
   }
 
   protected createLayer(): Observable<L.Layer> {
-    const apiKey = this.settings.apiKey || defaultHereMapLayerSettings.apiKey;
-    const layer = L.tileLayer.provider(hereV3Provider(this.settings.layerType), {apiKey});
-    return of(layer);
+    return tvtMapKey(this.ctx.http, 'here', this.settings.apiKey).pipe(
+      map((apiKey) => apiKey
+        ? L.tileLayer.provider(hereV3Provider(this.settings.layerType), {apiKey})
+        : tvtKeylessFallbackLayer('HERE'))
+    );
   }
 
 }

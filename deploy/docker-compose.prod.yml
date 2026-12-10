@@ -179,6 +179,15 @@ services:
       TVT_INGEST_QUEUE_CAPACITY: ${TVT_INGEST_QUEUE_CAPACITY:-50000}
       TVT_INGEST_RESUME_RATIO: ${TVT_INGEST_RESUME_RATIO:-0.8}
       TVT_INGEST_RETRY_AFTER_SECONDS: ${TVT_INGEST_RETRY_AFTER_SECONDS:-1}
+      # WebSocket limits, public dashboards, map keys (M5: docs/WEBSOCKET.md, docs/SECURITY.md, docs/WIDGETS.md)
+      TVT_WS_MAX_SESSIONS_PER_USER: ${TVT_WS_MAX_SESSIONS_PER_USER:-10}
+      TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER: ${TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER:-100}
+      TVT_WS_MAX_SUBSCRIPTIONS_PER_SESSION: ${TVT_WS_MAX_SUBSCRIPTIONS_PER_SESSION:-200}
+      TVT_PUBLIC_RATE_PER_IP: ${TVT_PUBLIC_RATE_PER_IP:-300:60}
+      TVT_PUBLIC_RATE_PER_TENANT: ${TVT_PUBLIC_RATE_PER_TENANT:-3000:60}
+      TVT_PUBLIC_LOGIN_RATE_PER_IP: ${TVT_PUBLIC_LOGIN_RATE_PER_IP:-60:60}
+      TVT_MAP_GOOGLE_API_KEY: ${TVT_MAP_GOOGLE_API_KEY:-}
+      TVT_MAP_HERE_API_KEY: ${TVT_MAP_HERE_API_KEY:-}
       # Plain MQTT (D14: on). Set TVT_MQTT_PLAIN_BIND=127.0.0.1 to turn it off for devices.
       MQTT_BIND_ADDRESS: ${TVT_MQTT_PLAIN_BIND:-0.0.0.0}
       # MQTTS with the same certificate as nginx (read at server start; see OPERATIONS.md "Certificates")
@@ -220,6 +229,8 @@ services:
       TVT_NGINX_MODE: production
       TVT_DOMAIN: ${TVT_DOMAIN:?Set TVT_DOMAIN in deploy/.env}
       TVT_CERT_WATCH_INTERVAL: ${TVT_CERT_WATCH_INTERVAL:-300}
+      # Extra CSP script-src sources, e.g. https://maps.googleapis.com when Google map layers are used (WIDGETS.md)
+      TVT_CSP_SCRIPT_SRC_EXTRA: ${TVT_CSP_SCRIPT_SRC_EXTRA:-}
     volumes:
       - ${TVT_CERTS_DIR:-./certs}/live:/certs/tvt:ro
       - certbot-webroot:/var/www/certbot:ro
