@@ -548,3 +548,34 @@ to a real Chromium and opens a dashboard with one widget from each of the 20 in-
 - Production CSP: 0 violations, 0 widget errors.
 - Without `'unsafe-eval'`: 175 blocked `eval` calls, all 20 widgets fail. `'unsafe-eval'` stays
   (`tvt_m1_csp_unsafe_eval`, docs/WIDGETS.md).
+
+## 12. Outgoing mail (M6)
+
+Email (alarm notifications, password reset, user activation, the *send email* rule node) goes through one SMTP
+server, set **only** by environment variables in `deploy/.env`. The *Mail server* settings page is gone, the stored
+CE `mail` settings are ignored, and `POST /api/admin/settings` with key `mail` answers 400. Rule nodes cannot carry
+their own SMTP server either (docs/RULE_NODES.md).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TVT_MAIL_HOST` | empty | SMTP host. Empty = email off: in-app notifications still work; mail sends fail with *"Mail server is not configured"*. |
+| `TVT_MAIL_PORT` | `587` (prod), `25` (server default) | SMTP port. |
+| `TVT_MAIL_PROTOCOL` | `smtp` | `smtp` or `smtps` (TLS from the first byte, usually port 465). |
+| `TVT_MAIL_USERNAME`, `TVT_MAIL_PASSWORD` | empty | SMTP login. The password is never returned by the API. |
+| `TVT_MAIL_FROM` | empty | Sender address; must be allowed by the relay (SPF/DKIM of its domain). |
+| `TVT_MAIL_STARTTLS` | `true` (prod) | STARTTLS on `smtp`. |
+| `TVT_MAIL_TLS_VERSION` | `TLSv1.2` | Minimum TLS version for STARTTLS. |
+| `TVT_MAIL_TIMEOUT_MS` | `10000` | Connect and read timeout. |
+
+Change: edit `deploy/.env`, then `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d tvt-server`.
+Check: as system administrator, `GET /api/admin/settings/mail` shows the environment values (no password,
+`tvtManagedByEnvironment: true`), and `POST /api/admin/settings/testMail` (any body) sends a test message to the
+administrator's own address through the environment server.
+
+**Development and tests** use Mailpit (an SMTP catcher): `deploy/docker-compose.yml` runs it as `mailpit`, the
+server sends to `mailpit:1025`, and the messages are at <http://127.0.0.1:8025>. Nothing leaves the PC.
+`TvtNotificationsIT` starts its own Mailpit container; the F3 E2E reads the dev stack's Mailpit API.
+
+**Notification channels:** in-app (WEB, the bell) and EMAIL only (`TVT_NOTIFICATION_DELIVERY_METHODS`, default
+`WEB,EMAIL`; WEB cannot be removed). SMS, Slack, Microsoft Teams and the mobile app are not available; templates or
+recipients using them are refused, and the system *Notifications* settings page (Slack and mobile app) is gone.

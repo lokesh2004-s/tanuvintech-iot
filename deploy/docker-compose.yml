@@ -52,6 +52,14 @@ services:
       DATABASE_TS_LATEST_TYPE: timescale
       CACHE_TYPE: caffeine
       JAVA_OPTS: ${TVT_JAVA_OPTS:--Xms512m -Xmx2560m}
+      # M6: development mail goes to the Mailpit catcher below, never to real inboxes (OPERATIONS.md "Outgoing mail").
+      TVT_MAIL_HOST: ${TVT_MAIL_HOST:-mailpit}
+      TVT_MAIL_PORT: ${TVT_MAIL_PORT:-1025}
+      TVT_MAIL_FROM: ${TVT_MAIL_FROM:-alerts@tanuvintech.test}
+      TVT_MAIL_USERNAME: ${TVT_MAIL_USERNAME:-}
+      TVT_MAIL_PASSWORD: ${TVT_MAIL_PASSWORD:-}
+      TVT_MAIL_STARTTLS: ${TVT_MAIL_STARTTLS:-false}
+      TVT_SCRIPTS_JS_ENABLED: ${TVT_SCRIPTS_JS_ENABLED:-false}
     volumes:
       - tvtdata:/data
     ports:
@@ -75,6 +83,16 @@ services:
         condition: service_started
     ports:
       - "${TVT_HTTP_PORT:-8080}:80"
+
+  # M6, development and tests only: SMTP catcher. The server sends to mailpit:1025; read the mail at
+  # http://127.0.0.1:8025 (the F3 E2E reads its API). Not part of docker-compose.prod.yml.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${TVT_MAILPIT_PORT:-8025}:8025"
 
 volumes:
   pgdata:

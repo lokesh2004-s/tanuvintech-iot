@@ -20,6 +20,7 @@ captured (`unk_79e942f7`). Wherever this file says "tested", it links the test t
 | Secrets | Secrets in git, images or the UI bundle | Environment variables only, `.env.example` placeholders, gitleaks in CI (§4) |
 | Browser | XSS, clickjacking, downgrade | CSP, X-Frame-Options, HSTS, TLS 1.2+ (§5) |
 | Accountability | Actions without a trace | CE audit log, plus lockout and refresh-reuse entries (§6) |
+| Server | A tenant administrator's rule-chain script runs away or reaches outside | TBEL only, time and memory limits, node subset (§4c, M6) |
 
 Attackers in scope: anonymous internet clients, users with valid accounts in another tenant or another customer,
 and anyone holding a leaked token or a database dump. Out of scope: a compromised host or a compromised
@@ -202,6 +203,9 @@ Results of the M2 run are below; the full table is written to `backend/applicati
   access tokens (SHA-256, §4a).
 - gitleaks runs in CI on the whole history (`.gitleaks.toml`). Nothing secret is in the UI bundle.
 - CE's "Secrets storage" screen and API (N32) are OUT (D7).
+- M6: the SMTP server and its password come only from `TVT_MAIL_*` (OPERATIONS.md "Outgoing mail"). The CE mail
+  settings in the database are ignored, `GET /api/admin/settings/mail` never returns the password, saving mail
+  settings is refused, and a *send email* rule node cannot carry its own SMTP server or password.
 
 ## 4a. Device credentials (M3)
 
@@ -289,6 +293,18 @@ dashboard in an iframe. Share the link instead. Allowing embedding means changin
 rate limits, and the WebSocket scope and session budget. The F5 E2E is
 `tests/e2e/specs/f5-dashboard-share.spec.ts`: it builds a dashboard with a live chart from simulator telemetry,
 shares it, and checks it anonymously in a fresh browser context.
+
+## 4c. Rule-engine scripts (M6)
+
+- Tenant administrators write scripts that run inside the server. Only TBEL is accepted: the CE sandboxed expression
+  language, which exposes an allowlist of helper functions and data types rather than arbitrary Java classes (R,
+  not audited by Tanuvintech). JavaScript (which would need a separate
+  executor) is refused on save, in *Test script* and at node start (`TVT_SCRIPTS_JS_ENABLED=false`).
+- Each invocation is limited in time (`TVT_SCRIPT_TIMEOUT_MS`, 500 ms) and memory (`TVT_SCRIPT_MAX_MEMORY_MB`, 8 MB);
+  after `TVT_SCRIPT_MAX_ERRORS` failures in a row the script is blocked. `TvtRuleNodeSubsetIT#tbelTimeAndMemoryLimitsHold`
+  runs an endless loop and a memory hog through the script test endpoint.
+- Nodes that send data out of the platform are limited to the REST call, MQTT, send email and send notification nodes
+  (docs/RULE_NODES.md); cloud connectors, Kafka, RabbitMQ, SMS and Slack are not available.
 
 ## 5. Headers and transport
 

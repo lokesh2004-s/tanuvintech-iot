@@ -41,7 +41,7 @@ jobs:
           retention-days: 7
 
   backend-security-it:
-    name: Auth hardening, cross-tenant isolation, entities parity, Device API (Testcontainers)
+    name: Tanuvintech integration tests (Testcontainers; M6 adds Mailpit)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -51,7 +51,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: TvtAuthHardeningIT, TvtCrossTenantIsolationIT, TvtEntitiesParityIT, TvtDeviceApiIT (TimescaleDB in Testcontainers)
+      - name: All Tvt*IT suites (TimescaleDB, and Mailpit for TvtNotificationsIT, in Testcontainers)
         run: >
           mvn -B -f backend/pom.xml -pl application -am test
           -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true
@@ -124,7 +124,7 @@ jobs:
         run: docker compose -f deploy/docker-compose.yml build
 
   e2e:
-    name: E2E F1 + F6 (docker compose, Playwright)
+    name: E2E F1, F3, F5, F6, widget bundles (docker compose with Mailpit, Playwright)
     needs: [backend, ui]
     runs-on: ubuntu-latest
     timeout-minutes: 45

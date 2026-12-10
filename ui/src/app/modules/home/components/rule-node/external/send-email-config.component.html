@@ -2,10 +2,12 @@
 
     SPDX-FileCopyrightText: Copyright The Thingsboard Authors
     SPDX-License-Identifier: Apache-2.0
+    Modified by Tanuvintech: no SMTP server in the node; the platform mail server comes from TVT_MAIL_* (M6).
 
 -->
 <section [formGroup]="sendEmailConfigForm" class="flex flex-col">
-  <mat-checkbox formControlName="useSystemSmtpSettings">
+  <!-- Tanuvintech: the platform mail server (TVT_MAIL_*) only; the checkbox shows just to switch an old node back -->
+  <mat-checkbox formControlName="useSystemSmtpSettings" *ngIf="sendEmailConfigForm.get('useSystemSmtpSettings').value === false">
     {{ 'rule-node-config.use-system-smtp-settings' | translate }}
   </mat-checkbox>
   <section class="flex flex-col" *ngIf="sendEmailConfigForm.get('useSystemSmtpSettings').value === false">

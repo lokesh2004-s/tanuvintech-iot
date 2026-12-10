@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: nodes outside the §7 subset or using JavaScript are not started (TvtRuleNodeScope).
 package org.thingsboard.server.actors.ruleChain;
 
 import lombok.extern.slf4j.Slf4j;
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 import org.thingsboard.common.util.DebugModeUtil;
 import org.thingsboard.rule.engine.api.TbNode;
 import org.thingsboard.rule.engine.api.TbNodeConfiguration;
@@ -164,6 +166,13 @@ public class RuleNodeActorMessageProcessor extends ComponentMsgProcessor<RuleNod
     private TbNode initComponent(RuleNode ruleNode) throws Exception {
         TbNode tbNode = null;
         if (ruleNode != null) {
+            // Tanuvintech: a node outside the §7 subset (or using JavaScript) saved before M6 is not started; it stays
+            // inactive and messages routed to it fail with "Rule Node is not active".
+            String refusal = TvtRuleNodeScope.refusal(ruleNode.getType(), ruleNode.getConfiguration());
+            if (refusal != null) {
+                log.warn("[{}][{}] Rule node '{}' not started: {}", tenantId, entityId, ruleNode.getName(), refusal);
+                return null;
+            }
             Class<?> componentClazz = Class.forName(ruleNode.getType());
             tbNode = (TbNode) (componentClazz.getDeclaredConstructor().newInstance());
             tbNode.init(defaultCtx, new TbNodeConfiguration(ruleNode.getConfiguration()));

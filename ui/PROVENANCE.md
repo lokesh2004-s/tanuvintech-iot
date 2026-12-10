@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (79)
+### Modified (86)
 
 | File | Reason |
 |---|---|
@@ -42,15 +42,18 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/components/iot-hub/iot-hub-pe-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/iot-hub/iot-hub-upgrade-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/iot-hub/pe-connectivity-method-prompt.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/components/rule-node/action/generator-config.component.html` | the JavaScript option is offered only with tvtFeatureFlags.jsScripts (D13, M6). |
+| `src/app/modules/home/components/rule-node/action/generator-config.component.ts` | JavaScript is offered only with tvtFeatureFlags.jsScripts (D13, M6). |
+| `src/app/modules/home/components/rule-node/external/send-email-config.component.html` | no SMTP server in the node; the platform mail server comes from TVT_MAIL_* (M6). |
 | `src/app/modules/home/components/widget/lib/home-page/community-grant-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/getting-started-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/version-info.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
-| `src/app/modules/home/components/widget/lib/maps/map-layer.ts` | no upstream Google/HERE keys: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
 | `src/app/modules/home/components/widget/lib/maps-legacy/map-models.ts` | upstream shared Google/HERE keys removed (M5, docs/WIDGETS.md). |
 | `src/app/modules/home/components/widget/lib/maps-legacy/providers/google-map.ts` | no upstream Google key: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
 | `src/app/modules/home/components/widget/lib/maps-legacy/providers/here-map.ts` | no upstream HERE key: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
+| `src/app/modules/home/components/widget/lib/maps/map-layer.ts` | no upstream Google/HERE keys: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
 | `src/app/modules/home/home.component.html` | upstream GitHub star badge removed from the toolbar (branding; it also called api.github.com). |
 | `src/app/modules/home/home.component.ts` | Tanuvintech logo. |
 | `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. |
@@ -58,11 +61,15 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.ts` | shows the access token once (hashed at rest) and acknowledges it on close (M3). |
 | `src/app/modules/home/pages/device/devices-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
+| `src/app/modules/home/pages/notification/recipient/recipient-notification-dialog.component.ts` | recipients are platform users only; Slack and Microsoft Teams are OUT (M6). |
+| `src/app/modules/home/pages/notification/template/template-configuration.ts` | only in-app (WEB) and email delivery are offered (M6, tvtNotificationDeliveryMethods). |
 | `src/app/modules/home/pages/rulechain/rulechains-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
 | `src/app/modules/home/pages/widget/widget-types-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
 | `src/app/modules/login/pages/login/login.component.html` | the login logo no longer links to the upstream website (rebrand pass 1). |
 | `src/app/shared/components/footer.component.html` | Tanuvintech footer (rebrand pass 1). |
 | `src/app/shared/components/logo.component.ts` | Tanuvintech logo. |
+| `src/app/shared/components/script-lang.component.html` | TBEL only unless tvtFeatureFlags.jsScripts (D13) |
+| `src/app/shared/components/script-lang.component.ts` | JavaScript is not offered unless tvtFeatureFlags.jsScripts (D13, M6). |
 | `src/app/shared/models/ce-grant/community-grant.models.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/shared/models/constants.ts` | help links point at Tanuvintech documentation, never upstream docs. |
 | `src/app/shared/models/widget/maps/map.models.ts` | upstream shared Google/HERE keys removed from the layer defaults (M5). |

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: only the in-app (WEB) and EMAIL channels are registered (TvtNotificationScope).
 package org.thingsboard.server.service.notification;
 
 import com.google.common.util.concurrent.FutureCallback;
@@ -7,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.tanuvintech.server.notification.TvtNotificationScope;
 import org.thingsboard.rule.engine.api.NotificationCenter;
 import org.thingsboard.server.cache.limits.RateLimitService;
 import org.thingsboard.server.common.data.EntityType;
@@ -132,7 +134,11 @@ public class DefaultNotificationCenter extends AbstractSubscriptionService imple
         notificationTemplate.getConfiguration().getDeliveryMethodsTemplates().forEach((deliveryMethod, template) -> {
             if (!template.isEnabled()) return;
             try {
-                channels.get(deliveryMethod).check(tenantId);
+                NotificationChannel channel = channels.get(deliveryMethod); // Tanuvintech: OUT methods have no channel
+                if (channel == null) {
+                    throw new IllegalArgumentException("Delivery method " + deliveryMethod.getName() + " is not available");
+                }
+                channel.check(tenantId);
             } catch (Exception e) {
                 if (ruleId == null && !notificationType.isSystem()) {
                     throw new IllegalArgumentException(e.getMessage());
@@ -328,6 +334,9 @@ public class DefaultNotificationCenter extends AbstractSubscriptionService imple
         }
 
         NotificationChannel notificationChannel = channels.get(deliveryMethod);
+        if (notificationChannel == null) { // Tanuvintech
+            throw new RuntimeException("Delivery method " + deliveryMethod.getName() + " is not available");
+        }
         DeliveryMethodNotificationTemplate processedTemplate = ctx.getProcessedTemplate(deliveryMethod, recipient);
 
         log.trace("[{}] Sending {} notification for recipient {}", ctx.getRequest().getId(), deliveryMethod, recipient);
@@ -488,9 +497,10 @@ public class DefaultNotificationCenter extends AbstractSubscriptionService imple
     }
 
     @Autowired
-    public void setChannels(List<NotificationChannel> channels, NotificationCenter webNotificationChannel) {
+    public void setChannels(List<NotificationChannel> channels, NotificationCenter webNotificationChannel, TvtNotificationScope tvtScope) {
         this.channels = channels.stream().collect(Collectors.toMap(NotificationChannel::getDeliveryMethod, c -> c));
         this.channels.put(WEB, (NotificationChannel) webNotificationChannel);
+        this.channels.keySet().removeIf(method -> !tvtScope.isEnabled(method)); // Tanuvintech: WEB and EMAIL only
     }
 
 }

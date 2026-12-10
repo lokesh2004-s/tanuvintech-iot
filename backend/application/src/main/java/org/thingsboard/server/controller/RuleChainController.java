@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the script test endpoint refuses JavaScript unless tvt.scripts.js-enabled (D13).
 package org.thingsboard.server.controller;
+
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -357,6 +360,9 @@ public class RuleChainController extends BaseController {
                 scriptLang = ScriptLanguage.JS;
             }
             if (ScriptLanguage.JS.equals(scriptLang)) {
+                if (!TvtRuleNodeScope.isJsEnabled()) { // Tanuvintech D13
+                    throw new IllegalArgumentException("JavaScript is disabled: use TBEL");
+                }
                 engine = new RuleNodeJsScriptEngine(getTenantId(), jsInvokeService, script, argNames);
             } else {
                 if (tbelInvokeService == null) {

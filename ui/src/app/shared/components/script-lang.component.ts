@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: JavaScript is not offered unless tvtFeatureFlags.jsScripts (D13, M6).
 import { Component, DestroyRef, forwardRef, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { PageComponent } from '@shared/components/page.component';
@@ -7,6 +8,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from '@core/core.state';
 import { ScriptLanguage } from '@shared/models/rule-node.models';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { tvtFeatureFlags } from '@app/tvt/features';
 
 @Component({
     selector: 'tb-script-lang',
@@ -27,6 +29,8 @@ export class TbScriptLangComponent extends PageComponent implements ControlValue
   scriptLangFormGroup: UntypedFormGroup;
 
   scriptLanguage = ScriptLanguage;
+
+  readonly jsEnabled = tvtFeatureFlags.jsScripts; // Tanuvintech
 
   @Input()
   disabled: boolean;

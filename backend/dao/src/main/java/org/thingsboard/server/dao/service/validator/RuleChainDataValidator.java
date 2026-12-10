@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: nodes outside the §7 subset and JavaScript scripts are refused on save (TvtRuleNodeScope).
 package org.thingsboard.server.dao.service.validator;
 
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +9,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.id.TenantId;
@@ -90,6 +92,10 @@ public class RuleChainDataValidator extends DataValidator<RuleChain> {
 
     public static Throwable validateRuleNode(RuleNode ruleNode) {
         String errorPrefix = "'" + ruleNode.getName() + "' node configuration is invalid: ";
+        String tvtRefusal = TvtRuleNodeScope.refusal(ruleNode.getType(), ruleNode.getConfiguration()); // Tanuvintech
+        if (tvtRefusal != null) {
+            throw new DataValidationException("'" + ruleNode.getName() + "': " + tvtRefusal);
+        }
         ConstraintValidator.validateFields(ruleNode, errorPrefix);
         Object nodeConfig;
         try {

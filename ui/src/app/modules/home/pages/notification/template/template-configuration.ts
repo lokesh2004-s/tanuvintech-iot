@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: only in-app (WEB) and email delivery are offered (M6, tvtNotificationDeliveryMethods).
 import { FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import {
   DeliveryMethodsTemplates,
@@ -18,6 +19,7 @@ import { Store } from '@ngrx/store';
 import { AppState } from '@core/core.state';
 import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
+import { tvtNotificationDeliveryMethods } from '@app/tvt/features';
 
 @Directive()
 // tslint:disable-next-line:directive-class-suffix
@@ -26,7 +28,8 @@ export abstract class TemplateConfiguration<T, R = any> extends DialogComponent<
   templateNotificationForm: FormGroup;
   notificationTemplateConfigurationForm: FormGroup;
 
-  notificationDeliveryMethods = Object.keys(NotificationDeliveryMethod) as NotificationDeliveryMethod[];
+  notificationDeliveryMethods = (Object.keys(NotificationDeliveryMethod) as NotificationDeliveryMethod[])
+    .filter(m => tvtNotificationDeliveryMethods.includes(m)); // Tanuvintech
   notificationDeliveryMethodInfoMap = NotificationDeliveryMethodInfoMap;
   notificationTemplateTypeTranslateMap = NotificationTemplateTypeTranslateMap;
 

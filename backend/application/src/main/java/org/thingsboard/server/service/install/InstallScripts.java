@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: system widget bundles listed in tvt.widgets.excluded-bundles (D4 SCADA, Edge, GPIO) are
-// not installed, nor the widget types only they use, nor the SCADA symbols (docs/WIDGETS.md).
+// not installed, nor the widget types only they use, nor the SCADA symbols (docs/WIDGETS.md). M6: no edge rule chains
+// for new tenants (Edge OUT; push-to-cloud is outside the rule-node subset, docs/RULE_NODES.md).
 package org.thingsboard.server.service.install;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -200,8 +201,9 @@ public class InstallScripts {
     }
 
     public void createDefaultEdgeRuleChains(TenantId tenantId) {
-        Path edgeChainsDir = getEdgeRuleChainsDir();
-        loadRuleChainsFromPath(tenantId, edgeChainsDir);
+        // Tanuvintech: Edge is OUT (LEDGER L042) and the edge root chain uses "push to cloud", which is not in the
+        // rule-node subset (docs/RULE_NODES.md), so no edge rule chains are created for a new tenant.
+        log.debug("[{}] Edge rule chains are not created (Edge is not available)", tenantId);
     }
 
     private void loadRuleChainsFromPath(TenantId tenantId, Path ruleChainsPath) {

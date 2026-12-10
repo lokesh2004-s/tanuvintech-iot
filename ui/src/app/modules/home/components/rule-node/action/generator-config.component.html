@@ -2,6 +2,7 @@
 
     SPDX-FileCopyrightText: Copyright The Thingsboard Authors
     SPDX-License-Identifier: Apache-2.0
+    Modified by Tanuvintech: the JavaScript option is offered only with tvtFeatureFlags.jsScripts (D13, M6).
 
 -->
 <section [formGroup]="generatorConfigForm" class="tb-form-panel no-border no-padding">
@@ -57,7 +58,7 @@
           <tb-toggle-option [value]="scriptLanguage.TBEL">
             {{ 'rule-node-config.script-lang-tbel' | translate }}
           </tb-toggle-option>
-          <tb-toggle-option [value]="scriptLanguage.JS">
+          <tb-toggle-option *ngIf="tvtJsEnabled" [value]="scriptLanguage.JS">
             {{ 'rule-node-config.script-lang-js' | translate }}
           </tb-toggle-option>
         </tb-toggle-select>
@@ -83,7 +84,7 @@
           <tb-toggle-option [value]="scriptLanguage.TBEL">
             {{ 'rule-node-config.script-lang-tbel' | translate }}
           </tb-toggle-option>
-          <tb-toggle-option [value]="scriptLanguage.JS">
+          <tb-toggle-option *ngIf="tvtJsEnabled" [value]="scriptLanguage.JS">
             {{ 'rule-node-config.script-lang-js' | translate }}
           </tb-toggle-option>
         </tb-toggle-select>

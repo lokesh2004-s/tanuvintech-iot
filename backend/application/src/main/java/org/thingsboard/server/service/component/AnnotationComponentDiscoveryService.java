@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: only the ARCHITECTURE.md §7 node subset is registered and offered (TvtRuleNodeScope).
 package org.thingsboard.server.service.component;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -14,6 +15,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.stereotype.Service;
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.rule.engine.api.NodeConfiguration;
 import org.thingsboard.rule.engine.api.NodeDefinition;
@@ -107,6 +109,10 @@ public class AnnotationComponentDiscoveryService implements ComponentDiscoverySe
 
     private void registerRuleNodeComponents() {
         for (RuleNodeClassInfo def : ruleNodeClasses.values()) {
+            if (!TvtRuleNodeScope.isAllowed(def.getClassName())) { // Tanuvintech: hidden from the palette and /api/components
+                log.debug("Rule node {} is outside the Tanuvintech node subset; not registered", def.getClassName());
+                continue;
+            }
             int retryCount = 0;
             Exception cause = null;
             while (retryCount < MAX_OPTIMISITC_RETRIES) {

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the mail server comes from TVT_MAIL_* only (TvtMailSettings); no DB settings are used.
 package org.thingsboard.server.service.mail;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,6 +22,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.tanuvintech.server.mail.TvtMailSettings;
 import org.springframework.ui.freemarker.FreeMarkerTemplateUtils;
 import org.thingsboard.common.util.ThingsBoardExecutors;
 import org.thingsboard.rule.engine.api.MailService;
@@ -72,6 +74,7 @@ public class DefaultMailService implements MailService {
     private final PasswordResetExecutorService passwordResetExecutorService;
     private final TbMailContextComponent ctx;
     private final RateLimitService rateLimitService;
+    private final TvtMailSettings tvtMailSettings; // Tanuvintech
 
     @Value("${mail.per_tenant_rate_limits:}")
     private String perTenantRateLimitConfig;
@@ -94,14 +97,17 @@ public class DefaultMailService implements MailService {
 
     @Override
     public void updateMailConfiguration() {
-        AdminSettings settings = adminSettingsService.findAdminSettingsByKey(TenantId.SYS_TENANT_ID, "mail");
-        if (settings != null) {
-            JsonNode jsonConfig = settings.getJsonValue();
+        // Tanuvintech: environment only. Without TVT_MAIL_HOST no mail sender exists and isConfigured() is false.
+        if (tvtMailSettings.isConfigured()) {
+            JsonNode jsonConfig = tvtMailSettings.toCeJson();
             mailSender = new TbMailSender(ctx, jsonConfig);
             mailFrom = jsonConfig.get("mailFrom").asText();
             timeout = jsonConfig.get("timeout").asLong(DEFAULT_TIMEOUT);
         } else {
-            throw new IncorrectParameterException("Failed to update mail configuration. Settings not found!");
+            mailSender = null;
+            mailFrom = null;
+            timeout = DEFAULT_TIMEOUT;
+            log.info("Outgoing mail is not configured (TVT_MAIL_HOST is empty)");
         }
     }
 
@@ -111,7 +117,12 @@ public class DefaultMailService implements MailService {
     }
 
     @Override
-    public void sendTestMail(JsonNode jsonConfig, String email) throws ThingsboardException {
+    public void sendTestMail(JsonNode ignoredConfig, String email) throws ThingsboardException {
+        // Tanuvintech: always tests the environment-configured server, never settings sent by the browser.
+        if (!tvtMailSettings.isConfigured()) {
+            throw new ThingsboardException("Mail server is not configured. " + TvtMailSettings.ENV_HINT, ThingsboardErrorCode.BAD_REQUEST_PARAMS);
+        }
+        JsonNode jsonConfig = tvtMailSettings.toCeJson();
         TbMailSender testMailSender = new TbMailSender(ctx, jsonConfig);
         String mailFrom = jsonConfig.get("mailFrom").asText();
         String subject = messages.getMessage("test.message.subject", null, Locale.US);
@@ -204,6 +215,7 @@ public class DefaultMailService implements MailService {
     }
 
     private void sendMail(TenantId tenantId, CustomerId customerId, TbEmail tbEmail, JavaMailSender javaMailSender, long timeout) throws ThingsboardException {
+        requireConfigured(javaMailSender); // Tanuvintech
         if (apiUsageStateService.getApiUsageState(tenantId).isEmailSendEnabled()) {
             if (tenantId != null && !tenantId.isSysTenantId() && StringUtils.isNotEmpty(perTenantRateLimitConfig) &&
                     !rateLimitService.checkRateLimit(LimitedApi.EMAILS, (Object) tenantId, perTenantRateLimitConfig)) {
@@ -298,7 +310,15 @@ public class DefaultMailService implements MailService {
 
     @Override
     public void testConnection(TenantId tenantId) throws Exception {
+        requireConfigured(mailSender); // Tanuvintech
         mailSender.testConnection();
+    }
+
+    // Tanuvintech: clear error instead of a NullPointerException when TVT_MAIL_HOST is not set.
+    private static void requireConfigured(Object sender) throws ThingsboardException {
+        if (sender == null) {
+            throw new ThingsboardException("Mail server is not configured. " + TvtMailSettings.ENV_HINT, ThingsboardErrorCode.GENERAL);
+        }
     }
 
     @Override
@@ -360,6 +380,7 @@ public class DefaultMailService implements MailService {
 
     private void sendMail(JavaMailSenderImpl mailSender, String mailFrom, String email,
                           String subject, String message, long timeout) throws ThingsboardException {
+        requireConfigured(mailSender); // Tanuvintech
         try {
             MimeMessage mimeMsg = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMsg, UTF_8);

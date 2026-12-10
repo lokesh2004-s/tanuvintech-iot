@@ -87,6 +87,18 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/thingsboard/server/service/security/auth/rest/RestPublicLoginProcessingFilter.java` | M5: client address passed to the authentication provider (public login rate limit) |
 | `application/src/main/java/org/thingsboard/server/service/install/InstallScripts.java` | M5: system widget bundles in `tvt.widgets.excluded-bundles` (SCADA, Edge, GPIO) are not installed |
 | `application/src/main/data/json/system/widget_types/{google_map,here_map,markers_placement___google_maps,route_map___google}.json` | M5: upstream shared Google/HERE map keys removed (JSON has no comment syntax, so the reason is recorded here) |
+| `application/src/main/java/org/thingsboard/server/service/component/AnnotationComponentDiscoveryService.java` | M6: only the §7 rule-node subset is registered and offered in the palette |
+| `dao/src/main/java/org/thingsboard/server/dao/service/validator/RuleChainDataValidator.java` | M6: nodes outside the subset, JavaScript scripts and per-node SMTP servers refused on save |
+| `dao/src/main/java/org/thingsboard/server/dao/rule/BaseRuleChainService.java` | M6: the whole metadata is checked before anything is changed |
+| `application/src/main/java/org/thingsboard/server/actors/ruleChain/RuleNodeActorMessageProcessor.java` | M6: stored nodes outside the subset (or with JavaScript) are not started |
+| `application/src/main/java/org/thingsboard/server/actors/ruleChain/DefaultTbContext.java` | M6: JavaScript script engines refused unless `tvt.scripts.js-enabled` |
+| `application/src/main/java/org/thingsboard/server/controller/RuleChainController.java` | M6: *Test script* refuses JavaScript |
+| `application/src/main/java/org/thingsboard/server/service/mail/DefaultMailService.java` | M6: mail server from `TVT_MAIL_*` only; stored settings ignored |
+| `application/src/main/java/org/thingsboard/server/controller/AdminController.java` | M6 (with M2): `mail` settings read from the environment, saving them refused, test mail through the environment server |
+| `application/src/main/java/org/thingsboard/server/service/notification/DefaultNotificationCenter.java` | M6: only the WEB and EMAIL channels registered |
+| `application/src/main/java/org/thingsboard/server/controller/NotificationTemplateController.java`, `NotificationTargetController.java` | M6: templates limited to WEB/EMAIL, recipients to platform users |
+| `application/src/main/java/org/thingsboard/server/service/install/InstallScripts.java` | M6 (with M5): no edge rule chains for new tenants (Edge OUT; push-to-cloud outside the subset) |
+| `application/src/main/resources/thingsboard.yml` | M6: TBEL limits from `TVT_SCRIPT_*`; `tvt.scripts`, `tvt.mail`, `tvt.notifications` sections |
 
 ## Added files
 
@@ -110,4 +122,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/tanuvintech/server/publicshare/` (M5: `PublicAccessGuard`, `PublicAccessInterceptor`, `RateBuckets`) |
 | `application/src/main/java/org/tanuvintech/server/widget/` (M5: `TvtWidgetScope`, `TvtMapKeysController`) |
 | `application/src/test/java/org/tanuvintech/server/it/` (M5: `TvtWebSocketIT`, `TvtPublicShareIT`, `TvtWidgetsIT`, `TvtWsClient`) |
-| `../tests/e2e/specs/` (M5: `f5-dashboard-share.spec.ts`, `widget-bundles.spec.ts`) |
+| `../tests/e2e/specs/` (M5: `f5-dashboard-share.spec.ts`, `widget-bundles.spec.ts`; M6: `f3-alarm-notification.spec.ts`) |
+| `common/data/src/main/java/org/tanuvintech/common/rule/TvtRuleNodeScope.java` (M6; test `application/src/test/.../rule/TvtRuleNodeScopeTest.java`) |
+| `application/src/main/java/org/tanuvintech/server/rule/TvtScriptPolicy.java`, `mail/TvtMailSettings.java`, `notification/TvtNotificationScope.java` (M6; test `notification/TvtNotificationScopeTest.java`) |
+| `application/src/test/java/org/tanuvintech/server/it/` (M6: `TvtRuleNodeSubsetIT`, `TvtAlarmLifecycleIT`, `TvtNotificationsIT`, `TvtAlarmNotificationIsolationIT`) |

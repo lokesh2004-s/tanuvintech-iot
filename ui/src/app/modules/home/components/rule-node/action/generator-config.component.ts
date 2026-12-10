@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: JavaScript is offered only with tvtFeatureFlags.jsScripts (D13, M6).
 import { Component, EventEmitter, ViewChild } from '@angular/core';
 import { getCurrentAuthState, isDefinedAndNotNull, NodeScriptTestService } from '@core/public-api';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -12,6 +13,7 @@ import {
 import type { JsFuncComponent } from '@app/shared/components/js-func.component';
 import { EntityType } from '@app/shared/models/entity-type.models';
 import { DebugRuleNodeEventBody } from '@shared/models/event.models';
+import { tvtFeatureFlags } from '@app/tvt/features';
 
 @Component({
     selector: 'tb-action-node-generator-config',
@@ -29,6 +31,8 @@ export class GeneratorConfigComponent extends RuleNodeConfigurationComponent {
   tbelEnabled = getCurrentAuthState(this.store).tbelEnabled;
 
   scriptLanguage = ScriptLanguage;
+
+  readonly tvtJsEnabled = tvtFeatureFlags.jsScripts; // Tanuvintech
 
   changeScript: EventEmitter<void> = new EventEmitter<void>();
 

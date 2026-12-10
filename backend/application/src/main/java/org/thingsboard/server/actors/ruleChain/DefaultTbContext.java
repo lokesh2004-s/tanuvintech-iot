@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: JavaScript script engines are refused unless tvt.scripts.js-enabled (D13).
 package org.thingsboard.server.actors.ruleChain;
+
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -653,6 +656,9 @@ public class DefaultTbContext implements TbContext {
         }
         switch (scriptLang) {
             case JS:
+                if (!TvtRuleNodeScope.isJsEnabled()) { // Tanuvintech D13
+                    throw new RuntimeException("JavaScript is disabled: use TBEL");
+                }
                 return createJsScriptEngine(script, argNames);
             case TBEL:
                 if (Arrays.isNullOrEmpty(argNames)) {

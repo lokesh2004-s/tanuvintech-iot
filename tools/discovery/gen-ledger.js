@@ -175,6 +175,50 @@ Object.assign(CLOSED, {
   'F2 MQTT/HTTP telemetry → charts': ['closed (M5)', F5 + ' (simulator → live chart); ' + DEV_IT + '; latency in OPERATIONS.md "Live update latency"'],
   'F5 Dashboard build (O) + public share (D)': ['closed (M5)', F5 + '; ' + PUB_IT],
 });
+const SUB_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtRuleNodeSubsetIT.java';
+const ALM_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtAlarmLifecycleIT.java';
+const NTF_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtNotificationsIT.java';
+const AN_ISO_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtAlarmNotificationIsolationIT.java';
+const F3 = 'tests/e2e/specs/f3-alarm-notification.spec.ts';
+const m6a = t => ['closed (M6)', ALM_IT + '#' + t + '; ' + AN_ISO_IT];
+const m6n = t => ['closed (M6)', NTF_IT + '#' + t + '; ' + AN_ISO_IT];
+Object.assign(CLOSED, {
+  'N5 Alarms (/alarms)': ['closed (M6)', F3 + ' (active alarm listed, cleared alarm leaves the default filter)'],
+  'N6 Notifications (/notification)': ['closed (M6)', F3 + ' (bell, mark as read); ' + NTF_IT],
+  'N22 Rule chains (/ruleChains)': ['closed (M6)', F3 + '; ' + SUB_IT],
+  'Rule chain editor (node palette, canvas)': ['closed (M6)', F3 + ' (§7 palette, TBEL only); ' + SUB_IT + '#paletteOffersExactlyTheSubset'],
+  'GET /api/components': ['closed (M6)', SUB_IT + '#paletteOffersExactlyTheSubset'],
+  'POST /api/ruleChain': ['closed (M6)', SUB_IT + ' (save refusals)'],
+  'GET /api/ruleChain/{id}': ['closed (M6)', F3],
+  'GET /api/ruleChain/{id}/metadata': ['closed (M6)', SUB_IT + '#outAndHiddenNodesAreRefusedOnSave'],
+  'GET /api/ruleChains': ['closed (M6)', F3],
+  'GET /api/notifications': m6n('manualRequestReachesTheBellAndTheMailboxAndCanBeMarkedRead'),
+  'GET /api/v2/alarm/{entityType}/{id}': m6a('ruleChainRaisesAndClearsAlarmFromDeviceTelemetry'),
+  'GET /api/v2/alarms': m6a('restLifecycleWithSeverityUpdateAckCommentsClearAndDelete'),
+  '/api/alarmsQuery/find': m6a('alarmsQueryFindServesTheAlarmWidgets'),
+  '/api/notification/deliveryMethods': m6n('deliveryMethodsAreInAppAndEmailOnly'),
+  '/api/notification/request': m6n('manualRequestReachesTheBellAndTheMailboxAndCanBeMarkedRead'),
+  '/api/notification/request/preview': m6n('manualRequestReachesTheBellAndTheMailboxAndCanBeMarkedRead'),
+  '/api/notification/rule': m6n('f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears'),
+  '/api/notification/settings/user': m6n('manualRequestReachesTheBellAndTheMailboxAndCanBeMarkedRead'),
+  '/api/notification/target': m6n('outOfScopeTemplatesAndRecipientsAreRefused'),
+  '/api/notification/template': m6n('outOfScopeTemplatesAndRecipientsAreRefused'),
+  'cmd ALARM_COUNT': ['closed (M6)', ALM_IT + '#alarmCountIsPushedOverWebSocket; ' + AN_ISO_IT + ' (foreign device: error 3)'],
+  'cmd ALARM_DATA': ['closed (M6)', AN_ISO_IT + ' (foreign device: error 3); ' + ISO_IT],
+  'cmd NOTIFICATIONS': ['closed (M6)', NTF_IT + '#f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears; ' + WS_IT + '#notificationsCountAndMarkAsRead'],
+  'MARK_NOTIFICATIONS_AS_READ': ['closed (M6)', NTF_IT + '#f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears; ' + WS_IT + '#notificationsCountAndMarkAsRead'],
+  'Rule chain + metadata': ['closed (M6)', SUB_IT + '; ' + ALM_IT + '#ruleChainRaisesAndClearsAlarmFromDeviceTelemetry'],
+  'Alarm': ['closed (M6)', ALM_IT + '; ' + AN_ISO_IT],
+  'Notification': ['closed (M6)', NTF_IT + '; ' + AN_ISO_IT],
+  'F3 Rule chain → alarm → notification': ['closed (M6)', F3 + '; ' + NTF_IT + '#f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears'],
+});
+const NOTES_M6 = {
+  'Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models)': 'M6: Mail server tab gone (TVT_MAIL_* only, OPERATIONS.md "Outgoing mail"); Notifications tab gone (Slack and mobile app OUT)',
+  '/api/notification/settings': 'M6: system notification settings only configure Slack and the mobile app (OUT); page hidden, endpoint left as CE',
+  'F3 Rule chain → alarm → notification': 'runtime path designed and tested in M6, not observed on the reference (unk_9f008e6a)',
+  'Alarm rule': 'alarm rules (CE 4.3 ALARM calculated fields) and their editor are M7; M6 alarms use the same alarm service',
+  'Alarm rule dialog + condition + argument filter editors': 'M7',
+};
 const NOTES_M5 = ({
   'SCADA symbols (+5 packs)': 'not installed; removed from existing databases at start (M5, docs/WIDGETS.md)',
   'Edge widgets': 'not installed (M5, docs/WIDGETS.md)',
@@ -198,6 +242,7 @@ const NOTES = {
   'Device provisioning by profile key/secret': 'REST provisioning service (M3) and the HTTP and MQTT device paths (M4) tested; still not observed on the reference',
   'F2 MQTT/HTTP telemetry → charts': 'ingest → storage over MQTT and HTTP tested in TvtDeviceApiIT and load-tested (M4); live chart over WebSocket in the F5 E2E (M5)',
   ...NOTES_M5,
+  ...NOTES_M6,
   'Audit log entry': 'LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2)',
 };
 for (const r of rows) {
@@ -211,7 +256,7 @@ const unknowns = [
   ['unk_79e942f7e90d', 'high', 'Login / token refresh / logout requests and token lifetimes. RESOLVED BY DESIGN in M2 (designed, not observed on the reference): POST /api/auth/login → 15-min JWT access + 7-day refresh; POST /api/auth/token rotates the pair on every use (reuse of a used refresh token revokes the whole session); POST /api/auth/logout and any password change/reset revoke refresh tokens, which are stored as SHA-256 hashes. Lockout 5 failures/15 min; per-IP and per-user rate limits (429). See docs/SECURITY.md.', 'SECURITY.md; ' + AUTH_IT],
   ['unk_f1ac963e607b', 'high', 'Telemetry ingest → storage → live chart path. PARTLY RESOLVED BY DESIGN in M4 (designed and tested in Tanuvintech, still NOT observed on the reference, which was never sent telemetry): MQTT and HTTP ingest with hashed access tokens → in-memory queue → ts_kv / ts_kv_latest, with a back-pressure gate (MQTT reads paused, HTTP 429). Topics and payloads follow the CE 4.3 reference (R). RESOLVED BY DESIGN in M5 for the live chart (still not observed on the reference): the CE subscription manager pushes saved telemetry over /api/ws to ENTITY_DATA subscriptions; the F5 E2E shows simulator telemetry arriving in a time-series chart, and the ingest-to-WebSocket latency is measured in OPERATIONS.md "Live update latency".', 'DEVICE_API.md; WEBSOCKET.md; ' + DEV_IT + '; ' + F5 + '; OPERATIONS.md "Load test", "Live update latency"; FLOWS.md F2'],
   ['unk_e36394a40873', 'medium', 'Alarm rule save request and body', 'FLOWS.md F3'],
-  ['unk_9f008e6a0d14', 'medium', 'Rule chain → alarm → notification at runtime', 'FLOWS.md F3'],
+  ['unk_9f008e6a0d14', 'medium', 'Rule chain → alarm → notification at runtime. RESOLVED BY DESIGN in M6 (designed and tested in Tanuvintech but not observed on the reference): device telemetry → root rule chain → TBEL script filter → create alarm (CE 4.3 alarm service); a normal reading → clear alarm; a notification rule (Alarm trigger: created, cleared) → tenant administrators → in-app notification over /api/ws (NOTIFICATIONS, NOTIFICATIONS_COUNT, mark as read) and email through the TVT_MAIL_* server. Tested with the simulator and a Mailpit catcher.', 'FLOWS.md F3; RULE_NODES.md "Threshold alarm"; ' + NTF_IT + '#f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears; ' + F3],
   ['unk_edb4f1cefc9f', 'medium', 'Dashboard public share mechanism and URL. RESOLVED BY DESIGN in M5 (designed, not observed on the reference): the CE public customer is kept (dashboard and devices assigned to it; link /dashboard/{id}?publicId={publicCustomerId}; anonymous POST /api/auth/login/public), made read-only (READ, READ_ATTRIBUTES, READ_TELEMETRY only; other requests 403), with its own rate limits (per IP, per tenant, public logins, WebSocket sessions per public customer) and isolation tests.', 'SECURITY.md §4b; ' + PUB_IT + '; ' + F5],
   // Found in M0 (not REA registry entries): flagged so they are never treated as observed.
   ['tvt_m0_fork_base', 'high', 'The fork base is CE v4.3.1.9, but the reference tenant runs 4.4.2 PAAS. Do the endpoints, payloads and screens observed on 4.4.2 match the 4.3.1.9 base?', 'PROVENANCE.md; verify per obligation in M3–M7'],
@@ -247,6 +292,11 @@ const unknowns = [
   ['tvt_m5_public_embed', 'low', 'frame-ancestors \'self\' and X-Frame-Options SAMEORIGIN stop other sites from embedding a public dashboard in an iframe. Owner decision whether embedding should be allowed (it needs a per-deployment frame-ancestors list).', 'SECURITY.md §4b; tvt-security-headers.conf'],
   ['tvt_m5_scada_images', 'low', 'Databases created before M5 keep the SCADA symbol images in the image library after the SCADA bundles and widget types are removed at start. They are unused and can be deleted in the UI.', 'WIDGETS.md "Library scope"; TvtWidgetScope.java'],
   ['tvt_m5_google_maps_csp', 'low', 'Google map layers load https://maps.googleapis.com scripts, which the production CSP blocks unless TVT_CSP_SCRIPT_SRC_EXTRA adds it. OpenStreetMap (default) and HERE tiles need no CSP change. Google and HERE keys are browser keys, visible to dashboard viewers; restrict them by referrer.', 'WIDGETS.md "Map keys", "Content-Security-Policy"'],
+  // Found in M6 (designed, not observed).
+  ['tvt_m6_hidden_nodes', 'low', 'ARCHITECTURE.md §7 lists the IN rule nodes; 18 further CE nodes that are neither IN nor OUT (assign/unassign customer, copy to entity view, check relation, GPS geofencing, customer/tenant details, device profile, split array, REST call reply, delay, synchronization, …) are hidden too. Old chains that use them are refused on save and the nodes are not started. Owner decision if any of them should be IN.', 'RULE_NODES.md "Not available"; TvtRuleNodeScopeTest#hiddenNodesAreExactlyTheDocumentedOnes'],
+  ['tvt_m6_env_only_mail', 'low', 'The mail server is set only by TVT_MAIL_* (D: secrets via environment). The CE Mail server page, its stored settings, OAuth2 mail (Gmail / Office 365 tokens) and per-node SMTP servers are gone; one SMTP relay with a password serves every tenant.', 'OPERATIONS.md "Outgoing mail"; ' + NTF_IT + '#mailServerIsSetByTheEnvironmentOnly'],
+  ['tvt_m6_js_flag_build_time', 'low', 'TVT_SCRIPTS_JS_ENABLED=true lets the server accept JavaScript scripts, but the UI hides the JavaScript choice at build time (tvtFeatureFlags.jsScripts) and the monolith runs no JS executor, so JavaScript nodes would still fail. JavaScript is not supported; the flag exists for a later decision.', 'RULE_NODES.md "Scripts: TBEL only"; ui/src/app/tvt/features.ts'],
+  ['tvt_m6_legacy_js_nodes', 'low', 'A chain imported from elsewhere with JavaScript nodes (or old configs without scriptLang) cannot be saved until each script is rewritten in TBEL; the node editor shows the old script but saving explains the refusal. No automatic conversion.', 'RULE_NODES.md; ' + SUB_IT + '#javaScriptIsRefusedAndTbelAccepted'],
   ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
 ];
 

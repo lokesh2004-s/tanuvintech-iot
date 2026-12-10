@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: templates may enable only the in-app and email delivery methods (TvtNotificationScope).
 package org.thingsboard.server.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.tanuvintech.server.notification.TvtNotificationScope;
 import org.thingsboard.rule.engine.api.notification.SlackService;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.exception.ThingsboardException;
@@ -61,6 +63,7 @@ public class NotificationTemplateController extends BaseController {
     private final NotificationTemplateService notificationTemplateService;
     private final NotificationSettingsService notificationSettingsService;
     private final SlackService slackService;
+    private final TvtNotificationScope tvtNotificationScope; // Tanuvintech M6
 
     @ApiOperation(value = "Save notification template (saveNotificationTemplate)",
             notes = "Creates or updates notification template." + NEW_LINE +
@@ -106,6 +109,7 @@ public class NotificationTemplateController extends BaseController {
     @PreAuthorize("hasAnyAuthority('SYS_ADMIN', 'TENANT_ADMIN')")
     public NotificationTemplate saveNotificationTemplate(@RequestBody @Valid NotificationTemplate notificationTemplate) throws Exception {
         notificationTemplate.setTenantId(getTenantId());
+        tvtNotificationScope.validate(notificationTemplate); // Tanuvintech M6: in-app and email only
         checkEntity(notificationTemplate.getId(), notificationTemplate, NOTIFICATION);
         return doSaveAndLog(EntityType.NOTIFICATION_TEMPLATE, notificationTemplate, notificationTemplateService::saveNotificationTemplate);
     }

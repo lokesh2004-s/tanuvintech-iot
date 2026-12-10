@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: recipients are platform users only; Slack and Microsoft Teams are OUT (M6).
 import {
   NotificationTarget,
   NotificationTargetConfigType,
@@ -25,6 +26,7 @@ import { Authority } from '@shared/models/authority.enum';
 import { AuthState } from '@core/auth/auth.models';
 import { getCurrentAuthState } from '@core/auth/auth.selectors';
 import { AuthUser } from '@shared/models/user.model';
+import { tvtNotificationTargetTypes } from '@app/tvt/features';
 
 export interface RecipientNotificationDialogData {
   target?: NotificationTarget;
@@ -45,7 +47,8 @@ export class RecipientNotificationDialogComponent extends
 
   targetNotificationForm: FormGroup;
   notificationTargetType = NotificationTargetType;
-  notificationTargetTypes: NotificationTargetType[] = Object.values(NotificationTargetType);
+  notificationTargetTypes: NotificationTargetType[] = Object.values(NotificationTargetType)
+    .filter(t => tvtNotificationTargetTypes.includes(t)); // Tanuvintech
   notificationTargetTypeTranslationMap = NotificationTargetTypeTranslationMap;
   notificationTargetConfigType = NotificationTargetConfigType;
   notificationTargetConfigTypes: NotificationTargetConfigType[] = this.allowNotificationTargetConfigTypes();

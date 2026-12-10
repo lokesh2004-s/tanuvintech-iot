@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech 2026: security and JWT settings cannot be saved below the security baseline (SecurityPolicy).
+// Modified by Tanuvintech 2026: security and JWT settings cannot be saved below the security baseline (SecurityPolicy);
+// M6: the mail server is read from TVT_MAIL_* only (TvtMailSettings): saving the "mail" setting is refused.
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.tanuvintech.server.mail.TvtMailSettings;
 import org.tanuvintech.server.security.SecurityPolicy;
 import org.springframework.web.context.request.async.DeferredResult;
 import org.thingsboard.common.util.JacksonUtil;
@@ -109,6 +111,7 @@ public class AdminController extends BaseController {
     private final SystemInfoService systemInfoService;
     private final AuditLogService auditLogService;
     private final SecurityPolicy securityPolicy; // Tanuvintech
+    private final TvtMailSettings tvtMailSettings; // Tanuvintech M6
 
     @Value("${queue.vc.request-timeout:180000}")
     private int vcRequestTimeout;
@@ -121,6 +124,14 @@ public class AdminController extends BaseController {
             @Parameter(description = "A string value of the key (e.g. 'general' or 'mail').")
             @PathVariable("key") String key) throws ThingsboardException {
         accessControlService.checkPermission(getCurrentUser(), Resource.ADMIN_SETTINGS, Operation.READ);
+        if (MAIL_SETTINGS_KEY.equals(key)) { // Tanuvintech M6: the environment is the only source
+            AdminSettings envMail = new AdminSettings();
+            envMail.setTenantId(TenantId.SYS_TENANT_ID);
+            envMail.setKey(MAIL_SETTINGS_KEY);
+            envMail.setJsonValue(tvtMailSettings.isConfigured() ? tvtMailSettings.toPublicJson()
+                    : JacksonUtil.newObjectNode().put("tvtManagedByEnvironment", true).put("smtpHost", ""));
+            return envMail;
+        }
         AdminSettings adminSettings = checkNotNull(adminSettingsService.findAdminSettingsByKey(TenantId.SYS_TENANT_ID, key), "No Administration settings found for key: " + key);
         if (adminSettings.getKey().equals(MAIL_SETTINGS_KEY)) {
             ((ObjectNode) adminSettings.getJsonValue()).remove("password");
@@ -139,6 +150,10 @@ public class AdminController extends BaseController {
             @Parameter(description = "A JSON value representing the Administration Settings.")
             @RequestBody AdminSettings adminSettings) throws ThingsboardException {
         accessControlService.checkPermission(getCurrentUser(), Resource.ADMIN_SETTINGS, Operation.WRITE);
+        if (adminSettings != null && MAIL_SETTINGS_KEY.equals(adminSettings.getKey())) { // Tanuvintech M6
+            throw new ThingsboardException("The mail server cannot be changed here. " + TvtMailSettings.ENV_HINT,
+                    ThingsboardErrorCode.BAD_REQUEST_PARAMS);
+        }
         adminSettings.setTenantId(getTenantId());
         adminSettings = checkNotNull(adminSettingsService.saveAdminSettings(TenantId.SYS_TENANT_ID, adminSettings));
         if (adminSettings.getKey().equals(MAIL_SETTINGS_KEY)) {
@@ -206,7 +221,17 @@ public class AdminController extends BaseController {
             @RequestBody AdminSettings adminSettings) throws ThingsboardException {
         accessControlService.checkPermission(getCurrentUser(), Resource.ADMIN_SETTINGS, Operation.READ);
         adminSettings = checkNotNull(adminSettings);
-        if (adminSettings.getKey().equals(MAIL_SETTINGS_KEY)) {
+        if (adminSettings.getKey().equals(MAIL_SETTINGS_KEY) && tvtMailSettings != null) { // Tanuvintech M6: env server only
+            try {
+                mailService.sendTestMail(null, getCurrentUser().getEmail());
+            } catch (ThingsboardException e) {
+                String error = e.getMessage();
+                if (e.getCause() != null) {
+                    error += ": " + e.getCause().getMessage();
+                }
+                throw new ThingsboardException(error, e.getErrorCode());
+            }
+        } else if (adminSettings.getKey().equals(MAIL_SETTINGS_KEY)) {
             if (adminSettings.getJsonValue().has("enableOauth2") && adminSettings.getJsonValue().get("enableOauth2").asBoolean()) {
                 AdminSettings mailSettings = checkNotNull(adminSettingsService.findAdminSettingsByKey(TenantId.SYS_TENANT_ID, MAIL_SETTINGS_KEY));
                 JsonNode refreshToken = mailSettings.getJsonValue().get("refreshToken");

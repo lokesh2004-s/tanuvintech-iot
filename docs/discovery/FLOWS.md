@@ -25,7 +25,7 @@ REA's `trace_application_feature` needs a local JavaScript application graph, wh
 |---|---|---|---|
 | F1 | Device provisioning + credentials | **O** | Full create path; credentials read path |
 | F2 | MQTT/HTTP telemetry → charts | **D** | Not observed (no telemetry sent); open unknown |
-| F3 | Rule chain → alarm → notification | Partial **O**, mostly **D** | Editor and empty lists observed; runtime path is an open unknown |
+| F3 | Rule chain → alarm → notification | Partial **O**, mostly **D** | Editor and empty lists observed; runtime path designed and tested in M6, not observed on the reference |
 | F4 | Calculated field | **O** | Create path observed |
 | F5 | Dashboard build + public share | Build **O**, share **D** | Share is an open unknown |
 | F6 | Customer + user with roles | **O** | Create path observed; roles page only |
@@ -86,6 +86,23 @@ latency".
 - `/api/notification/{rule,target,template,request,settings}`
 
 **Not observed:** an alarm actually being raised, its lifecycle (active/cleared, acknowledged), and notification delivery. Open unknown: `unk_9f008e6a…`.
+
+**Since M6: designed and tested in Tanuvintech, not observed on the reference (D).** The runtime path is built from
+the CE 4.3 alarm and notification engines (R) and tested end to end; the reference's own behaviour is still unseen.
+
+1. A device posts `{"temperature": 36.6}` (HTTP device API or MQTT; the F3 E2E uses the HTTP API like the simulator).
+2. Root rule chain: *Save Timeseries* → TBEL script filter `temperature > 30` → *create alarm* "High Temperature"
+   (CRITICAL). A reading at or under 30 → TBEL filter → *clear alarm* (docs/RULE_NODES.md "Threshold alarm").
+3. The alarm appears on the Alarms page (`GET /api/v2/alarms`) and in `ALARM_COUNT` / `ALARM_DATA` over the WebSocket.
+4. A notification rule (trigger *Alarm*, notify on created and cleared) → target *tenant administrators* → template
+   with WEB and EMAIL. The bell gets the notification over `NOTIFICATIONS` / `NOTIFICATIONS_COUNT`; mark-as-read is
+   `MARK_NOTIFICATIONS_AS_READ` or `PUT /api/notification/{id}/read`.
+5. The email goes through the mail server from `TVT_MAIL_*` (OPERATIONS.md "Outgoing mail"); tests catch it in
+   Mailpit.
+6. Clearing: the cleared alarm sends a second notification and email.
+
+Tests: `TvtNotificationsIT.f3TelemetryRaisesAlarmBellNotificationAndEmailThenClears`, `TvtAlarmLifecycleIT`,
+`TvtAlarmNotificationIsolationIT` (other tenant and other customer), `tests/e2e/specs/f3-alarm-notification.spec.ts`.
 
 ## F4. Calculated field (O)
 

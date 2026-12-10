@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: rule chain metadata with nodes outside the §7 subset or JavaScript is refused (TvtRuleNodeScope).
 package org.thingsboard.server.dao.rule;
 
 import com.datastax.oss.driver.api.core.uuid.Uuids;
+import org.tanuvintech.common.rule.TvtRuleNodeScope;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.util.concurrent.FluentFuture;
@@ -182,6 +184,14 @@ public class BaseRuleChainService extends AbstractEntityService implements RuleC
             throw new EntityVersionMismatchException(EntityType.RULE_CHAIN, null);
         }
         RuleChainDataValidator.validateMetaDataFieldsAndConnections(ruleChainMetaData);
+        if (ruleChainMetaData.getNodes() != null) { // Tanuvintech: refuse the whole save before anything is changed
+            for (RuleNode node : ruleChainMetaData.getNodes()) {
+                String refusal = TvtRuleNodeScope.refusal(node.getType(), node.getConfiguration());
+                if (refusal != null) {
+                    throw new DataValidationException("'" + node.getName() + "': " + refusal);
+                }
+            }
+        }
 
         List<RuleNode> nodes = ruleChainMetaData.getNodes();
         List<RuleNode> toAddOrUpdate = new ArrayList<>();

@@ -2,6 +2,49 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M6 — Rule engine subset, alarms, notifications (2026-12-10)
+
+### Rule engine ([docs/RULE_NODES.md](docs/RULE_NODES.md))
+
+- Only the ARCHITECTURE.md §7 IN nodes (46) are offered and run. OUT nodes (AI, AWS/Google/Azure connectors, Kafka,
+  RabbitMQ, SMS, Slack, push to edge/cloud, custom table) and 18 further CE nodes outside the §7 list
+  (`tvt_m6_hidden_nodes`) are not registered, are refused on save (400, nothing changed) and are not started if
+  already stored.
+- Scripts are TBEL only. JavaScript is refused on save, in *Test script* and at node start, and the UI does not offer
+  it (`TVT_SCRIPTS_JS_ENABLED=false`, `tvt_m6_js_flag_build_time`, `tvt_m6_legacy_js_nodes`). Limits from the
+  environment: `TVT_SCRIPT_TIMEOUT_MS` (500), `TVT_SCRIPT_MAX_MEMORY_MB` (8), `TVT_SCRIPT_MAX_ERRORS` (3).
+- New tenants no longer get the CE edge rule chain (Edge OUT; it uses push-to-cloud).
+
+### Alarms
+
+- The CE 4.3 alarm lifecycle, tested end to end: raise and clear from a rule chain on device telemetry, create,
+  severity update, acknowledge, comments (add, edit, delete), clear, delete; the Alarms page; `ALARM_COUNT` and
+  `ALARM_DATA` over the WebSocket; `/api/alarmsQuery/find` for the alarm widgets; customer scoping. Alarm rules and
+  calculated fields (M7) use the same alarm service.
+
+### Notifications and mail
+
+- In-app (the bell, over `/api/ws`) and email only: other delivery methods and Slack / Teams recipients are refused,
+  and the UI offers only these (`TVT_NOTIFICATION_DELIVERY_METHODS`, default `WEB,EMAIL`).
+- The mail server comes from `TVT_MAIL_*` only (OPERATIONS.md §12 "Outgoing mail", `tvt_m6_env_only_mail`): stored
+  CE mail settings are ignored, saving them is refused, the password is never returned, the Mail server and system
+  Notifications settings pages are hidden, and the *send email* node cannot carry its own SMTP server.
+- The dev stack runs Mailpit (an SMTP catcher, `http://127.0.0.1:8025`); production passes the `TVT_MAIL_*`,
+  `TVT_SCRIPT_*` and notification variables through (`deploy/.env.example`).
+
+### F3 (designed and tested, not observed on the reference: `unk_9f008e6a`)
+
+- Simulator telemetry over a threshold → TBEL rule chain → alarm → bell notification + email in the catcher; a
+  normal reading clears the alarm and notifies again ([FLOWS.md F3](docs/discovery/FLOWS.md)).
+
+### Tests
+
+- ITs: `TvtRuleNodeSubsetIT`, `TvtAlarmLifecycleIT`, `TvtNotificationsIT` (own Mailpit container),
+  `TvtAlarmNotificationIsolationIT` (another tenant's admin, another tenant's customer and another customer of the
+  same tenant probe every alarm, comment and notification endpoint and the alarm WebSocket commands).
+- E2E: `tests/e2e/specs/f3-alarm-notification.spec.ts`. Unit: `TvtRuleNodeScopeTest`, `TvtNotificationScopeTest`.
+- LEDGER: 28 obligations closed (alarms, notifications, rule chains, F3); new unknowns `tvt_m6_*`.
+
 ## M5 — WebSocket, widgets, public dashboards (2026-12-10)
 
 ### WebSocket `/api/ws` ([docs/WEBSOCKET.md](docs/WEBSOCKET.md))

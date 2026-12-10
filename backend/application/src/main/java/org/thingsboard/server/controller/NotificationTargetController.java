@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: recipients are platform users only; Slack and Teams targets are refused (TvtNotificationScope).
 package org.thingsboard.server.controller;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.tanuvintech.server.notification.TvtNotificationScope;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.User;
 import org.thingsboard.server.common.data.exception.ThingsboardException;
@@ -68,6 +70,7 @@ import static org.thingsboard.server.service.security.permission.Resource.NOTIFI
 public class NotificationTargetController extends BaseController {
 
     private final NotificationTargetService notificationTargetService;
+    private final TvtNotificationScope tvtNotificationScope; // Tanuvintech M6
 
     @ApiOperation(value = "Save notification target (saveNotificationTarget)",
             notes = "Creates or updates notification target." + NEW_LINE +
@@ -101,6 +104,7 @@ public class NotificationTargetController extends BaseController {
         checkEntity(notificationTarget.getId(), notificationTarget, NOTIFICATION);
 
         NotificationTargetConfig targetConfig = notificationTarget.getConfiguration();
+        tvtNotificationScope.validate(targetConfig.getType()); // Tanuvintech M6: platform users only
         if (targetConfig.getType() == NotificationTargetType.PLATFORM_USERS) {
             checkTargetUsers(user, targetConfig);
         }
@@ -131,6 +135,7 @@ public class NotificationTargetController extends BaseController {
                                                                    @AuthenticationPrincipal SecurityUser user) throws ThingsboardException {
         // PE: generic permission
         NotificationTargetConfig targetConfig = notificationTarget.getConfiguration();
+        tvtNotificationScope.validate(targetConfig.getType()); // Tanuvintech M6: platform users only
         if (targetConfig.getType() == NotificationTargetType.PLATFORM_USERS) {
             checkTargetUsers(user, targetConfig);
         } else {

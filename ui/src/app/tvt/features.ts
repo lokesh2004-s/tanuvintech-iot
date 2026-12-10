@@ -20,8 +20,17 @@ export const tvtFeatureFlags = {
   /** D4 */ scadaSymbols: false,
   /** D9 */ repositorySettings: false,
   /** D9 */ autoCommitSettings: false,
-  /** D9 */ aiModels: false
+  /** D9 */ aiModels: false,
+  /** D13 (M6): rule-node scripts are TBEL only; the JavaScript choice is not offered. The server refuses JavaScript
+   *  unless TVT_SCRIPTS_JS_ENABLED=true (docs/RULE_NODES.md "Scripts"). */ jsScripts: false
 };
+
+/**
+ * M6 notification scope (docs/ARCHITECTURE.md §4): in-app (WEB) and email only. SMS, Slack, Microsoft Teams and
+ * mobile-app delivery are OUT; recipients are platform users only. The server enforces the same (TvtNotificationScope).
+ */
+export const tvtNotificationDeliveryMethods: ReadonlyArray<string> = ['WEB', 'EMAIL'];
+export const tvtNotificationTargetTypes: ReadonlyArray<string> = ['PLATFORM_USERS'];
 
 interface HiddenItem {
   menuId: string;
@@ -48,7 +57,11 @@ const out: HiddenItem[] = [
   {menuId: 'edge_management', path: '/edgeManagement', reason: 'L039-L042 Edge OUT'},
   {menuId: 'edges', path: '/edgeManagement/instances', reason: 'L040 Edge OUT'},
   {menuId: 'edge_instances', path: '/edgeManagement/instances', reason: 'L040 Edge OUT'},
-  {menuId: 'rulechain_templates', path: '/edgeManagement/ruleChains', reason: 'L042 Edge OUT'}
+  {menuId: 'rulechain_templates', path: '/edgeManagement/ruleChains', reason: 'L042 Edge OUT'},
+  // M6: the mail server comes from TVT_MAIL_* only (docs/OPERATIONS.md "Outgoing mail"); the page would edit nothing.
+  {menuId: 'mail_server', path: '/settings/outgoing-mail', reason: 'L052 Mail server: environment only (M6)'},
+  // M6: the system Notifications settings only configure Slack and the mobile app, both OUT.
+  {menuId: 'notification_settings', path: '/settings/notifications', reason: 'L052 Notifications settings: Slack/mobile OUT (M6)'}
 ];
 
 const hidden: HiddenItem[] = [...out, ...flagged.filter(f => !f.enabled)];

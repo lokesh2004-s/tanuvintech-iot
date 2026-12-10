@@ -12,7 +12,7 @@ Self-hostable IoT platform: 1,000 devices on one 4 vCPU / 8 GB / 200 GB server, 
 | `backend/` | Server: a fork of the Apache-2.0 ThingsBoard CE server at tag `v4.3.1.9`, built as one monolith JVM (PostgreSQL 16 + TimescaleDB, in-process queue). New code lives under `org.tanuvintech.*`. |
 | `ui/` | Web UI: a fork of the CE Angular UI (`ui-ngx`) at the same tag, branded "Tanuvintech". New code lives under `ui/src/app/tvt/`. |
 | `deploy/` | `docker-compose.yml` for local development, `.env.example`, the demo seed config, image Dockerfiles, nginx config. |
-| `tests/e2e/` | Playwright flows (F1 device provisioning + credentials, F6 customer + user) run against the compose stack. |
+| `tests/e2e/` | Playwright flows (F1 device provisioning, F3 alarm → notification, F5 dashboards, F6 customer + user, widget bundles) run against the compose stack. |
 | `tools/brand-check/` | `tb-brand-check`: fails if the upstream name, logo or marketing text is in the built UI. |
 | `docs/` | Discovery results, architecture, obligation ledger, provenance. |
 
@@ -46,7 +46,8 @@ The server and the UI are built on the host; the images only copy the results.
    ```
 
    The first start installs the database schema and system data (a minute or two). Then open
-   <http://localhost:8080>. MQTT listens on port 1883.
+   <http://localhost:8080>. MQTT listens on port 1883. Mail sent by the server lands in the Mailpit catcher at
+   <http://127.0.0.1:8025> (nothing leaves the PC; production mail: docs/OPERATIONS.md "Outgoing mail").
 
 The first system administrator comes from the seed config, [deploy/seed/demo.env](deploy/seed/demo.env). Those are demo
 credentials for local development only; change the password after the first login.
@@ -61,9 +62,9 @@ To start again from an empty database: `docker compose down -v`.
 | License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
 | Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
 | Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
-| Integration tests (TimescaleDB in Testcontainers): auth, cross-tenant, entities, Device API | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` (one suite: `-Dtest=TvtDeviceApiIT`) |
+| Integration tests (TimescaleDB in Testcontainers): auth, cross-tenant, entities, Device API, WebSocket, widgets, public share, rule nodes, alarms, notifications | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` (one suite: `-Dtest=TvtDeviceApiIT`) |
 | Simulator tests | `cd simulator && node --test` |
-| E2E flows F1, F6 (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
+| E2E flows F1, F3, F5, F6, widget bundles (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
 
 CI runs all of them on every push and pull request (`.github/workflows/ci.yml`).
 

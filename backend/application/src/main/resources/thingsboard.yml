@@ -1075,11 +1075,11 @@ tbel:
   # Maximum allowed symbols in the script body
   max_script_body_size: "${TBEL_MAX_SCRIPT_BODY_SIZE:50000}"
   # Maximum allowed TBEL script execution memory
-  max_memory_limit_mb: "${TBEL_MAX_MEMORY_LIMIT_MB: 8}"
+  max_memory_limit_mb: "${TVT_SCRIPT_MAX_MEMORY_MB:${TBEL_MAX_MEMORY_LIMIT_MB:8}}" # Tanuvintech M6: TVT_SCRIPT_MAX_MEMORY_MB (docs/RULE_NODES.md)
   # Maximum allowed TBEL script execution errors before it will be blacklisted
-  max_errors: "${TBEL_MAX_ERRORS:3}"
+  max_errors: "${TVT_SCRIPT_MAX_ERRORS:${TBEL_MAX_ERRORS:3}}"
   # TBEL Eval max request timeout in milliseconds. 0 - no timeout
-  max_requests_timeout: "${TBEL_MAX_REQUEST_TIMEOUT:500}"
+  max_requests_timeout: "${TVT_SCRIPT_TIMEOUT_MS:${TBEL_MAX_REQUEST_TIMEOUT:500}}" # Tanuvintech M6: TVT_SCRIPT_TIMEOUT_MS (docs/RULE_NODES.md)
   # Maximum time in seconds for black listed function to stay in the list.
   max_black_list_duration_sec: "${TBEL_MAX_BLACKLIST_DURATION_SEC:60}"
   # Specify thread pool size for javascript executor service
@@ -2338,3 +2338,25 @@ tvt:
   map:
     google-api-key: "${TVT_MAP_GOOGLE_API_KEY:}"
     here-api-key: "${TVT_MAP_HERE_API_KEY:}"
+  # Rule engine scripts (M6, D13, docs/RULE_NODES.md "Scripts"). TBEL only; the TBEL time and memory limits are
+  # TVT_SCRIPT_TIMEOUT_MS / TVT_SCRIPT_MAX_MEMORY_MB / TVT_SCRIPT_MAX_ERRORS in the tbel section above.
+  scripts:
+    # true lets rule nodes and the script test use JavaScript again (not recommended; the UI offers TBEL only).
+    js-enabled: "${TVT_SCRIPTS_JS_ENABLED:false}"
+  # Outgoing mail (M6, docs/OPERATIONS.md "Outgoing mail"). Environment only: the Mail server settings page is hidden
+  # and POST /api/admin/settings with key "mail" is refused. Empty host = email is not configured.
+  mail:
+    host: "${TVT_MAIL_HOST:}"
+    port: "${TVT_MAIL_PORT:25}"
+    # smtp or smtps
+    protocol: "${TVT_MAIL_PROTOCOL:smtp}"
+    username: "${TVT_MAIL_USERNAME:}"
+    password: "${TVT_MAIL_PASSWORD:}"
+    from: "${TVT_MAIL_FROM:}"
+    # STARTTLS on the smtp protocol
+    starttls: "${TVT_MAIL_STARTTLS:false}"
+    tls-version: "${TVT_MAIL_TLS_VERSION:TLSv1.2}"
+    timeout-ms: "${TVT_MAIL_TIMEOUT_MS:10000}"
+  # Notification delivery methods offered (M6). In-app (WEB) and EMAIL only; SMS, Slack, Teams and mobile are OUT.
+  notifications:
+    delivery-methods: "${TVT_NOTIFICATION_DELIVERY_METHODS:WEB,EMAIL}"
