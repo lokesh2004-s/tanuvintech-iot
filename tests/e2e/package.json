@@ -1,0 +1,14 @@
+{
+  "name": "tanuvintech-e2e",
+  "private": true,
+  "description": "Playwright end-to-end flows (docs/ARCHITECTURE.md §10) against `docker compose up` (deploy/docker-compose.yml).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "playwright test",
+    "test:f1": "playwright test f1",
+    "test:f6": "playwright test f6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}

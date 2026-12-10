@@ -2258,6 +2258,10 @@ community-grant:
 
 # Modified by Tanuvintech 2026: Tanuvintech settings (new section, not in ThingsBoard CE).
 tvt:
+  device-token:
+    # Device access tokens are stored hashed; the plaintext is shown only to the user who set it, for at most this many
+    # seconds or until that user closes the dialog (docs/SECURITY.md "Device credentials"). 0 = never shown back.
+    reveal-seconds: "${TVT_DEVICE_TOKEN_REVEAL_SECONDS:300}"
   seed:
     sysadmin:
       # First system administrator, created once by the installer. Set only in the seed config (deploy/seed/).

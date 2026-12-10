@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: hashed access tokens; secure generation, 16-256 safe characters, mask keeps the token (M3).
 import { Component, forwardRef, Input, OnDestroy, OnInit } from '@angular/core';
 import {
   ControlValueAccessor,
@@ -20,9 +21,10 @@ import {
 } from '@shared/models/device.models';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { generateSecret, isDefinedAndNotNull } from '@core/utils';
+import { isDefinedAndNotNull } from '@core/utils';
 import { coerceBoolean } from '@shared/decorators/coercion';
 import { DeviceId } from "@shared/models/id/device-id";
+import { DEVICE_TOKEN_PATTERN, generateDeviceToken, isMaskedDeviceToken } from '@app/tvt/device-token';
 
 @Component({
     selector: 'tb-device-credentials',
@@ -106,7 +108,7 @@ export class DeviceCredentialsComponent implements ControlValueAccessor, OnInit,
     }
     if (this.initAccessToken && !this.deviceCredentialsFormGroup.get('credentialsId').value &&
       this.deviceCredentialsFormGroup.get('credentialsType').value === DeviceCredentialsType.ACCESS_TOKEN) {
-      this.deviceCredentialsFormGroup.get('credentialsId').patchValue(generateSecret(20));
+      this.deviceCredentialsFormGroup.get('credentialsId').patchValue(generateDeviceToken());
     }
   }
 
@@ -174,7 +176,7 @@ export class DeviceCredentialsComponent implements ControlValueAccessor, OnInit,
     });
     this.updateValidators();
     if (type === DeviceCredentialsType.ACCESS_TOKEN && this.initAccessToken) {
-      this.deviceCredentialsFormGroup.get('credentialsId').patchValue(generateSecret(20));
+      this.deviceCredentialsFormGroup.get('credentialsId').patchValue(generateDeviceToken());
     }
   }
 
@@ -182,7 +184,7 @@ export class DeviceCredentialsComponent implements ControlValueAccessor, OnInit,
     const credentialsType = this.deviceCredentialsFormGroup.get('credentialsType').value as DeviceCredentialsType;
     switch (credentialsType) {
       case DeviceCredentialsType.ACCESS_TOKEN:
-        this.deviceCredentialsFormGroup.get('credentialsId').setValidators([Validators.required, Validators.pattern(/^.{1,32}$/)]);
+        this.deviceCredentialsFormGroup.get('credentialsId').setValidators([Validators.required, Validators.pattern(DEVICE_TOKEN_PATTERN)]);
         this.deviceCredentialsFormGroup.get('credentialsId').updateValueAndValidity({emitEvent: false});
         this.deviceCredentialsFormGroup.get('credentialsValue').setValidators([]);
         this.deviceCredentialsFormGroup.get('credentialsValue').updateValueAndValidity({emitEvent: false});
@@ -196,7 +198,11 @@ export class DeviceCredentialsComponent implements ControlValueAccessor, OnInit,
     }
   }
 
+  get accessTokenHidden(): boolean {
+    return isMaskedDeviceToken(this.deviceCredentialsFormGroup.get('credentialsId').value);
+  }
+
   public generate(formControlName: string) {
-    this.deviceCredentialsFormGroup.get(formControlName).patchValue(generateSecret(20));
+    this.deviceCredentialsFormGroup.get(formControlName).patchValue(generateDeviceToken());
   }
 }

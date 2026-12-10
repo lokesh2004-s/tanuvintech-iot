@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: shows the access token once (hashed at rest) and acknowledges it on close (M3).
 import { Component, Inject, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { DialogComponent } from '@shared/components/dialog.component';
 import { select, Store } from '@ngrx/store';
@@ -29,6 +30,8 @@ import {
 import { ActionPreferencesPutUserSettings } from '@core/auth/auth.actions';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { getOS } from '@core/utils';
+import { DEVICE_TOKEN_PLACEHOLDER, isMaskedDeviceToken } from '@app/tvt/device-token';
+import { DeviceCredentialsType } from '@shared/models/device.models';
 
 export interface DeviceCheckConnectivityDialogData {
   deviceId: EntityId;
@@ -64,6 +67,11 @@ export class DeviceCheckConnectivityDialogComponent extends
 
   notShowAgain = false;
 
+  /** Tanuvintech: the plaintext token, only while the server still reveals it to this user. */
+  accessToken: string = null;
+  /** Tanuvintech: the commands carry a placeholder because the token can no longer be shown. */
+  tokenHidden = false;
+
   httpTabIndex = 0;
   mqttTabIndex = 0;
   coapTabIndex = 0;
@@ -93,6 +101,7 @@ export class DeviceCheckConnectivityDialogComponent extends
   }
 
   ngOnInit() {
+    this.loadAccessToken();
     this.loadCommands();
     this.subscribeToLatestTelemetry();
   }
@@ -104,6 +113,9 @@ export class DeviceCheckConnectivityDialogComponent extends
   }
 
   close(): void {
+    if (this.accessToken) {
+      this.deviceService.acknowledgeDeviceToken(this.data.deviceId.id, {ignoreErrors: true}).subscribe();
+    }
     if (this.notShowAgain && this.showDontShowAgain) {
       this.store.dispatch(new ActionPreferencesPutUserSettings({ notDisplayConnectivityAfterAddDevice: true }));
       this.dialogRef.close(null);
@@ -129,10 +141,22 @@ export class DeviceCheckConnectivityDialogComponent extends
       '```';
   }
 
+  private loadAccessToken() {
+    this.deviceService.getDeviceCredentials(this.data.deviceId.id, false, {ignoreErrors: true}).subscribe(
+      credentials => {
+        if (credentials?.credentialsType === DeviceCredentialsType.ACCESS_TOKEN && credentials.credentialsId &&
+          !isMaskedDeviceToken(credentials.credentialsId)) {
+          this.accessToken = credentials.credentialsId;
+        }
+      }
+    );
+  }
+
   private loadCommands() {
     this.deviceService.getDevicePublishTelemetryCommands(this.data.deviceId.id).subscribe(
       commands => {
         this.commands = commands;
+        this.tokenHidden = JSON.stringify(commands).includes(DEVICE_TOKEN_PLACEHOLDER);
         const commandsProtocols = Object.keys(commands);
         this.transportTypes.forEach(transport => {
           const findCommand = commandsProtocols.find(item => item.toUpperCase().startsWith(transport));

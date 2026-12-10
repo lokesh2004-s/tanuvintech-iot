@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: access tokens are stored hashed, so commands carry a sentinel that the controller replaces
+// with the plaintext (shown once) or a placeholder (DeviceTokenPresenter).
 package org.thingsboard.server.dao.device;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -82,7 +84,7 @@ public class DeviceConnectivityServiceImpl implements DeviceConnectivityService 
         log.trace("Executing findDevicePublishTelemetryCommands [{}]", deviceId);
         validateId(deviceId, id -> INCORRECT_DEVICE_ID + id);
 
-        DeviceCredentials creds = deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), deviceId);
+        DeviceCredentials creds = org.tanuvintech.common.security.DeviceAccessTokens.withSentinel(deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), deviceId));
         DeviceProfile deviceProfile = deviceProfileService.findDeviceProfileById(device.getTenantId(), device.getDeviceProfileId());
         DeviceTransportType transportType = deviceProfile.getTransportType();
 
@@ -151,7 +153,7 @@ public class DeviceConnectivityServiceImpl implements DeviceConnectivityService 
     public Resource createGatewayDockerComposeFile(String baseUrl, Device device, DockerComposeParams params) throws URISyntaxException {
         String mqttType = isEnabled(MQTTS) ? MQTTS : MQTT;
         DeviceConnectivityInfo properties = getConnectivity(mqttType);
-        DeviceCredentials creds = deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), device.getId());
+        DeviceCredentials creds = org.tanuvintech.common.security.DeviceAccessTokens.withSentinel(deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), device.getId()));
         String host = getHost(baseUrl, properties, mqttType);
         return DeviceConnectivityUtil.getGatewayDockerComposeFile(host, gatewayImageVersion, creds, params);
     }

@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: access tokens are stored as SHA-256 hashes and looked up by hash; their plaintext is
+// only handed to DeviceTokenRevealStore ("shown once"). See docs/SECURITY.md "Device credentials".
 package org.thingsboard.server.dao.device;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,6 +12,8 @@ import org.eclipse.leshan.core.security.util.SecurityUtil;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.tanuvintech.common.security.DeviceAccessTokens;
+import org.tanuvintech.server.dao.device.DeviceTokenRevealStore;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.StringUtils;
 import org.thingsboard.server.common.data.audit.ActionType;
@@ -27,6 +31,7 @@ import org.thingsboard.server.common.data.device.credentials.lwm2m.X509ClientCre
 import org.thingsboard.server.common.data.id.DeviceId;
 import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.security.DeviceCredentials;
+import org.thingsboard.server.common.data.security.DeviceCredentialsType;
 import org.thingsboard.server.common.msg.EncryptionUtil;
 import org.thingsboard.server.dao.entity.AbstractCachedEntityService;
 import org.thingsboard.server.dao.eventsourcing.ActionEntityEvent;
@@ -46,6 +51,7 @@ public class DeviceCredentialsServiceImpl extends AbstractCachedEntityService<St
 
     private final DeviceCredentialsDao deviceCredentialsDao;
     private final DeviceCredentialsDataValidator credentialsValidator;
+    private final DeviceTokenRevealStore tokenRevealStore;
 
     @TransactionalEventListener(classes = DeviceCredentialsEvictEvent.class)
     @Override
@@ -67,9 +73,22 @@ public class DeviceCredentialsServiceImpl extends AbstractCachedEntityService<St
     public DeviceCredentials findDeviceCredentialsByCredentialsId(String credentialsId) {
         log.trace("Executing findDeviceCredentialsByCredentialsId [{}]", credentialsId);
         validateString(credentialsId, id -> "Incorrect credentialsId " + id);
-        return cache.getAndPutInTransaction(credentialsId,
+        // Tanuvintech: access tokens are stored hashed, so look the presented value up by its hash first. The cache
+        // is keyed by the stored id (the hash), so no plaintext token is kept as a cache key.
+        if (!DeviceAccessTokens.isHashed(credentialsId)) {
+            String hashed = DeviceAccessTokens.hash(credentialsId);
+            DeviceCredentials byHash = cache.getAndPutInTransaction(hashed,
+                    () -> deviceCredentialsDao.findByCredentialsId(TenantId.SYS_TENANT_ID, hashed), true);
+            if (byHash != null && byHash.getCredentialsType() == DeviceCredentialsType.ACCESS_TOKEN) {
+                return byHash;
+            }
+        }
+        // X.509 hashes, MQTT client ids/user names and LwM2M ids are stored as computed (CE behaviour). A raw match
+        // on an access-token row would mean someone presented the stored hash itself: never accept that.
+        DeviceCredentials raw = cache.getAndPutInTransaction(credentialsId,
                 () -> deviceCredentialsDao.findByCredentialsId(TenantId.SYS_TENANT_ID, credentialsId),
                 true); // caching null values is essential for permanently invalid requests
+        return raw != null && raw.getCredentialsType() == DeviceCredentialsType.ACCESS_TOKEN ? null : raw;
     }
 
     @Override
@@ -82,19 +101,28 @@ public class DeviceCredentialsServiceImpl extends AbstractCachedEntityService<St
         return saveOrUpdate(tenantId, deviceCredentials);
     }
 
-    private DeviceCredentials saveOrUpdate(TenantId tenantId, DeviceCredentials deviceCredentials) {
-        if (deviceCredentials.getCredentialsType() == null) {
+    private DeviceCredentials saveOrUpdate(TenantId tenantId, DeviceCredentials input) {
+        if (input.getCredentialsType() == null) {
             throw new DataValidationException("Device credentials type should be specified");
         }
+        // Tanuvintech: work on a copy, so callers never see their plaintext token replaced by the hash.
+        DeviceCredentials deviceCredentials = new DeviceCredentials(input);
         formatCredentials(deviceCredentials);
-        log.trace("Executing updateDeviceCredentials [{}]", deviceCredentials);
-        credentialsValidator.validate(deviceCredentials, id -> tenantId);
         DeviceCredentials oldDeviceCredentials = null;
         if (deviceCredentials.getDeviceId() != null) {
             oldDeviceCredentials = deviceCredentialsDao.findByDeviceId(tenantId, deviceCredentials.getDeviceId().getId());
         }
+        String plainToken = hashAccessToken(deviceCredentials, oldDeviceCredentials);
+        log.trace("Executing updateDeviceCredentials [{}] [{}]", deviceCredentials.getDeviceId(), deviceCredentials.getCredentialsType());
+        credentialsValidator.validate(deviceCredentials, id -> tenantId);
         try {
             var value = deviceCredentialsDao.saveAndFlush(tenantId, deviceCredentials);
+            if (plainToken != null) {
+                tokenRevealStore.put(value.getDeviceId().getId(), plainToken);
+            } else if (value.getCredentialsType() != DeviceCredentialsType.ACCESS_TOKEN
+                    || oldDeviceCredentials == null || !Objects.equals(oldDeviceCredentials.getCredentialsId(), value.getCredentialsId())) {
+                tokenRevealStore.forget(value.getDeviceId().getId());
+            }
             publishEvictEvent(new DeviceCredentialsEvictEvent(value.getCredentialsId(), oldDeviceCredentials != null ? oldDeviceCredentials.getCredentialsId() : null));
             if (oldDeviceCredentials != null && isCredentialsChanged(oldDeviceCredentials, value)) {
                 eventPublisher.publishEvent(ActionEntityEvent.builder().tenantId(tenantId).entity(value).entityId(value.getDeviceId()).actionType(ActionType.CREDENTIALS_UPDATED).build());
@@ -110,6 +138,33 @@ public class DeviceCredentialsServiceImpl extends AbstractCachedEntityService<St
                 throw t;
             }
         }
+    }
+
+    /**
+     * Tanuvintech: replaces an access token's plaintext with its hash and returns the plaintext (or {@code null}
+     * when the stored token is kept). The mask or stored hash of the device's current token means "keep it".
+     */
+    private String hashAccessToken(DeviceCredentials credentials, DeviceCredentials old) {
+        if (credentials.getCredentialsType() != DeviceCredentialsType.ACCESS_TOKEN) {
+            return null;
+        }
+        String value = credentials.getCredentialsId();
+        String oldHash = old != null && old.getCredentialsType() == DeviceCredentialsType.ACCESS_TOKEN ? old.getCredentialsId() : null;
+        if (oldHash != null && DeviceAccessTokens.isHashed(oldHash)
+                && (oldHash.equals(value) || Objects.equals(DeviceAccessTokens.mask(oldHash), value))) {
+            credentials.setCredentialsId(oldHash);
+            return null;
+        }
+        if (DeviceAccessTokens.isMask(value) || DeviceAccessTokens.isHashed(value)) {
+            throw new DeviceCredentialsValidationException("The current access token is hidden and can't be reused here: enter or generate a new token!");
+        }
+        String error = DeviceAccessTokens.validatePlain(value);
+        if (error != null) {
+            throw new DeviceCredentialsValidationException(error);
+        }
+        credentials.setCredentialsId(DeviceAccessTokens.hash(value));
+        credentials.setCredentialsValue(null);
+        return value;
     }
 
     @Override
@@ -389,6 +444,7 @@ public class DeviceCredentialsServiceImpl extends AbstractCachedEntityService<St
     public void deleteDeviceCredentialsByDeviceId(TenantId tenantId, DeviceId deviceId) {
         log.trace("Executing deleteDeviceCredentialsByDeviceId [{}]", deviceId);
         DeviceCredentials credentials = deviceCredentialsDao.removeByDeviceId(tenantId, deviceId);
+        tokenRevealStore.forget(deviceId.getId());
         if (credentials != null) {
             publishEvictEvent(new DeviceCredentialsEvictEvent(credentials.getCredentialsId(), null));
         }

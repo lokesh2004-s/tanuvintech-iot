@@ -408,7 +408,7 @@ export class DevicesTableConfigResolver  {
         {
           name: this.translate.instant('iot-hub.add-from-iot-hub'),
           icon: 'hub',
-          isEnabled: () => true,
+          isEnabled: () => false, // Modified by Tanuvintech: IoT Hub is OUT (LEDGER L003)
           onAction: (_$event) => this.addDeviceFromIotHub()
         },
       );

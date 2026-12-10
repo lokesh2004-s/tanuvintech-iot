@@ -12,6 +12,7 @@ Self-hostable IoT platform: 1,000 devices on one 4 vCPU / 8 GB / 200 GB server, 
 | `backend/` | Server: a fork of the Apache-2.0 ThingsBoard CE server at tag `v4.3.1.9`, built as one monolith JVM (PostgreSQL 16 + TimescaleDB, in-process queue). New code lives under `org.tanuvintech.*`. |
 | `ui/` | Web UI: a fork of the CE Angular UI (`ui-ngx`) at the same tag, branded "Tanuvintech". New code lives under `ui/src/app/tvt/`. |
 | `deploy/` | `docker-compose.yml` for local development, `.env.example`, the demo seed config, image Dockerfiles, nginx config. |
+| `tests/e2e/` | Playwright flows (F1 device provisioning + credentials, F6 customer + user) run against the compose stack. |
 | `tools/brand-check/` | `tb-brand-check`: fails if the upstream name, logo or marketing text is in the built UI. |
 | `docs/` | Discovery results, architecture, obligation ledger, provenance. |
 
@@ -60,6 +61,8 @@ To start again from an empty database: `docker compose down -v`.
 | License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
 | Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
 | Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
+| Integration tests (TimescaleDB in Testcontainers) | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` |
+| E2E flows F1, F6 (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
 
 CI runs all of them on every push and pull request (`.github/workflows/ci.yml`).
 

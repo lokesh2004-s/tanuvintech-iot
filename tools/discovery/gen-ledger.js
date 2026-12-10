@@ -11,12 +11,14 @@ const rd = p => fs.readFileSync(path.join(root, p), 'utf8');
 const OUT_PREFIX = [/^\/api\/(billing|analytics|ai|iot-hub|trendz|cloud|agent|edge)/, /^\/api\/tenant\/subscription/, /^\/api\/mobile\//, /^\/api\/(role|groupPermission|entityGroup|integration|converter|schedulerEvent|reportTemplate|v2\/report|entities\/vc|versions)/, /^\/api\/reportTemplateInfos/, /^\/api\/customMenu/];
 // M2 applied D5 (2FA IN, TOTP only), D6 (self registration / sign-up OUT) and D7 (secrets storage OUT).
 OUT_PREFIX.push(/^\/api\/(secret|noauth\/signup|signup|selfRegistration|noauth\/selfRegistration)/);
-const DECIDE_PREFIX = [/^\/api\/(oauth2|otaPackage)/, /^\/api\/ownerInfo/, /^\/api\/whiteLabel/];
+// M3 applied D3 (OTA OUT), D10 (white labeling OUT), D11 (Tenant -> Customer only, no owner/groups) and N30 (OAuth 2.0 OUT, SECURITY.md).
+OUT_PREFIX.push(/^\/api\/(oauth2|otaPackage)/, /^\/api\/ownerInfo/, /^\/api\/whiteLabel/);
+const DECIDE_PREFIX = [];
 const scopeOf = p => OUT_PREFIX.some(r => r.test(p)) ? 'OUT' : DECIDE_PREFIX.some(r => r.test(p)) ? 'DECIDE' : 'IN';
 
 const NAV_SCOPE = {
-  N2: 'OUT', N3: 'OUT', N7: 'OUT', N9: 'DECIDE', N14: 'DECIDE', N15: 'OUT', N18: 'OUT', N19: 'OUT', N20: 'OUT', N23: 'OUT',
-  N26: 'DECIDE', N29: 'IN', N30: 'OUT', N31: 'OUT', N32: 'OUT', N34: 'OUT', N35: 'OUT', N36: 'OUT', N38: 'IN',
+  N2: 'OUT', N3: 'OUT', N7: 'OUT', N9: 'IN', N14: 'OUT', N15: 'OUT', N18: 'OUT', N19: 'OUT', N20: 'OUT', N23: 'OUT',
+  N26: 'OUT', N29: 'IN', N30: 'OUT', N31: 'OUT', N32: 'OUT', N34: 'OUT', N35: 'OUT', N36: 'OUT', N38: 'IN',
   N39: 'OUT', N40: 'OUT', N41: 'OUT', N42: 'OUT', N43: 'OUT', N44: 'OUT'
 };
 
@@ -39,7 +41,7 @@ for (const [item, ev] of [
   ['Device profile details (7 tabs) + 3-step create wizard', 'bundle-03/12'], ['Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models)', 'bundle-12-details'],
   ['Dashboard editor (edit mode, widget bundle picker)', 'bundle-13-editors'], ['Rule chain editor (node palette, canvas)', 'bundle-13-editors'],
   ['Calculated field dialog + argument popover', 'bundle-07-create'], ['Alarm rule dialog + condition + argument filter editors', 'bundle-08-create'],
-]) add('Detail/editor', item, 'O', ev, /AI models|Repository|Auto-commit/.test(item) ? 'DECIDE' : 'IN');
+]) add('Detail/editor', item, 'O', ev, 'IN', /AI models/.test(item) ? 'D9: Repository, Auto-commit and AI models tabs OUT (off in tvt/features.ts)' : '');
 
 // 3. REST endpoints (observed)
 const api = JSON.parse(rd('docs/discovery/api-observed.json'));
@@ -70,16 +72,16 @@ for (const w of ['Charts', 'Cards', 'Alarm widgets', 'Tables', 'Count widgets', 
   'Liquid level', 'Digital gauges', 'Entity admin widgets', 'Input widgets', 'Entity widgets', 'Home page widgets', 'Navigation widgets', 'Date', 'HTML widgets'])
   add('Widget bundle', w, 'O', 'bundle-13-editors (picker)', 'IN', 'implementation from CE ui-ngx where available');
 for (const w of ['SCADA symbols (+5 packs)', 'Gateway widgets', 'Edge widgets', 'GPIO widgets', 'Advanced analytics bundle', 'Device Emulator', 'Files'])
-  add('Widget bundle', w, 'O', 'bundle-13-editors (picker)', /Edge|Device Emulator|Advanced/.test(w) ? 'OUT' : 'DECIDE');
+  add('Widget bundle', w, 'O', 'bundle-13-editors (picker)', /Edge|Device Emulator|Advanced|SCADA/.test(w) ? 'OUT' : /Gateway/.test(w) ? 'IN' : 'DECIDE', /SCADA/.test(w) ? 'D4' : /Gateway/.test(w) ? 'D2' : '');
 // 8. Flows
 for (const [f, prov] of [['F1 Device provisioning + credentials', 'O'], ['F2 MQTT/HTTP telemetry → charts', 'D'], ['F3 Rule chain → alarm → notification', 'O+D'],
   ['F4 Calculated field', 'O'], ['F5 Dashboard build (O) + public share (D)', 'O+D'], ['F6 Customer + user with roles', 'O'],
   ['F7 Integration + converter', 'S'], ['F8 White-label login page', 'S']])
-  add('Flow', f, prov, 'discovery/FLOWS.md', /F7/.test(f) ? 'OUT' : /F8/.test(f) ? 'DECIDE' : 'IN');
+  add('Flow', f, prov, 'discovery/FLOWS.md', /F7|F8/.test(f) ? 'OUT' : 'IN', /F8/.test(f) ? 'D10' : '');
 // 9. Device API (designed)
 for (const d of ['MQTT CONNECT with access token (username)', 'MQTT v1/devices/me/telemetry', 'MQTT v1/devices/me/attributes (+request/response)', 'MQTT RPC topics',
   'HTTP POST /api/v1/{token}/telemetry', 'HTTP POST /api/v1/{token}/attributes', 'Device provisioning by profile key/secret'])
-  add('Device API', d, 'R/D', 'DEVICE_API.md (Phase 2)', /provisioning/.test(d) ? 'DECIDE' : 'IN', 'not observed: no telemetry sent');
+  add('Device API', d, 'R/D', 'DEVICE_API.md (Phase 2)', 'IN', /provisioning/.test(d) ? 'D8; not observed' : 'not observed: no telemetry sent');
 
 // Closures: an obligation is closed by a test. Key = exact item text; value = [status, test link].
 const AUTH_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtAuthHardeningIT.java';
@@ -94,11 +96,46 @@ const CLOSED = {
   '/api/noauth/resetPasswordByEmail': ['closed (M2)', AUTH_IT + '#activationAndResetLinksAreHashedSingleUseAndExpire'],
   '/api/noauth/userPasswordPolicy': ['closed (M2)', AUTH_IT + '#passwordPolicyIsEnforced'],
 };
-// Backend parts done in M2; the screen or the rest of the obligation stays open.
+const ENT_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java';
+const F1 = 'tests/e2e/specs/f1-device-provisioning.spec.ts';
+const F6 = 'tests/e2e/specs/f6-customer-user.spec.ts';
+const m3 = t => ['closed (M3)', ENT_IT + '#' + t];
+Object.assign(CLOSED, {
+  'POST /api/asset': m3('devicesProfilesAndAssets'), 'GET /api/asset/info/{id}': m3('devicesProfilesAndAssets'),
+  'GET /api/assetInfos/all': m3('devicesProfilesAndAssets'), 'GET /api/assetProfileInfo/{id}': m3('devicesProfilesAndAssets'),
+  'GET /api/assetProfileInfo/default': m3('devicesProfilesAndAssets'),
+  'POST /api/customer': m3('customersAndUsers'), 'GET /api/customer/info/{id}': m3('customersAndUsers'), 'GET /api/customerInfos/all': m3('customersAndUsers'),
+  'POST /api/device': m3('generatedTokenIsHashedAtRestAndShownOnlyToItsCreator'),
+  'GET /api/device-connectivity/{id}': m3('tokenIsShownOnceUntilAcknowledged'),
+  'POST /api/device-with-credentials': m3('deviceWithCredentialsHashesTheChosenToken'),
+  'GET /api/device/{id}/credentials': m3('generatedTokenIsHashedAtRestAndShownOnlyToItsCreator'),
+  'GET /api/device/info/{id}': m3('devicesProfilesAndAssets'), 'GET /api/deviceInfos/all': m3('devicesProfilesAndAssets'),
+  'POST /api/deviceProfile': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfile/{id}': m3('devicesProfilesAndAssets'),
+  'GET /api/deviceProfileInfo/{id}': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfileInfo/default': m3('devicesProfilesAndAssets'),
+  'GET /api/deviceProfileInfos': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfiles': m3('devicesProfilesAndAssets'),
+  'GET /api/relations/info': m3('relationsAndAttributes'), '/api/relation': m3('relationsAndAttributes'),
+  'POST /api/user': m3('customersAndUsers'), 'GET /api/user/{id}': m3('customersAndUsers'),
+  'GET /api/user/{id}/activationLinkInfo': m3('customersAndUsers'), 'GET /api/user/info/{id}': m3('customersAndUsers'),
+  'GET /api/userInfos/all': m3('customersAndUsers'),
+  'Customer': m3('customersAndUsers'), 'User (TENANT_ADMIN, CUSTOMER_USER)': m3('customersAndUsers'), 'Device': m3('devicesProfilesAndAssets'),
+  'Device credentials (access token)': ['closed (M3)', ENT_IT + ' (hashed at rest, shown once, migration, provisioning)'],
+  'Device profile': m3('devicesProfilesAndAssets'), 'Asset': m3('devicesProfilesAndAssets'), 'Asset profile': m3('devicesProfilesAndAssets'),
+  'Relation': m3('relationsAndAttributes'), 'Attribute (client/shared/server scopes)': m3('relationsAndAttributes'),
+  'F1 Device provisioning + credentials': ['closed (M3)', F1 + '; ' + ENT_IT],
+  'F6 Customer + user with roles': ['closed (M3)', F6 + '; ' + ENT_IT + '#customersAndUsers'],
+  'N8 Devices (/entities/devices)': ['closed (M3)', F1], 'N11 Device profiles (/profiles/deviceProfiles)': ['closed (M3)', F1],
+  'N16 Customers (/customers)': ['closed (M3)', F6],
+  'Device profile details (7 tabs) + 3-step create wizard': ['closed (M3)', F1 + ' (wizard)'],
+});// Backend parts done; the screen or the rest of the obligation stays open.
 const NOTES = {
   'N29 Two-factor authentication (/security-settings/2fa)': 'backend TOTP-only tested in TvtAuthHardeningIT (M2); screen open',
   'N33 Audit logs (/security-settings/auditLogs)': 'login, lockout and refresh-reuse audit entries tested in TvtAuthHardeningIT (M2)',
-  'Device credentials (access token)': 'hashing deferred: see tvt_m2_device_token_hashing',
+  'Device profile details (7 tabs) + 3-step create wizard': 'CE 4.3 wizard steps are Details, Transport, Device provisioning (see tvt_m3_device_profile_wizard_steps)',
+  'N17 Users (/users)': 'CE 4.3 has no tenant-wide users page; customer users tested via Customer > Manage users (F6). See tvt_m3_users_page',
+  'Device details drawer (10 tabs)': 'credentials dialog and check-connectivity tested in F1 (M3); other tabs not yet',
+  'Customer details drawer (9 tabs, Hierarchy)': 'drawer opens with its tabs in F6 (M3); per-tab behaviour not yet',
+  'User details drawer (7 tabs)': 'user creation and activation tested in F6 (M3); drawer tabs not yet',
+  'Device provisioning by profile key/secret': 'REST provisioning service tested in TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice (M3); device transport path in M4',
   'Audit log entry': 'LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2)',
 };
 for (const r of rows) {
@@ -122,12 +159,19 @@ const unknowns = [
   ['tvt_m1_mqtts_cert_reload', 'medium', 'The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days.', 'deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added'],
   ['tvt_m1_csp_unsafe_eval', 'medium', "The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards.", 'deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9'],
   // Found in M2 (designed, not observed).
-  ['tvt_m2_device_token_hashing', 'medium', 'Device access tokens are still stored in plain text. Hashing them was not feasible in M2 without breaking ui-ngx: the "Manage credentials" dialog reads the token back and edits it, and /api/device-connectivity/{id} embeds the token in the ready-to-copy MQTT/HTTP/CoAP commands. Show-once hashing needs those screens changed first.', 'SECURITY.md "Out of scope"; design with the UI in M3'],
+  ['tvt_m2_device_token_hashing', 'medium', 'Device access tokens were stored in plain text. RESOLVED BY DESIGN in M3 (designed, not observed): stored as h1$ SHA-256 hashes, existing rows migrated on start; the plaintext is shown once to the user who set it (Check connectivity / credentials dialog) and to a provisioning device, then masked; connection commands show a placeholder. See docs/SECURITY.md §4a.', 'SECURITY.md §4a; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java'],
   ['tvt_m2_login_state_in_memory', 'medium', 'Login lockout counters and rate-limit buckets are in memory per server process. With one tvt-server (§3) that is exact; a restart clears them, and a second server would need shared state (Postgres or Valkey).', 'LoginGuard.java; revisit if the server is scaled out'],
   ['tvt_m2_refresh_reuse_grace', 'low', 'A used refresh token presented again within 10 s (tvt.security.refresh.reuse-grace-seconds) is refused but does not revoke the session, so two browser tabs refreshing at once do not log each other out. A thief who replays within those 10 s is refused but not detected.', 'RefreshTokenService.java; TvtAuthHardeningIT runs with grace 0'],
   ['tvt_m2_cross_tenant_403_vs_404', 'low', 'CE answers cross-tenant reads by id with 403 (permission denied) rather than 404, which confirms that the id exists. Ids are random UUIDs, so this leaks no data; changing it would touch every CE controller.', 'TvtCrossTenantIsolationIT report; SECURITY.md'],
   ['tvt_m2_upgrade_invalidates_tokens', 'low', 'Activation/reset tokens are now stored hashed and refresh tokens must be registered, so links and sessions issued before M2 stop working on upgrade (users log in again; pending links must be re-sent). No production data exists yet.', 'CHANGELOG M2'],
   ['tvt_m1_compression_ratio', 'medium', 'The restore test measured 2.9x compression on random synthetic values, far below the 10–20x assumed in §5. Real sensor data compresses better, but the ratio is still unmeasured.', 'tests/deploy/restore-test.sh (info line); M4 load test with the simulator'],
+  // Found in M3 (designed, not observed).
+  ['tvt_m3_mqtt_basic_password', 'medium', 'MQTT basic credentials (client id / user name / password) keep the CE storage in credentials_value and are not hashed by Tanuvintech code. Only ACCESS_TOKEN credentials are hashed and shown once.', 'SECURITY.md §4a "Not covered"'],
+  ['tvt_m3_reveal_in_memory', 'low', 'The shown-once plaintext token is kept in server memory for at most tvt.device-token.reveal-seconds (default 300) for the user who set it. A server restart in that window loses it (the user generates a new token); a second server would not see it.', 'DeviceTokenRevealStore.java; revisit if the server is scaled out'],
+  ['tvt_m3_preprovisioned_token', 'low', 'Provisioning a pre-created device (allow-create off, device name exists) issues a fresh access token because the stored one is hashed; any token set earlier for that device stops working. CE returned the existing token.', 'DeviceProvisionServiceImpl.java; TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice'],
+  ['tvt_m3_device_profile_wizard_steps', 'low', 'The reference (4.4.2) shows Alarm rules as the third step of the device-profile wizard. CE 4.3 has Details, Transport configuration, Device provisioning; alarm rules are a separate feature planned for M7.', 'tests/e2e/specs/f1-device-provisioning.spec.ts; M7'],
+  ['tvt_m3_users_page', 'medium', 'The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet.', 'LEDGER N17; owner decision whether to build it'],
+  ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
 ];
 
 const cnt = (k, v) => rows.filter(r => r[k] === v).length;

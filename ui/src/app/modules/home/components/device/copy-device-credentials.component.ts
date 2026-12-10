@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: no 'Copy access token' once the token is hidden (hashed at rest, M3).
+import { isMaskedDeviceToken } from '@app/tvt/device-token';
 import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { EntityId } from '@shared/models/id/entity-id';
 import { DeviceService } from '@core/http/device.service';
@@ -81,7 +83,7 @@ export class CopyDeviceCredentialsComponent implements OnInit, OnDestroy {
   private processingValue(credential: DeviceCredentials): void {
     switch (credential.credentialsType) {
       case DeviceCredentialsType.ACCESS_TOKEN:
-        this.hideButton = false;
+        this.hideButton = isMaskedDeviceToken(credential.credentialsId);
         this.credential = credential.credentialsId;
         this.buttonLabel = this.translate.instant('device.copyAccessToken');
         this.tooltipMessage = this.translate.instant('device.accessTokenCopiedMessage');

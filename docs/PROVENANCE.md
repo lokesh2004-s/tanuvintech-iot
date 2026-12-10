@@ -70,6 +70,12 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `dao/src/main/java/org/thingsboard/server/dao/sql/user/JpaUserCredentialsDao.java` | M2: activation and reset tokens stored as SHA-256 hashes |
 | `application/src/test/java/org/thingsboard/server/controller/AbstractControllerTest.java` | M2: test context scans `org.tanuvintech.server` |
 | `application/src/test/resources/application-test.properties` | M2: deployment guard and security baseline off for upstream tests; loopback exempt from login rate limits |
+| `application/src/main/java/org/thingsboard/server/controller/DeviceController.java` | M3: device credentials returned through the token presenter (plaintext only to the user who set it, else a mask) |
+| `application/src/main/java/org/thingsboard/server/controller/DeviceConnectivityController.java` | M3: connection commands and gateway compose carry the token once, else a placeholder |
+| `application/src/main/java/org/thingsboard/server/service/device/DeviceProvisionServiceImpl.java` | M3: provisioning returns the plaintext token to the device; pre-provisioned devices get a fresh one |
+| `dao/src/main/java/org/thingsboard/server/dao/device/DeviceCredentialsServiceImpl.java` | M3: access tokens validated and stored as SHA-256 hashes; hashed lookup first |
+| `dao/src/main/java/org/thingsboard/server/dao/device/DeviceServiceImpl.java` | M3: generated tokens use the 24-character secure generator |
+| `dao/src/main/java/org/thingsboard/server/dao/device/DeviceConnectivityServiceImpl.java` | M3: commands built with a token sentinel, filled in by the controller |
 
 ## Added files
 
@@ -81,3 +87,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/data/src/main/java/org/tanuvintech/common/security/TokenHashes.java` (M2) |
 | `application/src/main/java/org/tanuvintech/server/security/` (M2: `SecurityPolicy`, `SecurityBaseline`, `PasswordRehasher`, `login/LoginGuard`, `login/LoginThrottledException`, `token/RefreshToken*`, `token/JdbcRefreshTokenStore`; + unit tests) |
 | `application/src/test/java/org/tanuvintech/server/it/` (M2: `TvtIntegrationTestBase`, `TvtAuthHardeningIT`, `TvtCrossTenantIsolationIT`) |
+| `common/data/src/main/java/org/tanuvintech/common/security/DeviceAccessTokens.java` (M3, + test) |
+| `dao/src/main/java/org/tanuvintech/server/dao/device/` (M3: `DeviceTokenRevealStore`, `CurrentUserIdSupplier`; test in `application/src/test`) |
+| `application/src/main/java/org/tanuvintech/server/device/` (M3: `DeviceTokenPresenter`, `DeviceTokenHashMigration`, `TvtDeviceTokenController`, `SecurityContextCurrentUserIdSupplier`) and `application/src/main/java/org/tanuvintech/server/entity/TvtEntityInfoController.java` (M3) |
+| `application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java` (M3) |

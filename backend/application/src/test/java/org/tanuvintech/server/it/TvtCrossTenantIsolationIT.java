@@ -274,7 +274,7 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
                 dev.put("name", "PWNED-" + tag);
                 ObjectNode body = JacksonUtil.newObjectNode();
                 body.set("device", dev);
-                body.set("credentials", JacksonUtil.newObjectNode().put("credentialsType", "ACCESS_TOKEN").put("credentialsId", "pwned" + tag));
+                body.set("credentials", JacksonUtil.newObjectNode().put("credentialsType", "ACCESS_TOKEN").put("credentialsId", "pwned-token-" + tag)); // M3: tokens are 16+ chars
                 yield new Probe(Kind.WRITE, HttpMethod.POST, "/api/device-with-credentials", body, false, false,
                         "/api/device/" + d, "name", "victim device + credentials overwrite");
             }

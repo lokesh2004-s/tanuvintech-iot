@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: access tokens leave the credentials endpoints masked, or in plain text only to the user
+// who just set them (DeviceTokenPresenter, M3).
 package org.thingsboard.server.controller;
 
 import com.google.common.util.concurrent.FutureCallback;
@@ -127,6 +129,8 @@ public class DeviceController extends BaseController {
     private final DeviceBulkImportService deviceBulkImportService;
 
     private final TbDeviceService tbDeviceService;
+
+    private final org.tanuvintech.server.device.DeviceTokenPresenter deviceTokenPresenter;
 
     @ApiOperation(value = "Get Device (getDeviceById)",
             notes = "Fetch the Device object based on the provided Device Id. " +
@@ -300,7 +304,7 @@ public class DeviceController extends BaseController {
         checkParameter(DEVICE_ID, strDeviceId);
         DeviceId deviceId = new DeviceId(toUUID(strDeviceId));
         Device device = checkDeviceId(deviceId, Operation.READ_CREDENTIALS);
-        return tbDeviceService.getDeviceCredentialsByDeviceId(device, getCurrentUser());
+        return deviceTokenPresenter.present(tbDeviceService.getDeviceCredentialsByDeviceId(device, getCurrentUser()), getCurrentUser());
     }
 
     @ApiOperation(value = "Update device credentials (updateDeviceCredentials)",
@@ -332,7 +336,7 @@ public class DeviceController extends BaseController {
             @RequestBody DeviceCredentials deviceCredentials) throws ThingsboardException {
         checkNotNull(deviceCredentials);
         Device device = checkDeviceId(deviceCredentials.getDeviceId(), Operation.WRITE_CREDENTIALS);
-        return tbDeviceService.updateDeviceCredentials(device, deviceCredentials, getCurrentUser());
+        return deviceTokenPresenter.present(tbDeviceService.updateDeviceCredentials(device, deviceCredentials, getCurrentUser()), getCurrentUser());
     }
 
     @ApiOperation(value = "Get Tenant Devices (getTenantDevices)",

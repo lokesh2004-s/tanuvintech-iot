@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: generated access tokens use a secure random generator (M3 token hashing).
 package org.thingsboard.server.dao.device;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -216,7 +217,8 @@ public class DeviceServiceImpl extends CachedVersionedEntityService<DeviceCacheK
             DeviceCredentials deviceCredentials = new DeviceCredentials();
             deviceCredentials.setDeviceId(new DeviceId(savedDevice.getUuidId()));
             deviceCredentials.setCredentialsType(DeviceCredentialsType.ACCESS_TOKEN);
-            deviceCredentials.setCredentialsId(!StringUtils.isEmpty(accessToken) ? accessToken : StringUtils.randomAlphanumeric(20));
+            // Tanuvintech: generated tokens come from a SecureRandom (DeviceAccessTokens.generate()).
+            deviceCredentials.setCredentialsId(!StringUtils.isEmpty(accessToken) ? accessToken : org.tanuvintech.common.security.DeviceAccessTokens.generate());
             deviceCredentialsService.createDeviceCredentials(savedDevice.getTenantId(), deviceCredentials);
         }
         return savedDevice;

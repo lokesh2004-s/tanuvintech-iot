@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: access tokens are hashed at rest; commands and the gateway docker-compose show the
+// token only to the user who just set it, otherwise a placeholder (DeviceTokenPresenter, M3).
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -51,6 +53,7 @@ public class DeviceConnectivityController extends BaseController {
 
     private final DeviceConnectivityService deviceConnectivityService;
     private final SystemSecurityService systemSecurityService;
+    private final org.tanuvintech.server.device.DeviceTokenPresenter deviceTokenPresenter;
 
     @ApiOperation(value = "Get commands to publish device telemetry (getDevicePublishTelemetryCommands)",
             notes = "Fetch the list of commands to publish device telemetry based on device profile " +
@@ -91,7 +94,9 @@ public class DeviceConnectivityController extends BaseController {
         Device device = checkDeviceId(deviceId, org.thingsboard.server.service.security.permission.Operation.READ_CREDENTIALS);
 
         String baseUrl = systemSecurityService.getBaseUrl(getTenantId(), getCurrentUser().getCustomerId(), request);
-        return deviceConnectivityService.findDevicePublishTelemetryCommands(baseUrl, device);
+        JsonNode commands = deviceConnectivityService.findDevicePublishTelemetryCommands(baseUrl, device);
+        return org.thingsboard.common.util.JacksonUtil.toJsonNode(deviceTokenPresenter.substitute(
+                org.thingsboard.common.util.JacksonUtil.toString(commands), deviceId, getCurrentUser()));
     }
 
     @ApiOperation(value = "Download server certificate using file path defined in device.connectivity properties (downloadServerCertificate)",
@@ -147,7 +152,9 @@ public class DeviceConnectivityController extends BaseController {
         }
 
         String baseUrl = systemSecurityService.getBaseUrl(getTenantId(), getCurrentUser().getCustomerId(), request);
-        var dockerCompose = checkNotNull(deviceConnectivityService.createGatewayDockerComposeFile(baseUrl, device), "Failed to create docker-compose.yml file!");
+        var generated = checkNotNull(deviceConnectivityService.createGatewayDockerComposeFile(baseUrl, device), "Failed to create docker-compose.yml file!");
+        var dockerCompose = new org.springframework.core.io.ByteArrayResource(
+                deviceTokenPresenter.substitute(generated.getContentAsByteArray(), deviceId, getCurrentUser()));
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment;filename=" + DOCKER_COMPOSE_YML)

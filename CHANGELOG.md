@@ -2,6 +2,77 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M3 — Entities parity (2026-12-10)
+
+### Device access tokens: hashed at rest, shown once (resolves `tvt_m2_device_token_hashing`)
+
+- **At rest:** `device_credentials.credentials_id` holds `h1$` + SHA-256 (base64url) for ACCESS_TOKEN credentials.
+  Existing plain tokens are hashed on start (idempotent SQL, `DeviceTokenHashMigration`). Devices keep working: the
+  transport lookup hashes the presented token first, then falls back to the raw id for X.509 / MQTT basic / LwM2M.
+- **Format:** 16–256 characters of `A-Za-z0-9 . _ ~ -`; generated tokens are 24 random alphanumerics (server and UI).
+- **Shown once:** the plaintext is kept in memory for the user who set it (`DeviceTokenRevealStore`, at most
+  `TVT_DEVICE_TOKEN_REVEAL_SECONDS`, default 300). The "Check connectivity" dialog after creating a device shows it with
+  a copy button; closing the dialog calls the new `DELETE /api/device/{id}/credentials/reveal`. Afterwards:
+  - `GET /api/device/{id}/credentials` returns the mask `tvt-hidden:<8 chars>`. Saving the mask keeps the token.
+  - Connection commands and the gateway docker-compose show `YOUR_ACCESS_TOKEN`; "Copy access token" is hidden.
+  - "Manage credentials" shows the mask with a hint and generates a replacement.
+- **Provisioning (D8):** the device receives its plaintext token in the provision response. A pre-provisioned device
+  gets a fresh token, because the stored one cannot be read back (`tvt_m3_preprovisioned_token`).
+- Not covered: MQTT basic passwords keep the CE storage (`tvt_m3_mqtt_basic_password`). See SECURITY.md §4a.
+
+### Entities (server; new code in `org.tanuvintech.server.{device,entity}`, changed CE files marked)
+
+- Devices, credentials, device and asset profiles, assets, customers, users, relations and attributes checked
+  against the observed REST rows.
+- CE 4.3 lacks six endpoints the reference calls. They are added as aliases over the CE lists of the caller's own
+  scope (tenant, or a customer user's customer; D11): `GET /api/deviceInfos/all`, `/assetInfos/all`,
+  `/customerInfos/all` (tenant admin), `/customer/info/{id}`, `/userInfos/all`, `/user/info/{id}`
+  (`TvtEntityInfoController`, `tvt_m3_info_endpoints`).
+
+### UI (`ui/src/app/tvt/`, changed CE files marked)
+
+- **Navigation** trimmed to IN scope (`tvt/features.ts`): IoT Hub, version control, mobile center, Trendz, OAuth 2.0,
+  edge management and rule-chain templates are hidden; OTA updates, SCADA symbols and the Repository, Auto-commit and
+  AI models settings are behind flags that are off (D3, D4, D9); Gateways (D2) and device provisioning (D8) are on.
+  Empty groups are dropped, and a hidden route redirects to `/home`. "Add from IoT Hub" is removed from the add menus.
+- Device credentials: secure generation, the new validation message, the masked-token hint, and the shown-once panel
+  in "Check connectivity".
+
+### Fixes found by the E2E run
+
+- `deploy/server/entrypoint.sh`: the server now also gets `install.data_dir`. Without it, creating a tenant failed
+  with 500 ("Not valid working directory: /data") because CE loads the default rule chains from that directory.
+- The toolbar no longer shows the upstream GitHub star badge (it named the upstream project and called
+  api.github.com).
+### Docs, ledger, CI
+
+- SECURITY.md §4a "Device credentials"; PROVENANCE and ui/PROVENANCE list the changed and new files; README lists
+  the IT and E2E commands.
+- LEDGER (generator updated): D2, D3, D4, D8, D9, D10, D11 and OAuth (N30) applied to scope; 42 obligations closed
+  with test links (REST rows, entities, flows F1 and F6, screens N8, N11, N16, the device-profile wizard). New flagged
+  items: `tvt_m3_mqtt_basic_password`, `tvt_m3_reveal_in_memory`, `tvt_m3_preprovisioned_token`,
+  `tvt_m3_device_profile_wizard_steps`, `tvt_m3_users_page`, `tvt_m3_info_endpoints`.
+- CI: the Testcontainers job also runs `TvtEntitiesParityIT`; new job `e2e` starts the compose stack and runs
+  Playwright.
+
+### Tests
+
+All of these pass locally (2026-12-10).
+
+- **Unit tests:** 42/42 (the 32 from M0–M2 plus `DeviceTokenRevealStoreTest` (6) and `DeviceAccessTokensTest` (4)).
+- **`TvtEntitiesParityIT`:** 11/11. It covers hashing at rest, shown once to the creator only, the acknowledge
+  endpoint, mask round trip and validation, device-with-credentials, the gateway docker-compose, the migration,
+  provisioning (generated, device-chosen, pre-provisioned), MQTT basic, and the entity REST rows with validation and
+  customer-user scoping.
+- **`TvtAuthHardeningIT`:** 15/15. **`TvtCrossTenantIsolationIT`:** 0 failures over 219 probes; the fork now serves
+  58 of the 73 openapi.yaml operations, including the six new endpoints.
+- **E2E (Playwright, `tests/e2e`, against `docker compose up`):** 7/7, twice in a row on the same stack.
+  - F1 (4): navigation trimming and hidden-route redirect; the 3-step device-profile wizard with validation; device
+    creation with the empty state, token validation, the token shown once, HTTP telemetry accepted with it and refused
+    with a wrong one; afterwards the mask, the placeholder, no copy button, and a regenerated token replacing the old one.
+  - F6 (3): customer validation, creation and drawer; a customer user with the activation link; device assignment; the
+    customer user sees only the assigned device, has no add button, and gets 403/404 for the other device by API.
+- **Checks:** the license check, the brand check (0 findings; its 7 tests pass) and gitleaks are clean.
 ## M2 — Auth hardening and tenant isolation (2026-12-09)
 
 ### Authentication (server; new code in `org.tanuvintech.server.security`, changed CE files marked)

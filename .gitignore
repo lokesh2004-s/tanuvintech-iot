@@ -35,3 +35,7 @@ docs/discovery/local/
 # Deployment state (M1): backups and local test runs
 deploy/backups/
 deploy/.smoke/
+
+# Playwright E2E output (M3)
+tests/e2e/test-results/
+tests/e2e/playwright-report/

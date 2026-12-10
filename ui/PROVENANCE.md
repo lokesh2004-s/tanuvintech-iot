@@ -23,14 +23,20 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (61)
+### Modified (72)
 
 | File | Reason |
 |---|---|
 | `angular.json` | Upstream favicon removed from the build assets. |
 | `src/app/app.component.ts` | product name in the startup console line. |
+| `src/app/core/http/device.service.ts` | acknowledgeDeviceToken() ends the 'shown once' window of a device access token (M3). |
+| `src/app/core/services/menu.models.ts` | navigation trimmed to IN-scope items (tvt/features.ts, M3). |
+| `src/app/core/services/menu.service.ts` | routes of hidden (OUT / flagged-off) menu items redirect to /home (tvt/features.ts, M3). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). |
 | `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. |
+| `src/app/modules/home/components/device/copy-device-credentials.component.ts` | no 'Copy access token' once the token is hidden (hashed at rest, M3). |
+| `src/app/modules/home/components/device/device-credentials.component.html` | the stored token is hashed and can't be shown again (M3) |
+| `src/app/modules/home/components/device/device-credentials.component.ts` | hashed access tokens; secure generation, 16-256 safe characters, mask keeps the token (M3). |
 | `src/app/modules/home/components/iot-hub/iot-hub-device-update-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/iot-hub/iot-hub-pe-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/iot-hub/iot-hub-upgrade-required-dialog.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
@@ -40,9 +46,14 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/components/widget/lib/home-page/doc-links-widget.component.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/getting-started-widget.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/components/widget/lib/home-page/version-info.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/home.component.html` | upstream GitHub star badge removed from the toolbar (branding; it also called api.github.com). |
 | `src/app/modules/home/home.component.ts` | Tanuvintech logo. |
 | `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
+| `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.ts` | shows the access token once (hashed at rest) and acknowledges it on close (M3). |
+| `src/app/modules/home/pages/device/devices-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
+| `src/app/modules/home/pages/rulechain/rulechains-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
+| `src/app/modules/home/pages/widget/widget-types-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
 | `src/app/modules/login/pages/login/login.component.html` | the login logo no longer links to the upstream website (rebrand pass 1). |
 | `src/app/shared/components/footer.component.html` | Tanuvintech footer (rebrand pass 1). |
 | `src/app/shared/components/logo.component.ts` | Tanuvintech logo. |
@@ -89,11 +100,13 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/environments/environment.ts` | product name from the Tanuvintech brand file. |
 | `src/index.html` | product title and favicon (rebrand pass 1). |
 
-### Added (5)
+### Added (7)
 
 | File |
 |---|
 | `src/app/tvt/brand.ts` |
+| `src/app/tvt/device-token.ts` |
+| `src/app/tvt/features.ts` |
 | `src/assets/tvt/README.txt` |
 | `src/assets/tvt/favicon.svg` |
 | `src/assets/tvt/logo_title_white.svg` |

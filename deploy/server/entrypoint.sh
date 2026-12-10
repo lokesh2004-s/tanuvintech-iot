@@ -62,5 +62,6 @@ if [ "${DATABASE_TS_TYPE:-timescale}" = "timescale" ] && [ "${TVT_TS_POLICIES:-o
 fi
 
 echo "tvt: starting server..."
+# install.data_dir: CE reads the default rule chains and other system JSON from it at runtime too (new tenants).
 # shellcheck disable=SC2086
-exec java $JAVA_OPTS -jar "$JAR"
+exec java $JAVA_OPTS -Dinstall.data_dir=/usr/share/tvt/data -jar "$JAR"

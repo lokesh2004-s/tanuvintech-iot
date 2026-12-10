@@ -16,6 +16,19 @@
   </button>
 </mat-toolbar>
 <div mat-dialog-content>
+  <!-- Modified by Tanuvintech: access tokens are hashed at rest and shown only once, here (M3, docs/SECURITY.md). -->
+  <section *ngIf="accessToken" class="tvt-token-once tb-form-panel stroked" data-testid="tvt-token-once">
+    <div class="tb-form-panel-title">{{ 'device.tvt-access-token-once-title' | translate }}</div>
+    <div class="flex flex-row items-center gap-2">
+      <code class="tvt-token-value" data-testid="tvt-token-value">{{ accessToken }}</code>
+      <tb-copy-button miniButton="false" [copyText]="accessToken"
+                      tooltipText="{{ 'device.copy-access-token' | translate }}" icon="content_copy"></tb-copy-button>
+    </div>
+    <div class="tb-form-hint tb-primary-fill">{{ 'device.tvt-access-token-once-hint' | translate }}</div>
+  </section>
+  <div *ngIf="tokenHidden" class="tb-form-hint tb-primary-fill" data-testid="tvt-token-hidden">
+    {{ 'device.tvt-access-token-placeholder-hint' | translate }}
+  </div>
   <section *ngIf="loadedCommand; else loadingCommand" class="tb-form-panel no-padding no-border">
     <tb-toggle-header #transportProtocol
                       value="{{ selectTransportType }}"

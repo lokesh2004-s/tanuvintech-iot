@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: acknowledgeDeviceToken() ends the 'shown once' window of a device access token (M3).
 import { Injectable } from '@angular/core';
 import { createDefaultHttpOptions, defaultHttpOptionsFromConfig, RequestConfig } from './http-utils';
 import { catchError, Observable, of, ReplaySubject, throwError, timeout } from 'rxjs';
@@ -97,6 +98,11 @@ export class DeviceService {
 
   public getDeviceTypes(config?: RequestConfig): Observable<Array<EntitySubtype>> {
     return this.http.get<Array<EntitySubtype>>('/api/device/types', defaultHttpOptionsFromConfig(config));
+  }
+
+  /** Tanuvintech: the token shown after it was set may no longer be shown (docs/SECURITY.md "Device credentials"). */
+  public acknowledgeDeviceToken(deviceId: string, config?: RequestConfig): Observable<void> {
+    return this.http.delete<void>(`/api/device/${deviceId}/credentials/reveal`, defaultHttpOptionsFromConfig(config));
   }
 
   public getDeviceCredentials(deviceId: string, sync: boolean = false, config?: RequestConfig): Observable<DeviceCredentials> {

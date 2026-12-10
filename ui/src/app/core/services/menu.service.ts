@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: routes of hidden (OUT / flagged-off) menu items redirect to /home (tvt/features.ts, M3).
 import { Injectable } from '@angular/core';
 import { select, Store } from '@ngrx/store';
 import { AppState } from '../core.state';
@@ -8,7 +9,8 @@ import { filter, map, take } from 'rxjs/operators';
 import { buildUserHome, buildUserMenu, HomeSection, MenuId, MenuSection } from '@core/services/menu.models';
 import { Observable, ReplaySubject, Subject } from 'rxjs';
 import { AuthState } from '@core/auth/auth.models';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import { isTvtRouteHidden } from '@app/tvt/features';
 
 @Injectable({
   providedIn: 'root'
@@ -32,6 +34,19 @@ export class MenuService {
         }
       }
     );
+    // Tanuvintech: also on NavigationEnd and for the current URL, because on a fresh page load the first
+    // NavigationStart fires before this service exists.
+    const leaveHiddenRoute = (url: string) => {
+      if (isTvtRouteHidden(url)) {
+        setTimeout(() => this.router.navigateByUrl('/home'));
+      }
+    };
+    this.router.events.pipe(filter(event => event instanceof NavigationStart || event instanceof NavigationEnd)).subscribe(
+      (event: NavigationStart | NavigationEnd) => {
+        leaveHiddenRoute(event instanceof NavigationEnd ? event.urlAfterRedirects : event.url);
+      }
+    );
+    setTimeout(() => leaveHiddenRoute(this.router.url));
     this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(
       () => {
         this.updateOpenedMenuSections();

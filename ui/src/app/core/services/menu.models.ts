@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: navigation trimmed to IN-scope items (tvt/features.ts, M3).
 import { AuthState } from '@core/auth/auth.models';
 import { Authority } from '@shared/models/authority.enum';
 import { deepClone } from '@core/utils';
+import { isTvtMenuItemEnabled } from '@app/tvt/features';
 
 export declare type MenuSectionType = 'link' | 'toggle';
 
@@ -1055,13 +1057,17 @@ export const buildUserHome = (authState: AuthState, availableMenuSections: MenuS
 };
 
 const referenceToMenuSection = (authState: AuthState, reference: MenuReference): MenuSection | undefined => {
-  if (filterMenuReference(authState, reference)) {
+  // Modified by Tanuvintech: OUT items and disabled DECIDE flags are left out (tvt/features.ts).
+  if (isTvtMenuItemEnabled(reference.id) && filterMenuReference(authState, reference)) {
     const section = menuSectionMap.get(reference.id);
     if (section) {
       const result = deepClone(section);
       if (reference.pages?.length) {
         result.pages = reference.pages.map(page =>
           referenceToMenuSection(authState, page)).filter(page => !!page);
+        if (!result.pages.length) {
+          return undefined; // Modified by Tanuvintech: no empty groups once their items are hidden.
+        }
       }
       return result;
     } else {

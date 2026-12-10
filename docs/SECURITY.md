@@ -16,7 +16,7 @@ captured (`unk_79e942f7`). Wherever this file says "tested", it links the test t
 | Sessions | Stolen access or refresh token | 15-minute access tokens, refresh rotation with reuse detection, revoked on logout and password change, refresh tokens stored only as hashes (§2) |
 | Activation and reset links | Leaked mail or database read | Tokens stored as SHA-256 hashes, single use, valid at most 24 h (§2) |
 | Tenant data | A user of tenant A reads or changes tenant B; a customer user reads another customer's data | CE tenant/customer scoping on every query, checked endpoint by endpoint in `TvtCrossTenantIsolationIT` (§3) |
-| Device data | A forged device writes telemetry | Device access tokens; MQTTS on 8883; plain MQTT 1883 can be turned off (D14). Device tokens are not hashed yet (§7) |
+| Device data | A forged device writes telemetry | Device access tokens, stored hashed and shown once (§4a, M3); MQTTS on 8883; plain MQTT 1883 can be turned off (D14) |
 | Secrets | Secrets in git, images or the UI bundle | Environment variables only, `.env.example` placeholders, gitleaks in CI (§4) |
 | Browser | XSS, clickjacking, downgrade | CSP, X-Frame-Options, HSTS, TLS 1.2+ (§5) |
 | Accountability | Actions without a trace | CE audit log, plus lockout and refresh-reuse entries (§6) |
@@ -159,7 +159,9 @@ Extra probes cover:
 Results of the M2 run are below; the full table is written to `backend/application/target/tvt-cross-tenant-report.md`
 (a CI artifact).
 
-**M2 run (2026-12-09): 0 failures.**
+**M2 run (2026-12-09): 0 failures.** M3 re-run (2026-12-10): 0 failures over the same 219 probes; the fork now serves
+58 operations, because M3 added the six `*/all` and `*/info/{id}` aliases (`TvtEntityInfoController`). Those answer
+200 with the caller's own data only, or 403/404.
 
 | | Count |
 |---|---|
@@ -196,10 +198,53 @@ Results of the M2 run are below; the full table is written to `backend/applicati
   is gitignored.
 - The seed sysadmin password is read once at install (M1). The production entrypoint refuses demo credentials.
 - The JWT signing key is random per installation, stored in the database and never in the image.
-- The database stores only hashes of passwords (BCrypt), refresh tokens, and activation and reset tokens (SHA-256).
-  Device access tokens are still plain text (§7).
+- The database stores only hashes of passwords (BCrypt), refresh tokens, activation and reset tokens, and device
+  access tokens (SHA-256, §4a).
 - gitleaks runs in CI on the whole history (`.gitleaks.toml`). Nothing secret is in the UI bundle.
 - CE's "Secrets storage" screen and API (N32) are OUT (D7).
+
+## 4a. Device credentials (M3)
+
+Design, not observed on the reference (it shows the token in plain text). Closes `tvt_m2_device_token_hashing`.
+
+**At rest.** `device_credentials.credentials_id` holds `h1$` + base64url(SHA-256(token)) for access tokens
+(`DeviceAccessTokens`, the same scheme as refresh tokens). Tokens written before M3 are hashed on every start
+(`DeviceTokenHashMigration`, idempotent); devices keep working with the same token. X.509 (certificate hash), MQTT
+basic and LwM2M credentials keep CE behaviour.
+
+**Lookup.** The transports hash the presented token and look it up by hash (`DeviceCredentialsServiceImpl`). The cache
+is keyed by the stored id, so no plaintext token is a cache key. Presenting the stored hash itself is refused.
+
+**Format.** A token chosen by a user (UI, API, CSV import, provisioning request) must be 16–256 characters of
+`A-Z a-z 0-9 - _ . ~`, so it is safe in URLs, shell commands, JSON and YAML. Generated tokens are 24 characters from
+`SecureRandom` (server) or `crypto.getRandomValues` (UI); CE used non-cryptographic generators.
+
+**Shown once.** When a token is set, its plaintext is kept in server memory only (`DeviceTokenRevealStore`), for the
+user who set it, until the first of:
+
+- that user closes the dialog that showed it (`DELETE /api/device/{id}/credentials/reveal`);
+- `TVT_DEVICE_TOKEN_REVEAL_SECONDS` (default 300) pass;
+- the token is replaced, the device deleted, or the server restarted.
+
+Meanwhile `GET /api/device/{id}/credentials`, `GET /api/device-connectivity/{id}` and the gateway docker-compose
+download show the plaintext to that user only. Everyone else, and that user afterwards, gets:
+
+- in credentials: a mask `tvt-hidden:` + 8 characters of the hash. Sending the mask back unchanged keeps the token
+  (what the "Manage credentials" dialog does on save); any other value replaces it.
+- in commands and docker-compose: `YOUR_ACCESS_TOKEN`.
+
+The stored hash never leaves the server. Losing a token means generating a new one.
+
+**Provisioning (D8).** The device receives the plaintext of the token set in that request. A *pre-provisioned* device
+cannot be given the token the administrator set (only its hash exists), so provisioning issues a fresh token and the
+old one stops working (`tvt_m3_preprovisioned_token`).
+
+**Tests.** `TvtEntitiesParityIT` (hash at rest, lookup, creator-only reveal, acknowledgement, mask round trip,
+validation, replacement, gateway compose, migration, provisioning), `DeviceTokenRevealStoreTest`,
+`DeviceAccessTokensTest`, and the F1 E2E (`tests/e2e/specs/f1-device-provisioning.spec.ts`).
+
+**Not covered.** MQTT basic passwords are still stored as CE stores them, in `credentials_value`
+(`tvt_m3_mqtt_basic_password`).
 
 ## 5. Headers and transport
 
@@ -246,7 +291,8 @@ UI (ARCHITECTURE.md §4).
 
 | Item | Status |
 |---|---|
-| Hashing device access tokens and showing them once | **Deferred.** ui-ngx's "Manage credentials" dialog reads and edits the token, and `/api/device-connectivity/{id}` puts it into ready-to-copy commands. Hashing needs those screens changed first (`tvt_m2_device_token_hashing`, design with the UI in M3) |
+| Hashing device access tokens and showing them once | **Done in M3** (§4a) |
+| Hashing MQTT basic passwords | Not done (`tvt_m3_mqtt_basic_password`) |
 | Impersonation ("Login as") | Off |
 | OAuth 2.0 / SSO | OUT (N30) |
 | Self registration and sign-up | OUT (D6) |

@@ -38,15 +38,15 @@ REA's `build_reconstruction_obligation_ledger` takes the evidence bundle inline.
 
 | | Count |
 |---|---|
-| Obligations | 252 |
-| IN | 189 |
-| DECIDE | 24 |
-| OUT | 39 |
-| Closed | 8 |
+| Obligations | 241 |
+| IN | 193 |
+| DECIDE | 2 |
+| OUT | 46 |
+| Closed | 50 |
 | Observed (O) | 190 |
-| Static only (S) | 45 |
+| Static only (S) | 34 |
 | Designed / reference (D, R/D, O+D) | 17 |
-| Static-only endpoints left out as OUT, summarised in API-COVERAGE.md | 64 |
+| Static-only endpoints left out as OUT, summarised in API-COVERAGE.md | 75 |
 
 ## Open unknowns
 
@@ -64,12 +64,18 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | tvt_m1_backup_disk… | high | Backups default to the same 200 GB disk as the database. A year of telemetry (85–135 GB, §5) plus dumps, a base backup and up to a week of WAL may not fit, and a same-disk backup does not survive a disk loss. Size of nightly dumps and daily WAL at the real load is unmeasured. | OPERATIONS.md "Backups"; measure in M4; owner decision on a second volume / off-site target |
 | tvt_m1_mqtts_cert_reload… | medium | The CE 4.3 MQTTS listener reads its certificate only at start (assumption from code reading; no hot reload found). Renewal therefore needs a tvt-server restart, which drops MQTT connections for about a minute every ~60 days. | deploy/scripts/mqtts-cert-reload.sh (smoke-tested); revisit if hot reload is added |
 | tvt_m1_csp_unsafe_eval… | medium | The CSP allows 'unsafe-eval' and 'unsafe-inline' scripts because the forked widget engine compiles widget code at runtime (new Function in the UI bundle). The CSP was checked by headers and a bundle scan only, not yet in a browser session with dashboards. | deploy/nginx/snippets/tvt-security-headers.conf; browser check in M5 E2E; tightening in M9 |
-| tvt_m2_device_token_hashing… | medium | Device access tokens are still stored in plain text. Hashing them was not feasible in M2 without breaking ui-ngx: the "Manage credentials" dialog reads the token back and edits it, and /api/device-connectivity/{id} embeds the token in the ready-to-copy MQTT/HTTP/CoAP commands. Show-once hashing needs those screens changed first. | SECURITY.md "Out of scope"; design with the UI in M3 |
+| tvt_m2_device_token_hashing… | medium | Device access tokens were stored in plain text. RESOLVED BY DESIGN in M3 (designed, not observed): stored as h1$ SHA-256 hashes, existing rows migrated on start; the plaintext is shown once to the user who set it (Check connectivity / credentials dialog) and to a provisioning device, then masked; connection commands show a placeholder. See docs/SECURITY.md §4a. | SECURITY.md §4a; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java |
 | tvt_m2_login_state_in_memory… | medium | Login lockout counters and rate-limit buckets are in memory per server process. With one tvt-server (§3) that is exact; a restart clears them, and a second server would need shared state (Postgres or Valkey). | LoginGuard.java; revisit if the server is scaled out |
 | tvt_m2_refresh_reuse_grace… | low | A used refresh token presented again within 10 s (tvt.security.refresh.reuse-grace-seconds) is refused but does not revoke the session, so two browser tabs refreshing at once do not log each other out. A thief who replays within those 10 s is refused but not detected. | RefreshTokenService.java; TvtAuthHardeningIT runs with grace 0 |
 | tvt_m2_cross_tenant_403_vs_404… | low | CE answers cross-tenant reads by id with 403 (permission denied) rather than 404, which confirms that the id exists. Ids are random UUIDs, so this leaks no data; changing it would touch every CE controller. | TvtCrossTenantIsolationIT report; SECURITY.md |
 | tvt_m2_upgrade_invalidates_tokens… | low | Activation/reset tokens are now stored hashed and refresh tokens must be registered, so links and sessions issued before M2 stop working on upgrade (users log in again; pending links must be re-sent). No production data exists yet. | CHANGELOG M2 |
 | tvt_m1_compression_ratio… | medium | The restore test measured 2.9x compression on random synthetic values, far below the 10–20x assumed in §5. Real sensor data compresses better, but the ratio is still unmeasured. | tests/deploy/restore-test.sh (info line); M4 load test with the simulator |
+| tvt_m3_mqtt_basic_password… | medium | MQTT basic credentials (client id / user name / password) keep the CE storage in credentials_value and are not hashed by Tanuvintech code. Only ACCESS_TOKEN credentials are hashed and shown once. | SECURITY.md §4a "Not covered" |
+| tvt_m3_reveal_in_memory… | low | The shown-once plaintext token is kept in server memory for at most tvt.device-token.reveal-seconds (default 300) for the user who set it. A server restart in that window loses it (the user generates a new token); a second server would not see it. | DeviceTokenRevealStore.java; revisit if the server is scaled out |
+| tvt_m3_preprovisioned_token… | low | Provisioning a pre-created device (allow-create off, device name exists) issues a fresh access token because the stored one is hashed; any token set earlier for that device stops working. CE returned the existing token. | DeviceProvisionServiceImpl.java; TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice |
+| tvt_m3_device_profile_wizard_steps… | low | The reference (4.4.2) shows Alarm rules as the third step of the device-profile wizard. CE 4.3 has Details, Transport configuration, Device provisioning; alarm rules are a separate feature planned for M7. | tests/e2e/specs/f1-device-provisioning.spec.ts; M7 |
+| tvt_m3_users_page… | medium | The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet. | LEDGER N17; owner decision whether to build it |
+| tvt_m3_info_endpoints… | medium | The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller's own scope (tenant, or a customer user's customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference. | TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers |
 
 ## Screen
 
@@ -82,16 +88,16 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L005 | N5 Alarms (/alarms) | O | IN | open | bundle-10-recapture (1920+1366) | Monitor |
 | L006 | N6 Notifications (/notification) | O | IN | open | bundle-10-recapture (1920+1366) | Monitor |
 | L007 | N7 Reports (/reporting) | O | OUT | open | bundle-10-recapture (1920+1366) | Monitor |
-| L008 | N8 Devices (/entities/devices) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
-| L009 | N9 Gateways (/entities/gateways) | O | DECIDE | open | bundle-10-recapture (1920+1366) | Devices & assets |
+| L008 | N8 Devices (/entities/devices) | O | IN | closed (M3) | bundle-10-recapture (1920+1366); test: tests/e2e/specs/f1-device-provisioning.spec.ts | Devices & assets |
+| L009 | N9 Gateways (/entities/gateways) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
 | L010 | N10 Assets (/entities/assets) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
-| L011 | N11 Device profiles (/profiles/deviceProfiles) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
+| L011 | N11 Device profiles (/profiles/deviceProfiles) | O | IN | closed (M3) | bundle-10-recapture (1920+1366); test: tests/e2e/specs/f1-device-provisioning.spec.ts | Devices & assets |
 | L012 | N12 Asset profiles (/profiles/assetProfiles) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
 | L013 | N13 Entity views (/entities/entityViews) | O | IN | open | bundle-10-recapture (1920+1366) | Devices & assets |
-| L014 | N14 OTA updates (/features/otaUpdates) | O | DECIDE | open | bundle-10-recapture (1920+1366) | Devices & assets |
+| L014 | N14 OTA updates (/features/otaUpdates) | O | OUT | open | bundle-10-recapture (1920+1366) | Devices & assets |
 | L015 | N15 Emulators (/entities/emulators) | O | OUT | open | bundle-10-recapture (1920+1366) | Devices & assets |
-| L016 | N16 Customers (/customers) | O | IN | open | bundle-10-recapture (1920+1366) | Customers & users |
-| L017 | N17 Users (/users) | O | IN | open | bundle-10-recapture (1920+1366) | Customers & users |
+| L016 | N16 Customers (/customers) | O | IN | closed (M3) | bundle-10-recapture (1920+1366); test: tests/e2e/specs/f6-customer-user.spec.ts | Customers & users |
+| L017 | N17 Users (/users) | O | IN | open | bundle-10-recapture (1920+1366) | Customers & users; CE 4.3 has no tenant-wide users page; customer users tested via Customer > Manage users (F6). See tvt_m3_users_page |
 | L018 | N18 Roles (/roles) | O | OUT | open | bundle-10-recapture (1920+1366) | Customers & users |
 | L019 | N19 Integrations (/integrationsCenter/integrations) | O | OUT | open | bundle-10-recapture (1920+1366) | Integrations |
 | L020 | N20 Data converters (/integrationsCenter/converters) | O | OUT | open | bundle-10-recapture (1920+1366) | Integrations |
@@ -100,7 +106,7 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L023 | N23 White labeling (/white-labeling) | O | OUT | open | bundle-10-recapture (1920+1366) |  |
 | L024 | N24 Widgets (/resources/widgets-library) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
 | L025 | N25 Images (/resources/images) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
-| L026 | N26 SCADA symbols (/resources/scada-symbols) | O | DECIDE | open | bundle-10-recapture (1920+1366) | Resources |
+| L026 | N26 SCADA symbols (/resources/scada-symbols) | O | OUT | open | bundle-10-recapture (1920+1366) | Resources |
 | L027 | N27 Scripts (/resources/javascript-library) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
 | L028 | N28 Files (/resources/resources-library) | O | IN | open | bundle-10-recapture (1920+1366) | Resources |
 | L029 | N29 Two-factor authentication (/security-settings/2fa) | O | IN | open | bundle-10-recapture (1920+1366) | Security; backend TOTP-only tested in TvtAuthHardeningIT (M2); screen open |
@@ -126,12 +132,12 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L047 | Device details drawer (10 tabs) | O | IN | open | bundle-11-details |  |
+| L047 | Device details drawer (10 tabs) | O | IN | open | bundle-11-details | credentials dialog and check-connectivity tested in F1 (M3); other tabs not yet |
 | L048 | Asset details drawer (9 tabs) | O | IN | open | bundle-12-details |  |
-| L049 | Customer details drawer (9 tabs, Hierarchy) | O | IN | open | bundle-12-details |  |
-| L050 | User details drawer (7 tabs) | O | IN | open | bundle-12-details |  |
-| L051 | Device profile details (7 tabs) + 3-step create wizard | O | IN | open | bundle-03/12 |  |
-| L052 | Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models) | O | DECIDE | open | bundle-12-details |  |
+| L049 | Customer details drawer (9 tabs, Hierarchy) | O | IN | open | bundle-12-details | drawer opens with its tabs in F6 (M3); per-tab behaviour not yet |
+| L050 | User details drawer (7 tabs) | O | IN | open | bundle-12-details | user creation and activation tested in F6 (M3); drawer tabs not yet |
+| L051 | Device profile details (7 tabs) + 3-step create wizard | O | IN | closed (M3) | bundle-03/12; test: tests/e2e/specs/f1-device-provisioning.spec.ts (wizard) | CE 4.3 wizard steps are Details, Transport, Device provisioning (see tvt_m3_device_profile_wizard_steps) |
+| L052 | Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models) | O | IN | open | bundle-12-details | D9: Repository, Auto-commit and AI models tabs OUT (off in tvt/features.ts) |
 | L053 | Dashboard editor (edit mode, widget bundle picker) | O | IN | open | bundle-13-editors |  |
 | L054 | Rule chain editor (node palette, canvas) | O | IN | open | bundle-13-editors |  |
 | L055 | Calculated field dialog + argument popover | O | IN | open | bundle-07-create |  |
@@ -149,11 +155,11 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L062 | GET /api/alarm/rules | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L063 | GET /api/alarm/rules/{entityType}/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L064 | POST /api/analytics/track | O | OUT | open | ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
-| L065 | POST /api/asset | O | IN | open | ev_62a4f053156d | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L066 | GET /api/asset/info/{id} | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L067 | GET /api/assetInfos/all | O | IN | open | ev_62a4f053156d, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L068 | GET /api/assetProfileInfo/{id} | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L069 | GET /api/assetProfileInfo/default | O | IN | open | ev_62a4f053156d | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L065 | POST /api/asset | O | IN | closed (M3) | ev_62a4f053156d; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L066 | GET /api/asset/info/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L067 | GET /api/assetInfos/all | O | IN | closed (M3) | ev_62a4f053156d, ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L068 | GET /api/assetProfileInfo/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L069 | GET /api/assetProfileInfo/default | O | IN | closed (M3) | ev_62a4f053156d; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L070 | GET /api/audit/logs/entity/{entityType}/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L071 | GET /api/billing/publishableApiKey | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
 | L072 | GET /api/billing/tenant/customer | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
@@ -161,26 +167,26 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L074 | POST /api/calculatedField | O | IN | open | ev_0917774fc68c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L075 | GET /api/calculatedFields | O | IN | open | ev_0917774fc68c, ev_68c5abbc4aba | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L076 | GET /api/components | O | IN | open | ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L077 | POST /api/customer | O | IN | open | ev_3449161ca885 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L078 | GET /api/customer/info/{id} | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L079 | GET /api/customerInfos/all | O | IN | open | ev_3449161ca885, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L077 | POST /api/customer | O | IN | closed (M3) | ev_3449161ca885; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L078 | GET /api/customer/info/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L079 | GET /api/customerInfos/all | O | IN | closed (M3) | ev_3449161ca885, ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L080 | GET /api/customMenu | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
 | L081 | POST /api/dashboard | O | IN | open | ev_0d6c14ec07e7 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L082 | GET /api/dashboard/{id} | O | IN | open | ev_0d6c14ec07e7, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L083 | GET /api/dashboard/home | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L084 | GET /api/dashboards/all | O | IN | open | ev_bc4cc018415c, ev_0d6c14ec07e7, ev_de32e3ca9fef, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L085 | POST /api/device | O | IN | open | ev_5e3075196a33 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L086 | GET /api/device-connectivity/{id} | O | IN | open | ev_5e3075196a33, ev_f47f9b48b988 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L087 | POST /api/device-with-credentials | O | IN | open | ev_f47f9b48b988 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L088 | GET /api/device/{id}/credentials | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L089 | GET /api/device/info/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L090 | GET /api/deviceInfos/all | O | IN | open | ev_54d904cf6d7a, ev_5e3075196a33, ev_f47f9b48b988, ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L091 | POST /api/deviceProfile | O | IN | open | ev_2b9ca0538452 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L092 | GET /api/deviceProfile/{id} | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L093 | GET /api/deviceProfileInfo/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L094 | GET /api/deviceProfileInfo/default | O | IN | open | ev_5e3075196a33, ev_f47f9b48b988 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L095 | GET /api/deviceProfileInfos | O | IN | open | ev_5e3075196a33, ev_f47f9b48b988, ev_0917774fc68c, ev_68c5abbc4aba | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L096 | GET /api/deviceProfiles | O | IN | open | ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L085 | POST /api/device | O | IN | closed (M3) | ev_5e3075196a33; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#generatedTokenIsHashedAtRestAndShownOnlyToItsCreator | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L086 | GET /api/device-connectivity/{id} | O | IN | closed (M3) | ev_5e3075196a33, ev_f47f9b48b988; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#tokenIsShownOnceUntilAcknowledged | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L087 | POST /api/device-with-credentials | O | IN | closed (M3) | ev_f47f9b48b988; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#deviceWithCredentialsHashesTheChosenToken | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L088 | GET /api/device/{id}/credentials | O | IN | closed (M3) | ev_146bc4f15fe6; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#generatedTokenIsHashedAtRestAndShownOnlyToItsCreator | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L089 | GET /api/device/info/{id} | O | IN | closed (M3) | ev_146bc4f15fe6; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L090 | GET /api/deviceInfos/all | O | IN | closed (M3) | ev_54d904cf6d7a, ev_5e3075196a33, ev_f47f9b48b988, ev_146bc4f15fe6; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L091 | POST /api/deviceProfile | O | IN | closed (M3) | ev_2b9ca0538452; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L092 | GET /api/deviceProfile/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L093 | GET /api/deviceProfileInfo/{id} | O | IN | closed (M3) | ev_146bc4f15fe6; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L094 | GET /api/deviceProfileInfo/default | O | IN | closed (M3) | ev_5e3075196a33, ev_f47f9b48b988; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L095 | GET /api/deviceProfileInfos | O | IN | closed (M3) | ev_5e3075196a33, ev_f47f9b48b988, ev_0917774fc68c, ev_68c5abbc4aba; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L096 | GET /api/deviceProfiles | O | IN | closed (M3) | ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L097 | POST /api/entitiesQuery/find/keys | O | IN | open | ev_0917774fc68c, ev_68c5abbc4aba | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L098 | POST /api/events/{entityType}/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L099 | GET /api/iot-hub/installedItems | O | OUT | open | ev_bc4cc018415c |  |
@@ -188,10 +194,10 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L101 | GET /api/mobile/qr/deepLink | O | OUT | open | ev_bc4cc018415c |  |
 | L102 | GET /api/mobile/qr/merged | O | OUT | open | ev_bc4cc018415c |  |
 | L103 | GET /api/notifications | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L104 | GET /api/ownerInfo/{entityType}/{id} | O | DECIDE | open | ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_0d6c14ec07e7, ev_3d527ab205f5 |  |
-| L105 | GET /api/ownerInfos | O | DECIDE | open | ev_3d527ab205f5 |  |
+| L104 | GET /api/ownerInfo/{entityType}/{id} | O | OUT | open | ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_0d6c14ec07e7, ev_3d527ab205f5 |  |
+| L105 | GET /api/ownerInfos | O | OUT | open | ev_3d527ab205f5 |  |
 | L106 | GET /api/permissions/allowedPermissions | O | IN | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L107 | GET /api/relations/info | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L107 | GET /api/relations/info | O | IN | closed (M3) | ev_146bc4f15fe6; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#relationsAndAttributes | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L108 | GET /api/reportTemplateInfos/all | O | OUT | open | ev_bc4cc018415c |  |
 | L109 | GET /api/resource/dashboard/system/gateways_dashboard.json | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L110 | GET /api/resources/{id}/preview | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
@@ -203,20 +209,20 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L116 | GET /api/tenant/dashboard/home/info | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L117 | GET /api/translation/full/en_US | O | IN | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L118 | GET /api/usage | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L119 | POST /api/user | O | IN | open | ev_3d527ab205f5 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L120 | GET /api/user/{id} | O | IN | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L121 | GET /api/user/{id}/activationLinkInfo | O | IN | open | ev_3d527ab205f5 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L119 | POST /api/user | O | IN | closed (M3) | ev_3d527ab205f5; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L120 | GET /api/user/{id} | O | IN | closed (M3) | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L121 | GET /api/user/{id}/activationLinkInfo | O | IN | closed (M3) | ev_3d527ab205f5; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L122 | GET /api/user/dashboards | O | IN | open | ev_bc4cc018415c, ev_0d6c14ec07e7, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L123 | GET /api/user/dashboards/{id}/VISIT | O | IN | open | ev_0d6c14ec07e7, ev_d52e584c7434 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L124 | GET /api/user/info/{id} | O | IN | open | ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L124 | GET /api/user/info/{id} | O | IN | closed (M3) | ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L125 | PUT /api/user/settings | O | IN | open | ev_0d6c14ec07e7 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L126 | GET /api/user/settings/GETTING_STARTED | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L127 | GET /api/user/settings/QUICK_LINKS | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
-| L128 | GET /api/userInfos/all | O | IN | open | ev_3d527ab205f5, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
+| L128 | GET /api/userInfos/all | O | IN | closed (M3) | ev_3d527ab205f5, ev_909dce565837; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L129 | GET /api/v2/alarm/{entityType}/{id} | O | IN | open | ev_146bc4f15fe6 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L130 | GET /api/v2/alarms | O | IN | open | ev_bc4cc018415c | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 | L131 | GET /api/versions/published | O | OUT | open | ev_bc4cc018415c |  |
-| L132 | GET /api/whiteLabel/whiteLabelParams | O | DECIDE | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
+| L132 | GET /api/whiteLabel/whiteLabelParams | O | OUT | open | ev_54d904cf6d7a, ev_bc4cc018415c, ev_2b9ca0538452, ev_8ed3adfdd44e, ev_cde711ca06c0, ev_5e3075196a33, ev_f47f9b48b988, ev_3449161ca885, ev_62a4f053156d, ev_04bc10b691e0, ev_0d6c14ec07e7, ev_3d527ab205f5, ev_de32e3ca9fef, ev_0917774fc68c, ev_68c5abbc4aba, ev_cdf6b8622316, ev_146bc4f15fe6, ev_909dce565837, ev_d52e584c7434 |  |
 | L133 | GET /api/widgetsBundles | O | IN | open | ev_146bc4f15fe6, ev_909dce565837 | cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT) |
 
 ## REST (static)
@@ -247,123 +253,112 @@ These come from the REA `record_unknown` registry, plus `tvt_m<N>_*` items found
 | L155 | /api/notification/settings/user | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 | L156 | /api/notification/target | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 | L157 | /api/notification/template | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L158 | /api/oauth2/client | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L159 | /api/oauth2/config/template | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L160 | /api/oauth2/loginProcessingUrl | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L161 | /api/otaPackage | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L162 | /api/relation | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L163 | /api/resource/upload | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L164 | /api/tenant/whiteLabelingAllowed | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L165 | /api/tenantProfile | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L166 | /api/tenantProfileInfo/default | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L167 | /api/uiSettings/helpBaseUrl | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L168 | /api/whiteLabel/currentLoginWhiteLabelParams | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L169 | /api/whiteLabel/currentWhiteLabelParams | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L170 | /api/whiteLabel/isCustomerWhiteLabelingAllowed | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L171 | /api/whiteLabel/isWhiteLabelingAllowed | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L172 | /api/whiteLabel/loginWhiteLabelParams | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L173 | /api/whiteLabel/mailTemplates | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L174 | /api/whiteLabel/previewWhiteLabelParams | S | DECIDE | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L175 | /api/widgetType | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
-| L176 | /api/widgetsBundle | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L158 | /api/relation | S | IN | closed (M3) | bundle-14-static ev_85bb5dcdf681; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#relationsAndAttributes | method/shape unknown; design from CE reference (R) |
+| L159 | /api/resource/upload | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L160 | /api/tenant/whiteLabelingAllowed | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L161 | /api/tenantProfile | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L162 | /api/tenantProfileInfo/default | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L163 | /api/uiSettings/helpBaseUrl | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L164 | /api/widgetType | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
+| L165 | /api/widgetsBundle | S | IN | open | bundle-14-static ev_85bb5dcdf681 | method/shape unknown; design from CE reference (R) |
 
 ## WebSocket
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L177 | cmd NOTIFICATIONS_COUNT | O | IN | open | ev_54d904cf6d7a |  |
-| L178 | cmd ENTITY_DATA | O | IN | open | ev_54d904cf6d7a |  |
-| L179 | cmd ALARM_COUNT | O | IN | open | ev_bc4cc018415c |  |
-| L180 | cmd ENTITY_COUNT | O | IN | open | ev_bc4cc018415c |  |
-| L181 | cmd ALARM_DATA | O | IN | open | ev_bc4cc018415c |  |
-| L182 | cmd NOTIFICATIONS | O | IN | open | ev_bc4cc018415c |  |
-| L183 | authCmd first-frame authentication | O | IN | open | ev_54d904cf6d7a |  |
-| L184 | tsCmd time series | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L185 | historyCmd | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L186 | UNSUBSCRIBE | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L187 | MARK_NOTIFICATIONS_AS_READ | D | IN | open | WEBSOCKET.md | designed, not observed |
-| L188 | error codes / limits / heartbeat / reconnect | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L166 | cmd NOTIFICATIONS_COUNT | O | IN | open | ev_54d904cf6d7a |  |
+| L167 | cmd ENTITY_DATA | O | IN | open | ev_54d904cf6d7a |  |
+| L168 | cmd ALARM_COUNT | O | IN | open | ev_bc4cc018415c |  |
+| L169 | cmd ENTITY_COUNT | O | IN | open | ev_bc4cc018415c |  |
+| L170 | cmd ALARM_DATA | O | IN | open | ev_bc4cc018415c |  |
+| L171 | cmd NOTIFICATIONS | O | IN | open | ev_bc4cc018415c |  |
+| L172 | authCmd first-frame authentication | O | IN | open | ev_54d904cf6d7a |  |
+| L173 | tsCmd time series | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L174 | historyCmd | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L175 | UNSUBSCRIBE | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L176 | MARK_NOTIFICATIONS_AS_READ | D | IN | open | WEBSOCKET.md | designed, not observed |
+| L177 | error codes / limits / heartbeat / reconnect | D | IN | open | WEBSOCKET.md | designed, not observed |
 
 ## Entity
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L189 | Tenant | D | IN | open | design |  |
-| L190 | Customer | O | IN | open | api-observed.json / detail panels |  |
-| L191 | User (TENANT_ADMIN, CUSTOMER_USER) | O | IN | open | api-observed.json / detail panels |  |
-| L192 | Device | O | IN | open | api-observed.json / detail panels |  |
-| L193 | Device credentials (access token) | O | IN | open | api-observed.json / detail panels | hashing deferred: see tvt_m2_device_token_hashing |
-| L194 | Device profile | O | IN | open | api-observed.json / detail panels |  |
-| L195 | Asset | O | IN | open | api-observed.json / detail panels |  |
-| L196 | Asset profile | O | IN | open | api-observed.json / detail panels |  |
-| L197 | Entity view | O | IN | open | api-observed.json / detail panels |  |
-| L198 | Dashboard | O | IN | open | api-observed.json / detail panels |  |
-| L199 | Rule chain + metadata | O | IN | open | api-observed.json / detail panels |  |
-| L200 | Calculated field | O | IN | open | api-observed.json / detail panels |  |
-| L201 | Alarm rule | O | IN | open | api-observed.json / detail panels |  |
-| L202 | Alarm | O | IN | open | api-observed.json / detail panels |  |
-| L203 | Relation | O | IN | open | api-observed.json / detail panels |  |
-| L204 | Attribute (client/shared/server scopes) | O | IN | open | api-observed.json / detail panels |  |
-| L205 | Time series | D | IN | open | design |  |
-| L206 | Notification | O | IN | open | api-observed.json / detail panels |  |
-| L207 | Audit log entry | O | IN | open | api-observed.json / detail panels | LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2) |
-| L208 | Event (error/lifecycle/debug) | O | IN | open | api-observed.json / detail panels |  |
-| L209 | Widget type / bundle | O | IN | open | api-observed.json / detail panels |  |
-| L210 | Image / resource | O | IN | open | api-observed.json / detail panels |  |
-| L211 | User settings | O | IN | open | api-observed.json / detail panels |  |
+| L178 | Tenant | D | IN | open | design |  |
+| L179 | Customer | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers |  |
+| L180 | User (TENANT_ADMIN, CUSTOMER_USER) | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers |  |
+| L181 | Device | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
+| L182 | Device credentials (access token) | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java (hashed at rest, shown once, migration, provisioning) |  |
+| L183 | Device profile | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
+| L184 | Asset | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
+| L185 | Asset profile | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#devicesProfilesAndAssets |  |
+| L186 | Entity view | O | IN | open | api-observed.json / detail panels |  |
+| L187 | Dashboard | O | IN | open | api-observed.json / detail panels |  |
+| L188 | Rule chain + metadata | O | IN | open | api-observed.json / detail panels |  |
+| L189 | Calculated field | O | IN | open | api-observed.json / detail panels |  |
+| L190 | Alarm rule | O | IN | open | api-observed.json / detail panels |  |
+| L191 | Alarm | O | IN | open | api-observed.json / detail panels |  |
+| L192 | Relation | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#relationsAndAttributes |  |
+| L193 | Attribute (client/shared/server scopes) | O | IN | closed (M3) | api-observed.json / detail panels; test: backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#relationsAndAttributes |  |
+| L194 | Time series | D | IN | open | design |  |
+| L195 | Notification | O | IN | open | api-observed.json / detail panels |  |
+| L196 | Audit log entry | O | IN | open | api-observed.json / detail panels | LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2) |
+| L197 | Event (error/lifecycle/debug) | O | IN | open | api-observed.json / detail panels |  |
+| L198 | Widget type / bundle | O | IN | open | api-observed.json / detail panels |  |
+| L199 | Image / resource | O | IN | open | api-observed.json / detail panels |  |
+| L200 | User settings | O | IN | open | api-observed.json / detail panels |  |
 
 ## Widget bundle
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L212 | Charts | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L213 | Cards | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L214 | Alarm widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L215 | Tables | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L216 | Count widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L217 | Maps | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L218 | Analogue gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L219 | Buttons | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L220 | Control widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L221 | Status indicators | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L222 | Liquid level | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L223 | Digital gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L224 | Entity admin widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L225 | Input widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L226 | Entity widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L227 | Home page widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L228 | Navigation widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L229 | Date | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L230 | HTML widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
-| L231 | SCADA symbols (+5 packs) | O | DECIDE | open | bundle-13-editors (picker) |  |
-| L232 | Gateway widgets | O | DECIDE | open | bundle-13-editors (picker) |  |
-| L233 | Edge widgets | O | OUT | open | bundle-13-editors (picker) |  |
-| L234 | GPIO widgets | O | DECIDE | open | bundle-13-editors (picker) |  |
-| L235 | Advanced analytics bundle | O | OUT | open | bundle-13-editors (picker) |  |
-| L236 | Device Emulator | O | OUT | open | bundle-13-editors (picker) |  |
-| L237 | Files | O | DECIDE | open | bundle-13-editors (picker) |  |
+| L201 | Charts | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L202 | Cards | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L203 | Alarm widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L204 | Tables | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L205 | Count widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L206 | Maps | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L207 | Analogue gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L208 | Buttons | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L209 | Control widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L210 | Status indicators | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L211 | Liquid level | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L212 | Digital gauges | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L213 | Entity admin widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L214 | Input widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L215 | Entity widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L216 | Home page widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L217 | Navigation widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L218 | Date | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L219 | HTML widgets | O | IN | open | bundle-13-editors (picker) | implementation from CE ui-ngx where available |
+| L220 | SCADA symbols (+5 packs) | O | OUT | open | bundle-13-editors (picker) | D4 |
+| L221 | Gateway widgets | O | IN | open | bundle-13-editors (picker) | D2 |
+| L222 | Edge widgets | O | OUT | open | bundle-13-editors (picker) |  |
+| L223 | GPIO widgets | O | DECIDE | open | bundle-13-editors (picker) |  |
+| L224 | Advanced analytics bundle | O | OUT | open | bundle-13-editors (picker) |  |
+| L225 | Device Emulator | O | OUT | open | bundle-13-editors (picker) |  |
+| L226 | Files | O | DECIDE | open | bundle-13-editors (picker) |  |
 
 ## Flow
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L238 | F1 Device provisioning + credentials | O | IN | open | discovery/FLOWS.md |  |
-| L239 | F2 MQTT/HTTP telemetry → charts | D | IN | open | discovery/FLOWS.md |  |
-| L240 | F3 Rule chain → alarm → notification | O+D | IN | open | discovery/FLOWS.md |  |
-| L241 | F4 Calculated field | O | IN | open | discovery/FLOWS.md |  |
-| L242 | F5 Dashboard build (O) + public share (D) | O+D | IN | open | discovery/FLOWS.md |  |
-| L243 | F6 Customer + user with roles | O | IN | open | discovery/FLOWS.md |  |
-| L244 | F7 Integration + converter | S | OUT | open | discovery/FLOWS.md |  |
-| L245 | F8 White-label login page | S | DECIDE | open | discovery/FLOWS.md |  |
+| L227 | F1 Device provisioning + credentials | O | IN | closed (M3) | discovery/FLOWS.md; test: tests/e2e/specs/f1-device-provisioning.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java |  |
+| L228 | F2 MQTT/HTTP telemetry → charts | D | IN | open | discovery/FLOWS.md |  |
+| L229 | F3 Rule chain → alarm → notification | O+D | IN | open | discovery/FLOWS.md |  |
+| L230 | F4 Calculated field | O | IN | open | discovery/FLOWS.md |  |
+| L231 | F5 Dashboard build (O) + public share (D) | O+D | IN | open | discovery/FLOWS.md |  |
+| L232 | F6 Customer + user with roles | O | IN | closed (M3) | discovery/FLOWS.md; test: tests/e2e/specs/f6-customer-user.spec.ts; backend/application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java#customersAndUsers |  |
+| L233 | F7 Integration + converter | S | OUT | open | discovery/FLOWS.md |  |
+| L234 | F8 White-label login page | S | OUT | open | discovery/FLOWS.md | D10 |
 
 ## Device API
 
 | ID | Item | Prov | Scope | Status | Evidence | Note |
 |---|---|---|---|---|---|---|
-| L246 | MQTT CONNECT with access token (username) | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L247 | MQTT v1/devices/me/telemetry | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L248 | MQTT v1/devices/me/attributes (+request/response) | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L249 | MQTT RPC topics | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L250 | HTTP POST /api/v1/{token}/telemetry | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L251 | HTTP POST /api/v1/{token}/attributes | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
-| L252 | Device provisioning by profile key/secret | R/D | DECIDE | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L235 | MQTT CONNECT with access token (username) | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L236 | MQTT v1/devices/me/telemetry | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L237 | MQTT v1/devices/me/attributes (+request/response) | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L238 | MQTT RPC topics | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L239 | HTTP POST /api/v1/{token}/telemetry | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L240 | HTTP POST /api/v1/{token}/attributes | R/D | IN | open | DEVICE_API.md (Phase 2) | not observed: no telemetry sent |
+| L241 | Device provisioning by profile key/secret | R/D | IN | open | DEVICE_API.md (Phase 2) | D8; not observed; REST provisioning service tested in TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice (M3); device transport path in M4 |

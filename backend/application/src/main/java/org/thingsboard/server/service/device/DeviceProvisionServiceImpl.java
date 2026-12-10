@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: access tokens are hashed at rest, so the provisioning response carries the plaintext of a
+// token set in this request; a pre-provisioned device gets a fresh token (M3, docs/SECURITY.md "Device credentials").
 package org.thingsboard.server.service.device;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -72,6 +74,9 @@ public class DeviceProvisionServiceImpl implements DeviceProvisionService {
     private final AttributesService attributesService;
     private final AuditLogService auditLogService;
     private final PartitionService partitionService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.tanuvintech.server.dao.device.DeviceTokenRevealStore tokenRevealStore;
 
     public DeviceProvisionServiceImpl(TbQueueProducerProvider producerProvider, DeviceProfileService deviceProfileService, DeviceService deviceService, DeviceCredentialsService deviceCredentialsService, AttributesService attributesService, AuditLogService auditLogService, PartitionService partitionService) {
         ruleEngineMsgProducer = producerProvider.getRuleEngineMsgProducer();
@@ -188,7 +193,7 @@ public class DeviceProvisionServiceImpl implements DeviceProvisionService {
         } catch (InterruptedException | ExecutionException e) {
             throw new ProvisionFailedException(ProvisionResponseStatus.FAILURE.name());
         }
-        return new ProvisionResponse(deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), device.getId()), ProvisionResponseStatus.SUCCESS);
+        return new ProvisionResponse(issueFreshAccessToken(deviceCredentialsService.findDeviceCredentialsByDeviceId(device.getTenantId(), device.getId()), device), ProvisionResponseStatus.SUCCESS);
     }
 
     private ProvisionResponse createDevice(ProvisionRequest provisionRequest, DeviceProfile profile) {
@@ -212,7 +217,7 @@ public class DeviceProvisionServiceImpl implements DeviceProvisionService {
             pushDeviceCreatedEventToRuleEngine(savedDevice);
             notify(savedDevice, provisionRequest, TbMsgType.PROVISION_SUCCESS, true);
 
-            return new ProvisionResponse(getDeviceCredentials(savedDevice), ProvisionResponseStatus.SUCCESS);
+            return new ProvisionResponse(withPlainAccessToken(getDeviceCredentials(savedDevice), savedDevice), ProvisionResponseStatus.SUCCESS);
         } catch (Exception e) {
             log.warn("[{}] Error during device creation from provision request: [{}]", provisionRequest.getDeviceName(), provisionRequest, e);
             Device device = deviceService.findDeviceByTenantIdAndName(profile.getTenantId(), provisionRequest.getDeviceName());
@@ -236,6 +241,35 @@ public class DeviceProvisionServiceImpl implements DeviceProvisionService {
                 device.getTenantId(), device.getId(), AttributeScope.SERVER_SCOPE,
                 new BaseAttributeKvEntry(new StringDataEntry(DEVICE_PROVISION_STATE, PROVISIONED_STATE), System.currentTimeMillis())
         );
+    }
+
+    /** Tanuvintech: the device needs its token in the response; only the hash is stored, so use the plaintext just set. */
+    private DeviceCredentials withPlainAccessToken(DeviceCredentials stored, Device device) {
+        if (stored == null || stored.getCredentialsType() != DeviceCredentialsType.ACCESS_TOKEN) {
+            return stored;
+        }
+        String plain = tokenRevealStore.take(device.getId().getId());
+        if (plain == null) {
+            return issueFreshAccessToken(stored, device);
+        }
+        DeviceCredentials out = new DeviceCredentials(stored);
+        out.setCredentialsId(plain);
+        return out;
+    }
+
+    /** Tanuvintech: a pre-provisioned token can't be read back, so provisioning issues a new one and returns it once. */
+    private DeviceCredentials issueFreshAccessToken(DeviceCredentials stored, Device device) {
+        if (stored == null || stored.getCredentialsType() != DeviceCredentialsType.ACCESS_TOKEN) {
+            return stored;
+        }
+        String plain = org.tanuvintech.common.security.DeviceAccessTokens.generate();
+        DeviceCredentials update = new DeviceCredentials(stored);
+        update.setCredentialsId(plain);
+        DeviceCredentials saved = deviceCredentialsService.updateDeviceCredentials(device.getTenantId(), update);
+        tokenRevealStore.take(device.getId().getId());
+        DeviceCredentials out = new DeviceCredentials(saved);
+        out.setCredentialsId(plain);
+        return out;
     }
 
     private DeviceCredentials getDeviceCredentials(Device device) {

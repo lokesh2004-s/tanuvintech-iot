@@ -41,7 +41,7 @@ jobs:
           retention-days: 7
 
   backend-security-it:
-    name: Auth hardening + cross-tenant isolation (Testcontainers)
+    name: Auth hardening, cross-tenant isolation, entities parity (Testcontainers)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -51,7 +51,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: TvtAuthHardeningIT and TvtCrossTenantIsolationIT (TimescaleDB in Testcontainers)
+      - name: TvtAuthHardeningIT, TvtCrossTenantIsolationIT, TvtEntitiesParityIT (TimescaleDB in Testcontainers)
         run: >
           mvn -B -f backend/pom.xml -pl application -am test
           -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true
@@ -119,3 +119,51 @@ jobs:
         env:
           TVT_DB_PASSWORD: ci-only-not-a-secret
         run: docker compose -f deploy/docker-compose.yml build
+
+  e2e:
+    name: E2E F1 + F6 (docker compose, Playwright)
+    needs: [backend, ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-jar
+          path: backend/application/target
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-dist
+          path: ui/target/generated-resources/public
+      - name: Start the stack (demo seed, CI-only database password)
+        env:
+          TVT_DB_PASSWORD: ci-only-not-a-secret
+        run: |
+          docker compose -p tanuvintech -f deploy/docker-compose.yml up --build -d
+          for i in $(seq 1 90); do
+            curl -fs -o /dev/null http://localhost:8080/api/noauth/userPasswordPolicy && break
+            sleep 5
+          done
+          curl -fs -o /dev/null http://localhost:8080/api/noauth/userPasswordPolicy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+      - name: Playwright
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 14
+      - name: Server log on failure
+        if: failure()
+        run: docker compose -p tanuvintech -f deploy/docker-compose.yml logs --tail 300 tvt-server
