@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: tenant administrators and customer users get the Tanuvintech Home page (M8)
+// when no home dashboard is configured; the system administrator keeps the CE home dashboard.
 import { inject, NgModule } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn, RouterModule, RouterStateSnapshot, Routes } from '@angular/router';
 
@@ -32,9 +34,9 @@ const getHomeDashboard = (store: Store<AppState>, resourcesService: ResourcesSer
     case Authority.SYS_ADMIN:
       return applySystemParametersToHomeDashboard(store, resourcesService.loadJsonResource(sysAdminHomePageJson), authority);
     case Authority.TENANT_ADMIN:
-      return applySystemParametersToHomeDashboard(store, resourcesService.loadJsonResource(tenantAdminHomePageJson), authority);
     case Authority.CUSTOMER_USER:
-      return applySystemParametersToHomeDashboard(store, resourcesService.loadJsonResource(customerUserHomePageJson), authority);
+      // Tanuvintech: null shows <tvt-home> (the CE JSON home dashboards are not used for these roles).
+      return of(null);
     default:
       return of(null);
   }

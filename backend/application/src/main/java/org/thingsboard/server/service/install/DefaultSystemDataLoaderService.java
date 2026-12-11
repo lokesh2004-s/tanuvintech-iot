@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: the first sysadmin comes from the seed config, not hard-coded upstream defaults.
 // Modified by Tanuvintech 2026 (M2): BCrypt cost from tvt.security.bcrypt-strength (default 12).
+// Modified by Tanuvintech 2026 (M8): default mail sender name is Tanuvintech.
 package org.thingsboard.server.service.install;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -259,7 +260,7 @@ public class DefaultSystemDataLoaderService implements SystemDataLoaderService {
         mailSettings.setTenantId(TenantId.SYS_TENANT_ID);
         mailSettings.setKey("mail");
         node = JacksonUtil.newObjectNode();
-        node.put("mailFrom", "ThingsBoard <sysadmin@localhost.localdomain>");
+        node.put("mailFrom", "Tanuvintech <sysadmin@localhost.localdomain>");
         node.put("smtpProtocol", "smtp");
         node.put("smtpHost", "localhost");
         node.put("smtpPort", "25");

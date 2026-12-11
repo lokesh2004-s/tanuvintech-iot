@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: only the ARCHITECTURE.md §7 node subset is registered and offered (TvtRuleNodeScope).
+// Modified by Tanuvintech 2026 (M8): rule-node help links point at the local /docs, not the upstream site.
 package org.thingsboard.server.service.component;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -227,8 +228,16 @@ public class AnnotationComponentDiscoveryService implements ComponentDiscoverySe
         nodeDefinition.setConfigDirective(nodeAnnotation.configDirective());
         nodeDefinition.setIcon(nodeAnnotation.icon());
         nodeDefinition.setIconUrl(nodeAnnotation.iconUrl());
-        nodeDefinition.setDocUrl(nodeAnnotation.docUrl());
+        nodeDefinition.setDocUrl(localDocUrl(nodeAnnotation.docUrl()));
         return nodeDefinition;
+    }
+
+    /** Tanuvintech (M8): upstream documentation links become links into the local /docs pages. */
+    public static String localDocUrl(String docUrl) {
+        if (docUrl == null || docUrl.isEmpty()) {
+            return docUrl;
+        }
+        return docUrl.replaceFirst("^https?://(www\\.)?thingsboard\\.io/docs/", "/docs/");
     }
 
     private String[] getRelationTypesWithFailureRelation(Class<?> clazz, RuleNode nodeAnnotation) {

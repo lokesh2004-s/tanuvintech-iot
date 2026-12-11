@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (89)
+### Modified (97)
 
 | File | Reason |
 |---|---|
@@ -91,7 +91,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/locale/locale.constant-da_DK.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
 | `src/assets/locale/locale.constant-de_DE.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
 | `src/assets/locale/locale.constant-el_GR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
-| `src/assets/locale/locale.constant-en_US.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
+| `src/assets/locale/locale.constant-en_US.json` | Product name and upstream links in translated strings (values only). M8: `language.locales.ta_IN` and the `tvt-home.*` strings of the Tanuvintech Home page added. |
 | `src/assets/locale/locale.constant-es_ES.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
 | `src/assets/locale/locale.constant-fa_IR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
 | `src/assets/locale/locale.constant-fr_FR.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
@@ -115,9 +115,17 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/locale/locale.constant-zh_TW.json` | Product name and upstream links in translated strings (values only); a stale PE upsell key removed in ar_AE, ca_ES, nl_BE, pl_PL. |
 | `src/environments/environment.prod.ts` | product name from the Tanuvintech brand file. |
 | `src/environments/environment.ts` | product name from the Tanuvintech brand file. |
-| `src/index.html` | product title and favicon (rebrand pass 1). |
+| `src/index.html` | product title and favicon (rebrand pass 1); M8: favicon set (ico, svg, png, apple-touch, web manifest), theme colour and the load spinner in brand teal. |
+| `src/app/app.module.ts` | M8: dynamic `LOCALE_ID` (Tamil dates and numbers) from `src/app/tvt/i18n/tvt-locale.ts`. |
+| `src/app/core/settings/settings.utils.ts` | M8: the UI language also switches the Angular and moment locale (`applyTvtLocale`). |
+| `src/scss/constants.scss` | M8: Tanuvintech brand colours (teal primary, saffron accent `$tvt-accent-color`). |
+| `src/app/modules/home/pages/security/authentication-dialog/backup-code-print-template.raw` | M8: print title says Tanuvintech. |
+| `src/app/modules/home/pages/home-links/home-links.module.ts` | M8: declares the Tanuvintech Home page. |
+| `src/app/modules/home/pages/home-links/home-links-routing.module.ts` | M8: tenant administrators and customer users get the Tanuvintech Home page instead of the CE JSON home dashboards. |
+| `src/app/modules/home/pages/home-links/home-links.component.ts` | M8: `showTvtHome` for tenant administrators and customer users. |
+| `src/app/modules/home/pages/home-links/home-links.component.html` | M8: shows `<tvt-home>` when no home dashboard is configured. |
 
-### Added (8)
+### Added (26)
 
 | File |
 |---|
@@ -129,3 +137,21 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/tvt/favicon.svg` |
 | `src/assets/tvt/logo_title_white.svg` |
 | `src/assets/tvt/logo_white.svg` |
+| `src/app/tvt/i18n/tvt-locale.ts` (M8) |
+| `src/app/tvt/i18n/tvt-locale-core.ts` (M8) |
+| `src/app/tvt/i18n/tvt-locale-core.test.mjs` (M8) |
+| `src/app/tvt/home/tvt-home.component.ts` (M8) |
+| `src/app/tvt/home/tvt-home.component.html` (M8) |
+| `src/app/tvt/home/tvt-home.component.scss` (M8) |
+| `src/app/tvt/home/tvt-home-core.ts` (M8) |
+| `src/app/tvt/home/tvt-home-core.test.mjs` (M8) |
+| `src/assets/locale/locale.constant-ta_IN.json` (M8; machine draft, not reviewed: `docs/i18n/ta_IN-review.md`) |
+| `src/assets/tvt/logo_title.svg` (M8) |
+| `src/assets/tvt/site.webmanifest` (M8) |
+| `src/assets/tvt/favicon.ico` (M8) |
+| `src/assets/tvt/favicon-16.png` (M8) |
+| `src/assets/tvt/favicon-32.png` (M8) |
+| `src/assets/tvt/favicon-48.png` (M8) |
+| `src/assets/tvt/apple-touch-icon.png` (M8) |
+| `src/assets/tvt/icon-192.png` (M8) |
+| `src/assets/tvt/icon-512.png` (M8) |

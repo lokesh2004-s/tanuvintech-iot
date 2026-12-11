@@ -12,4 +12,5 @@ COPY deploy/nginx/tvt-prod.conf.template /etc/nginx/templates/tvt-prod.conf.temp
 COPY deploy/nginx/snippets /etc/nginx/snippets
 COPY --chmod=0755 deploy/nginx/tvt-mode.sh /docker-entrypoint.d/05-tvt-mode.sh
 COPY deploy/nginx/docs /usr/share/nginx/docs
+COPY deploy/nginx/errors /usr/share/nginx/tvt-errors
 COPY ui/target/generated-resources/public /usr/share/nginx/html

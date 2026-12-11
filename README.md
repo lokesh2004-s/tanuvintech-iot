@@ -10,10 +10,11 @@ Self-hostable IoT platform: 1,000 devices on one 4 vCPU / 8 GB / 200 GB server, 
 | Path | What it is |
 |---|---|
 | `backend/` | Server: a fork of the Apache-2.0 ThingsBoard CE server at tag `v4.3.1.9`, built as one monolith JVM (PostgreSQL 16 + TimescaleDB, in-process queue). New code lives under `org.tanuvintech.*`. |
-| `ui/` | Web UI: a fork of the CE Angular UI (`ui-ngx`) at the same tag, branded "Tanuvintech". New code lives under `ui/src/app/tvt/`. |
+| `ui/` | Web UI: a fork of the CE Angular UI (`ui-ngx`) at the same tag, branded "Tanuvintech", in English and Tamil (`ta_IN`, machine draft under review: [docs/i18n/ta_IN-review.md](docs/i18n/ta_IN-review.md)). New code lives under `ui/src/app/tvt/`. |
 | `deploy/` | `docker-compose.yml` for local development, `.env.example`, the demo seed config, image Dockerfiles, nginx config. |
-| `tests/e2e/` | Playwright flows (F1 device provisioning, F3 alarm → notification, F5 dashboards, F6 customer + user, widget bundles) run against the compose stack. |
-| `tools/brand-check/` | `tb-brand-check`: fails if the upstream name, logo or marketing text is in the built UI. |
+| `tests/e2e/` | Playwright flows (F1 device provisioning, F3 alarm → notification, F4 calculated field, F5 dashboards, F6 customer + user, alarm rule, widget bundles, M8 Tamil walk and runtime brand check) run against the compose stack. |
+| `tools/brand-check/` | `tb-brand-check`: fails if the upstream name, logo or marketing text is in the built UI or (`--sources`) in mail templates, server messages, system data and error pages. |
+| `tools/i18n/` | `ta-in-check`: the Tamil missing-key check (fails on any missing in-scope key or placeholder mismatch). |
 | `docs/` | Discovery results, architecture, obligation ledger, provenance. |
 
 Where code comes from, and every changed upstream file, is recorded in [docs/PROVENANCE.md](docs/PROVENANCE.md) and
@@ -60,11 +61,12 @@ To start again from an empty database: `docker compose down -v`.
 |---|---|
 | Server build and unit tests | step 1 above |
 | License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
-| Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
+| Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public`, `node tools/brand-check/tb-brand-check.mjs --sources` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
+| Tamil missing-key check and UI logic tests | `node tools/i18n/ta-in-check.mjs` and `node --test tools/i18n/ta-in-check.test.mjs ui/src/app/tvt/i18n/tvt-locale-core.test.mjs ui/src/app/tvt/home/tvt-home-core.test.mjs` (Node.js 24) |
 | Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
 | Integration tests (TimescaleDB in Testcontainers): auth, cross-tenant, entities, Device API, WebSocket, widgets, public share, rule nodes, alarms, notifications | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` (one suite: `-Dtest=TvtDeviceApiIT`) |
 | Simulator tests | `cd simulator && node --test` |
-| E2E flows F1, F3, F5, F6, widget bundles (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
+| E2E flows F1, F3, F4, F5, F6, alarm rule, widget bundles, M8 Tamil and brand (stack from step 3 running) | `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` |
 
 CI runs all of them on every push and pull request (`.github/workflows/ci.yml`).
 
@@ -80,4 +82,4 @@ which is never committed. Load-test results are in [docs/OPERATIONS.md](docs/OPE
 - Secrets only through environment variables; `.env`, certificates and `docs/discovery/evidence/` are never committed.
 - Changed upstream files get a `Modified by Tanuvintech: <reason>` comment and a row in the matching PROVENANCE.md.
 - No proprietary ThingsBoard PE/Cloud source. Cloud-only screens are rebuilt from observed behaviour (docs/LEDGER.md).
-- No ThingsBoard name, logo, favicon or marketing text in the product; `tb-brand-check` enforces this for the UI.
+- No ThingsBoard name, logo, favicon or marketing text in the product; `tb-brand-check` enforces this for the UI and the server-side texts; `tests/e2e/specs/m8-brand-runtime.spec.ts` for API responses, emails and error pages.

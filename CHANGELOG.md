@@ -2,6 +2,58 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M8 — Tamil locale, branding pass 2, Home page (2026-12-11)
+
+### Tamil (ta_IN)
+
+- `ui/src/assets/locale/locale.constant-ta_IN.json`: Tamil for every in-scope en_US key (4,505 keys; scope in
+  `ui/i18n/ta_IN.scope.json`, out-of-scope screens fall back to English). **Every string is a machine draft and not
+  reviewed** (`tvt_m8_ta_review`): the review sheet is `docs/i18n/ta_IN-review.tsv` (all rows `machine-draft`) with
+  the glossary and the review steps in `docs/i18n/ta_IN-review.md`.
+- Language switch: *தமிழ் (இந்தியா)* in the profile's language list, stored per user (`additionalInfo.lang`), applied
+  at sign-in. Dates and numbers follow the language (Angular `ta` locale and moment `ta`; Western digits kept);
+  the date picker stays en-GB (`tvt_m8_datepicker_locale`).
+- Missing-key check `tools/i18n/ta-in-check.mjs` (CI `ui` job): fails on any missing in-scope key and on placeholder,
+  HTML-tag or ICU-plural differences; reports values identical to English. Report today: 0 missing, 0 errors.
+
+### Branding pass 2
+
+- Original Tanuvintech wordmark and icon (teal tile, white T, saffron signal dot; no upstream shapes) in
+  `ui/src/assets/tvt/`: SVG logos for light and dark backgrounds, favicon ICO/SVG/PNG 16–512, apple-touch icon and
+  web manifest (rendered by `tools/brand/render-icons.mjs`). Brand colours through `ui/src/scss/constants.scss`
+  (teal `#0F5C63` primary, saffron `#E8833A` accent).
+- Mail templates (activation, password reset, lockout, state changes and others), mail subjects and the default
+  sender name say Tanuvintech; upstream image links removed. Backup-code print title, browser tab, nginx 404/50x pages
+  (`deploy/nginx/errors/`, English and Tamil) and `/docs` show Tanuvintech. Swagger title, description and contact
+  say Tanuvintech. Product name removed from user-visible server strings and system widget texts.
+- The CE gateway dashboard sync is off by default (`TB_GATEWAY_DASHBOARD_SYNC_ENABLED=false`): it downloaded the
+  gateway widgets and dashboard from the upstream repository every 24 h and replaced the local, rebranded copies.
+  The gateway widgets now come from the shipped data (`tvt_m8_gateway_sync_off`). Rule-node help links point at
+  the local `/docs` instead of the upstream site.
+- Brand check: `tools/brand-check/tb-brand-check.mjs --sources` scans mail templates, server messages, system data,
+  error pages and `/docs` (CI); `tests/e2e/specs/m8-brand-runtime.spec.ts` scans the running UI, API responses,
+  emails (Mailpit) and error pages. API identifiers that stay are listed in `tvt_m8_api_identifiers`; databases
+  created earlier keep stored texts until the system widgets are reloaded (`tvt_m8_existing_db_text`).
+
+### Home page (N1)
+
+- Tenant administrators and customer users get the Tanuvintech Home page when no home dashboard is configured:
+  greeting and summary, Alarms, Dashboards (last viewed / starred), Devices (active / inactive filter and table),
+  Activity (30 days), Get started (6 steps, detected from data or marked), Notifications, Quick links and Usage. Each
+  card has loading, empty and error (with retry) states; long Tamil labels wrap instead of clipping. The system
+  administrator keeps the CE home dashboard. Left out: `tvt_m8_home_skipped`.
+
+### Tests
+
+- Unit: `tools/i18n/ta-in-check.test.mjs`, `ui/src/app/tvt/i18n/tvt-locale-core.test.mjs` (locale switch),
+  `ui/src/app/tvt/home/tvt-home-core.test.mjs`, `tools/brand-check/tb-brand-check.test.mjs` (sources mode).
+- E2E: `tests/e2e/specs/m8-tamil.spec.ts` (Home cards in English, profile switch to Tamil persisted per user, Tamil
+  walk of Home, Devices, Dashboards, Alarms, Rule chains, Calculated fields, the user menu and a dialog: no raw keys,
+  no untranslated en_US strings, no clipped controls), `tests/e2e/specs/m8-brand-runtime.spec.ts`.
+- LEDGER: N1 Home, `GET /api/dashboard/home`, `GET /api/user/dashboards` closed; new items `tvt_m8_ta_review`,
+  `tvt_m8_ta_scope`, `tvt_m8_ta_phase2`, `tvt_m8_home_skipped`, `tvt_m8_api_identifiers`,
+  `tvt_m8_datepicker_locale`, `tvt_m8_existing_db_text`.
+
 ## M7 — Calculated fields and alarm rules (2026-12-10)
 
 ### Calculated fields

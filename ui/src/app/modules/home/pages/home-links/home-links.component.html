@@ -2,9 +2,13 @@
 
     SPDX-FileCopyrightText: Copyright The Thingsboard Authors
     SPDX-License-Identifier: Apache-2.0
+    Modified by Tanuvintech: Tanuvintech Home page for tenant administrators and customer users (M8).
 
 -->
-<tb-dashboard-page *ngIf="homeDashboard; else homeLinks" [embedded]="true" [dashboard]="homeDashboard" [hideToolbar]="homeDashboard.hideDashboardToolbar"></tb-dashboard-page>
+<tb-dashboard-page *ngIf="homeDashboard; else tvtHomeOrLinks" [embedded]="true" [dashboard]="homeDashboard" [hideToolbar]="homeDashboard.hideDashboardToolbar"></tb-dashboard-page>
+<ng-template #tvtHomeOrLinks>
+  <tvt-home *ngIf="showTvtHome; else homeLinks"></tvt-home>
+</ng-template>
 <ng-template #homeLinks>
   <mat-grid-list class="tb-home-links" [cols]="cols" rowHeight="280px">
     <mat-grid-tile [colspan]="sectionColspan(section)" *ngFor="let section of homeSections$| async">

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026 (M8): upstream product name removed from user-visible text.
 package org.thingsboard.server.common.data.sync.ie;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -58,7 +59,7 @@ import java.util.Map;
 })
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(
-        description = "Base export container for ThingsBoard entities",
+        description = "Base export container for platform entities",
         discriminatorProperty = "entityType",
         discriminatorMapping = {
                 @DiscriminatorMapping(value = "CUSTOMER", schema = EntityExportData.CustomerExportData.class),

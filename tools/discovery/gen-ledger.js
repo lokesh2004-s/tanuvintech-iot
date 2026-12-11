@@ -243,6 +243,21 @@ Object.assign(NOTES_M6, {
   'Calculated field dialog + argument popover': 'M7: CE 4.3 dialog; differences from the reference in FLOWS.md F4',
   'Alarm rule dialog + condition + argument filter editors': 'M7: CE 4.3 editors; differences from the reference in FLOWS.md F3',
 });
+// M8: Tamil locale, branding pass 2 and the Tanuvintech Home page (D: designed from N1, not a copy of the reference page).
+const M8_TA = 'tests/e2e/specs/m8-tamil.spec.ts';
+const M8_BRAND = 'tests/e2e/specs/m8-brand-runtime.spec.ts';
+const M8_UNIT = 'ui/src/app/tvt/home/tvt-home-core.test.mjs';
+Object.assign(CLOSED, {
+  'N1 Home (/home)': ['closed (M8)', M8_TA + ' (cards, empty and loaded states, English and Tamil); ' + M8_UNIT],
+  'GET /api/dashboard/home': ['closed (M8)', M8_TA + ' (no home dashboard: the Tanuvintech Home page is shown)'],
+  'GET /api/user/dashboards': ['closed (M8)', M8_TA + ' (Dashboards card, last viewed and starred)'],
+});
+Object.assign(NOTES_M6, {
+  'N1 Home (/home)': 'M8: cards Alarms, Dashboards, Devices, Activity, Get started, Notifications, Quick links, Usage; AI prompt, IoT Hub, mobile app, billing and Customize home left out (tvt_m8_home_skipped)',
+  'GET /api/user/settings/GETTING_STARTED': 'M8: Get started marks are kept in the browser (localStorage), not in user settings (tvt_m8_home_skipped)',
+  'GET /api/user/settings/QUICK_LINKS': 'M8: fixed quick links, not editable (tvt_m8_home_skipped)',
+  'GET /api/usage': 'M8: the Home Usage card counts entities with the list endpoints; /api/usage not used',
+});
 const NOTES_M5 = ({
   'SCADA symbols (+5 packs)': 'not installed; removed from existing databases at start (M5, docs/WIDGETS.md)',
   'Edge widgets': 'not installed (M5, docs/WIDGETS.md)',
@@ -250,7 +265,7 @@ const NOTES_M5 = ({
   'Files': 'no such bundle in the CE base (M5, docs/WIDGETS.md)',
   'Advanced analytics bundle': 'no such bundle in the CE base',
   'Device Emulator': 'no such bundle in the CE base',
-  'GET /api/dashboard/home': 'served by CE; not exercised by an M5 test',
+  'GET /api/dashboard/home': 'served by CE; a configured home dashboard replaces the Tanuvintech Home page (M8)',
   'GET /api/dashboards/all': 'served by CE (tenant dashboards list); not exercised by an M5 test',
   'F5 Dashboard build (O) + public share (D)': 'public share designed, not observed (unk_edb4f1ce); see SECURITY.md §4b',
 });
@@ -325,6 +340,15 @@ const unknowns = [
   ['tvt_m7_cf_types', 'low', 'CE 4.3 has seven calculated-field types. ARCHITECTURE.md §4 scopes calc-fields to Simple and Script; Alarm (alarm rules) is the third type kept. Geofencing, Propagation, Related entities aggregation and Time series data aggregation are not offered and are refused on save (400). Owner decision if any of them should be IN.', 'TvtCalculatedFieldScope.java; ' + CF_IT + '#outOfScopeTypesAndInvalidBodiesAreRefused; ui/src/app/tvt/features.ts'],
   ['tvt_m7_dialogs_vs_reference', 'low', 'The calculated-field and alarm-rule dialogs are the CE 4.3 components. Every label observed on the reference (bundle-07/08: Create new calculated field, argument pop-up fields, Process right away, Use latest timestamp; Create new alarm rule, Trigger conditions, Active all the time, Clear condition, Advanced settings, Argument filters) exists in them. Not compared: field order, the entity picker (the reference shows Entity type + Device profile, CE a combined entity selector), Add from IoT Hub (hidden, IoT Hub OUT), and the four out-of-scope calculated-field types (hidden).', 'FLOWS.md F3, F4; ' + F4 + '; ' + AR_E2E],
   ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
+  // Found in M8 (designed, not observed).
+  ['tvt_m8_ta_review', 'high', 'All ta_IN strings (4,505 keys) are machine drafts and NOT reviewed. The UI must not present them as reviewed; the owner (a Tamil reader) or a translator reviews them with docs/i18n/ta_IN-review.tsv.', 'docs/i18n/ta_IN-review.md; tools/i18n/ta-in-check.mjs (CI missing-key check)'],
+  ['tvt_m8_ta_scope', 'medium', 'Which en_US keys need Tamil: ui/i18n/ta_IN.scope.json leaves out keys of OUT features (Edge, SCADA, PE, mobile app and others) and values that stay the same in Tamil (protocol, product and language names). Out-of-scope screens fall back to English.', 'ui/i18n/ta_IN.scope.json; tools/i18n/ta-in-check.mjs'],
+  ['tvt_m8_ta_phase2', 'low', 'Not translated in M8: widget settings help (src/assets/help/*), server-side mail templates and notification texts, rule-node descriptions from the server, and CE JSON home dashboards (sysadmin). They stay English.', 'docs/i18n/ta_IN-review.md'],
+  ['tvt_m8_home_skipped', 'low', 'Home cards on the reference that Tanuvintech leaves out: AI prompt, IoT Hub, Mobile app, billing / Upgrade, Customize home, the Usage card API-call toggle and limits. Get started marks are kept per browser (localStorage), not per user on the server. The Devices table shows Added (created time) because DeviceInfo has no last-activity field.', 'ui/src/app/tvt/home/'],
+  ['tvt_m8_api_identifiers', 'low', 'Upstream names that are identifiers, not branding, remain in API responses: org.thingsboard.* Java class names (rule-node clazz), OpenAPI schema names such as ThingsboardErrorResponse, the SCADA XML namespace, the swagger group name and upstream source links in the code-editor completions (widget and script editors). Renaming them would break the API and stored rule chains.', 'tests/e2e/specs/m8-brand-runtime.spec.ts (excluded explicitly); tools/brand-check/allowlist.txt'],
+  ['tvt_m8_datepicker_locale', 'low', 'The Material date picker keeps MAT_DATE_LOCALE en-GB; dates and numbers in tables, cards and pipes follow the UI language (Tamil month and day names, Western digits).', 'ui/src/app/tvt/i18n/tvt-locale.ts'],
+  ['tvt_m8_gateway_sync_off', 'medium', 'CE downloads the gateway widgets, the gateway extension module and the gateways dashboard from the upstream GitHub repository at start and every 24 h (DashboardSyncService), replacing the local copies and bringing back the upstream product name. Tanuvintech turns it off by default; gateway widget updates now come with Tanuvintech releases. Turning it on (TB_GATEWAY_DASHBOARD_SYNC_ENABLED=true) restores upstream texts.', 'backend/application/src/main/resources/thingsboard.yml; tests/e2e/specs/m8-brand-runtime.spec.ts'],
+  ['tvt_m8_existing_db_text', 'low', 'Databases created before M8 keep the old product name in data they already hold (system widget descriptions, the stored mail sender name) until the system widgets are reloaded (upgrade) or the owner edits them. New installs get the Tanuvintech text.', 'OPERATIONS.md (upgrade); CHANGELOG M8'],
 ];
 
 const cnt = (k, v) => rows.filter(r => r[k] === v).length;

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: dates and numbers follow the UI language (Tamil locale, M8).
 import { environment as env } from '@env/environment';
+import { applyTvtLocale } from '@app/tvt/i18n/tvt-locale';
 import { TranslateService } from '@ngx-translate/core';
 import _moment from 'moment';
 import { Observable } from 'rxjs';
@@ -25,6 +27,7 @@ export function updateUserLang(translate: TranslateService, document: Document, 
   }
   document.documentElement.lang = detectedSupportedLang.replace('_', '-');
   _moment.locale([detectedSupportedLang]);
+  applyTvtLocale(detectedSupportedLang);
   return translate.use(detectedSupportedLang);
 }
 

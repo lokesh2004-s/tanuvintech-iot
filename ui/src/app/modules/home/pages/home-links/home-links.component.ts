@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: showTvtHome for tenant administrators and customer users (M8).
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MenuService } from '@core/services/menu.service';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
@@ -7,6 +8,10 @@ import { MediaBreakpoints } from '@shared/models/constants';
 import { HomeSection } from '@core/services/menu.models';
 import { ActivatedRoute } from '@angular/router';
 import { HomeDashboard } from '@shared/models/dashboard.models';
+import { Store } from '@ngrx/store';
+import { AppState } from '@core/core.state';
+import { getCurrentAuthUser } from '@core/auth/auth.selectors';
+import { Authority } from '@shared/models/authority.enum';
 
 @Component({
     selector: 'tb-home-links',
@@ -23,14 +28,17 @@ export class HomeLinksComponent implements OnInit {
 
   homeDashboard: HomeDashboard = this.route.snapshot.data.homeDashboard;
 
+  showTvtHome = [Authority.TENANT_ADMIN, Authority.CUSTOMER_USER].includes(getCurrentAuthUser(this.store)?.authority);
+
   constructor(private menuService: MenuService,
               public breakpointObserver: BreakpointObserver,
               private cd: ChangeDetectorRef,
-              private route: ActivatedRoute) {
+              private route: ActivatedRoute,
+              private store: Store<AppState>) {
   }
 
   ngOnInit() {
-    if (!this.homeDashboard) {
+    if (!this.homeDashboard && !this.showTvtHome) {
       this.updateColumnCount();
       this.breakpointObserver
         .observe([MediaBreakpoints.lg, MediaBreakpoints['gt-lg']])

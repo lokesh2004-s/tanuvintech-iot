@@ -15,7 +15,7 @@
 //   - a "Powered by" credit (except "powered by Tanuvintech")
 //   - the upstream logo and favicon files, matched by SHA-256 or by file name
 // What is only reported: the lower-case identifier "thingsboard" inside code (API paths, CSS classes,
-// internal names). It is not visible branding; renaming it is tracked for branding pass 2 (M8).
+// internal names). It is not visible branding; M8 keeps it: Java class names, upstream source links in code-editor completions (LEDGER tvt_m8_api_identifiers).
 // Legal notices (LICENSE, NOTICE, 3rdpartylicenses.txt, and upstream "SPDX-FileCopyrightText" header lines)
 // are exempt: Apache-2.0 requires keeping that attribution.
 
@@ -89,11 +89,11 @@ function snippet(text, index, length) {
   return text.slice(start, index + length + 40).replace(/\s+/g, ' ');
 }
 
-export function scan(distDir, allowRules = []) {
+export function scan(distDir, allowRules = [], { extraText = null, prefix = '' } = {}) {
   const findings = [];
   const identifiers = new Map();
   for (const file of walk(distDir)) {
-    const rel = relative(distDir, file).split(sep).join('/');
+    const rel = prefix + relative(distDir, file).split(sep).join('/');
     const name = basename(file);
     if (LEGAL_FILES.test(name)) continue;
     const buf = readFileSync(file);
@@ -103,7 +103,7 @@ export function scan(distDir, allowRules = []) {
     } else if (LOGO_NAME_PATTERN.test(name)) {
       findings.push({ file: rel, rule: 'logo', match: name, context: 'file name' });
     }
-    if (!TEXT_EXT.test(name)) continue;
+    if (!TEXT_EXT.test(name) && !(extraText && extraText.test(name))) continue;
     const text = buf.toString('utf8');
     for (const { id, re } of NAME_PATTERNS) {
       re.lastIndex = 0;
@@ -121,9 +121,55 @@ export function scan(distDir, allowRules = []) {
   return { findings, identifiers };
 }
 
+/**
+ * Server-side sources whose text reaches users (M8): email templates and subjects, data the server
+ * loads into the database and returns from its API (widget bundles, widget types, dashboards, OAuth2
+ * templates), and the nginx error and /docs pages. Paths are relative to the repository root.
+ */
+export const SOURCE_DIRS = [
+  'backend/application/src/main/resources/templates',
+  'backend/application/src/main/resources/i18n',
+  'backend/application/src/main/data/json/system',
+  'backend/application/src/main/data/resources/dashboards',
+  'backend/application/src/main/data/resources/js_extensions',
+  'deploy/nginx/errors',
+  'deploy/nginx/docs',
+];
+const SOURCE_TEXT_EXT = /\.(?:ftl|properties)$/i;
+
+/** Scan SOURCE_DIRS under repoRoot. Finding paths are repository-relative. */
+export function scanSources(repoRoot, allowRules = []) {
+  const findings = [];
+  const identifiers = new Map();
+  for (const dir of SOURCE_DIRS) {
+    const abs = join(repoRoot, dir);
+    if (!existsSync(abs)) {
+      findings.push({ file: dir, rule: 'missing', match: dir, context: 'source directory not found' });
+      continue;
+    }
+    const r = scan(abs, allowRules.map((a) => a), { extraText: SOURCE_TEXT_EXT, prefix: dir + '/' });
+    findings.push(...r.findings);
+    for (const [k, v] of r.identifiers) identifiers.set(k, v);
+  }
+  return { findings, identifiers };
+}
+
 function main(argv) {
   const args = argv.slice(2);
   const json = args.includes('--json');
+  if (args.includes('--sources')) {
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    const root = resolve(here, '..', '..');
+    const allowFile = join(here, 'allowlist.txt');
+    const rules = existsSync(allowFile) ? parseAllowlist(readFileSync(allowFile, 'utf8')) : [];
+    const { findings } = scanSources(root, rules);
+    if (json) console.log(JSON.stringify({ sources: SOURCE_DIRS, findings }, null, 2));
+    else {
+      for (const f of findings) console.log(`FAIL ${f.rule.padEnd(10)} ${f.file}: "${f.match}"  …${f.context}…`);
+      console.log(`tb-brand-check --sources: ${findings.length} finding(s) in ${SOURCE_DIRS.length} server-side source directories`);
+    }
+    return findings.length ? 1 : 0;
+  }
   const allowIdx = args.indexOf('--allowlist');
   const here = fileURLToPath(new URL('.', import.meta.url));
   const allowFile = allowIdx >= 0 ? args[allowIdx + 1] : join(here, 'allowlist.txt');
@@ -141,7 +187,7 @@ function main(argv) {
   } else {
     for (const f of findings) console.log(`FAIL ${f.rule.padEnd(10)} ${f.file}: "${f.match}"  …${f.context}…`);
     console.log(`tb-brand-check: ${findings.length} finding(s) in ${dist}`);
-    console.log(`tb-brand-check: ${idTotal} lower-case "thingsboard" identifier(s) in ${identifiers.size} file(s) (reported, not failing; branding pass 2)`);
+    console.log(`tb-brand-check: ${idTotal} lower-case "thingsboard" identifier(s) in ${identifiers.size} file(s) (reported, not failing; identifiers, LEDGER tvt_m8_api_identifiers)`);
   }
   return findings.length ? 1 : 0;
 }

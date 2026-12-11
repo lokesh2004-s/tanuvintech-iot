@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: LOCALE_ID follows the UI language (Tamil locale, M8).
 import { BrowserModule } from '@angular/platform-browser';
+import { TVT_LOCALE_PROVIDERS } from '@app/tvt/i18n/tvt-locale';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgModule } from '@angular/core';
 
@@ -59,7 +61,8 @@ export class PageNotFoundRoutingModule { }
     PageNotFoundRoutingModule
   ],
   providers: [
-    { provide: UrlSerializer, useClass: TbUrlSerializer }
+    { provide: UrlSerializer, useClass: TbUrlSerializer },
+    ...TVT_LOCALE_PROVIDERS
   ],
   bootstrap: [AppComponent]
 })

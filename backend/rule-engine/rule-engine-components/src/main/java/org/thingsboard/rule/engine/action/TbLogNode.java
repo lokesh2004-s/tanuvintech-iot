@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026 (M8): upstream product name removed from user-visible text.
 package org.thingsboard.rule.engine.action;
 
 import com.google.common.util.concurrent.FutureCallback;
@@ -28,7 +29,7 @@ import java.util.Objects;
         name = "log",
         configClazz = TbLogNodeConfiguration.class,
         nodeDescription = "Log incoming messages using JS script for transformation Message into String",
-        nodeDetails = "Transform incoming Message with configured JS function to String and log final value into Thingsboard log file. " +
+        nodeDetails = "Transform incoming Message with configured JS function to String and log final value into the server log file. " +
                 "Message payload can be accessed via <code>msg</code> property. For example <code>'temperature = ' + msg.temperature ;</code>. " +
                 "Message metadata can be accessed via <code>metadata</code> property. For example <code>'name = ' + metadata.customerName;</code>.",
         configDirective = "tbActionNodeLogConfig",

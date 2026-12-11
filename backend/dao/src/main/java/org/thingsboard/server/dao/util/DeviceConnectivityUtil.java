@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026 (M8): upstream product name removed from user-visible text.
 package org.thingsboard.server.dao.util;
 
 import org.springframework.core.io.ByteArrayResource;
@@ -104,7 +105,7 @@ public class DeviceConnectivityUtil {
             dockerComposeBuilder.append("version: '3.4'\n");
         }
         dockerComposeBuilder.append("services:\n");
-        dockerComposeBuilder.append("  # ThingsBoard IoT Gateway Service Configuration\n");
+        dockerComposeBuilder.append("  # IoT Gateway Service Configuration\n");
         dockerComposeBuilder.append("  tb-gateway:\n");
         dockerComposeBuilder.append("    image: thingsboard/tb-gateway:").append(gatewayImageVersion).append("\n");
         dockerComposeBuilder.append("    container_name: ").append(params.containerName()).append("\n");

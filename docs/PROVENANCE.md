@@ -102,6 +102,16 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `dao/src/main/java/org/thingsboard/server/dao/service/validator/CalculatedFieldDataValidator.java` | M7: only the calculated-field types in `TvtCalculatedFieldScope` (Simple, Script, Alarm) can be saved |
 | `application/src/main/java/org/thingsboard/server/controller/CalculatedFieldController.java` | M7: out-of-scope calculated-field types refused (400) before any lookup |
 
+| `application/src/main/resources/templates/*.ftl` (10 mail templates) | M8: Tanuvintech name, header and teal colour; upstream image links removed |
+| `application/src/main/resources/i18n/messages.properties` | M8: mail subjects say Tanuvintech |
+| `application/src/main/resources/thingsboard.yml` | M8: Swagger title, description, contact and licence say Tanuvintech |
+| `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | M8: default mail sender name Tanuvintech |
+| `UpdateMessage.java`, `EntityExportData.java`, `DeviceConnectivityUtil.java`, `TbLogNode.java` | M8: product name in user-visible strings |
+| `application/src/main/java/org/thingsboard/server/service/component/AnnotationComponentDiscoveryService.java` | M8: rule-node help links (`docUrl`) point at the local `/docs` |
+| `application/src/main/resources/thingsboard.yml` | M8: gateway dashboard sync from the upstream repository off by default (`TB_GATEWAY_DASHBOARD_SYNC_ENABLED`) |
+| `application/src/main/data/resources/js_extensions/gateway-management-extension.js` | M8: product name in the gateway widgets' display strings (all languages); gateway configuration keys unchanged. Minified third-party bundle, no comment possible; recorded here |
+| `application/src/main/data/json/system/widget_bundles/{edge_widgets,gateway_widgets}.json`, `widget_types/{edge_quick_overview,mobile_app_qr_code,rpc_remote_shell,rpc_debug_terminal}.json`, `github_config.json`, `gateways_dashboard.json` | M8: product name in descriptions and help text (JSON has no comment; recorded here) |
+
 ## Added files
 
 | File |

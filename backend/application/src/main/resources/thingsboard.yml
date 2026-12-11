@@ -1445,7 +1445,8 @@ transport:
     dashboard:
       sync:
         # Enable/disable gateways dashboard sync with git repository
-        enabled: "${TB_GATEWAY_DASHBOARD_SYNC_ENABLED:true}"
+        # Modified by Tanuvintech 2026 (M8): off by default. On, it downloads the gateway widgets and dashboard from the upstream repository and replaces the local (Tanuvintech-branded) copies.
+        enabled: "${TB_GATEWAY_DASHBOARD_SYNC_ENABLED:false}"
         # URL of gateways dashboard repository
         repository_url: "${TB_GATEWAY_DASHBOARD_SYNC_REPOSITORY_URL:https://github.com/thingsboard/gateway-management-extensions-dist.git}"
         # Branch of gateways dashboard repository to work with
@@ -1696,22 +1697,23 @@ swagger:
   security_path_regex: "${SWAGGER_SECURITY_PATH_REGEX:/api/.*}"
   # Nonsecurity API path match pattern of swagger UI links
   non_security_path_regex: "${SWAGGER_NON_SECURITY_PATH_REGEX:/api/(?:noauth|v1)/.*}"
+  # Modified by Tanuvintech 2026: API doc title, description, contact and licence link (branding pass 2, M8).
   # The title on the API doc UI page
-  title: "${SWAGGER_TITLE:ThingsBoard REST API}"
+  title: "${SWAGGER_TITLE:Tanuvintech REST API}"
   # The description on the API doc UI page
-  description: "${SWAGGER_DESCRIPTION: ThingsBoard open-source IoT platform REST API documentation.}"
+  description: "${SWAGGER_DESCRIPTION:Tanuvintech IoT platform REST API documentation.}"
   contact:
     # The contact name on the API doc UI page
-    name: "${SWAGGER_CONTACT_NAME:ThingsBoard team}"
+    name: "${SWAGGER_CONTACT_NAME:Tanuvintech}"
     # The contact URL on the API doc UI page
-    url: "${SWAGGER_CONTACT_URL:https://thingsboard.io}"
-    # The contact email on the API doc UI page
-    email: "${SWAGGER_CONTACT_EMAIL:info@thingsboard.io}"
+    url: "${SWAGGER_CONTACT_URL:/docs}"
+    # The contact email on the API doc UI page (empty: none shown)
+    email: "${SWAGGER_CONTACT_EMAIL:}"
   license:
     # The license title on the API doc UI page
     title: "${SWAGGER_LICENSE_TITLE:Apache License Version 2.0}"
     # Link to the license body on the API doc UI page
-    url: "${SWAGGER_LICENSE_URL:https://github.com/thingsboard/thingsboard/blob/master/LICENSE}"
+    url: "${SWAGGER_LICENSE_URL:https://www.apache.org/licenses/LICENSE-2.0}"
   # The version of the API doc to display. Default to the package version.
   version: "${SWAGGER_VERSION:}"
   # The group name (definition) on the API doc UI page.

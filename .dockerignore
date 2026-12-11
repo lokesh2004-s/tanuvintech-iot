@@ -9,6 +9,7 @@
 !deploy/nginx/tvt.conf
 !deploy/nginx/tvt-log.conf
 !deploy/nginx/docs
+!deploy/nginx/errors
 !ui/target/generated-resources/public
 !deploy/server/sql
 !deploy/nginx/tvt-prod.conf.template
