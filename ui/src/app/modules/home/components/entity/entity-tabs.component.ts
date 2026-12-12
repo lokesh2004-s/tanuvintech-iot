@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the Version control tab is left out (D9, tvt/features.ts).
 import { BaseData, HasId } from '@shared/models/base-data';
 import { PageComponent } from '@shared/components/page.component';
 import { AfterViewInit, Directive, inject, Input, OnInit, QueryList, ViewChildren } from '@angular/core';
@@ -18,6 +19,7 @@ import { AttributeScope, LatestTelemetry } from '@shared/models/telemetry/teleme
 import { NULL_UUID } from '@shared/models/id/has-uuid';
 import { UntypedFormGroup } from '@angular/forms';
 import { PageLink } from '@shared/models/page/page-link';
+import { tvtFeatureFlags } from '@app/tvt/features';
 
 @Directive()
 // eslint-disable-next-line @angular-eslint/directive-class-suffix
@@ -47,6 +49,9 @@ export abstract class EntityTabsComponent<T extends BaseData<HasId>,
   entityValue: T;
 
   entitiesTableConfigValue: C;
+
+  // before entityTabs: queries refresh in this order, and entityTabs.changes reads this one
+  @ViewChildren('versionControlTab') private tvtVersionControlTabs: QueryList<MatTab>;
 
   @ViewChildren(MatTab) entityTabs: QueryList<MatTab>;
 
@@ -97,12 +102,17 @@ export abstract class EntityTabsComponent<T extends BaseData<HasId>,
   }
 
   ngAfterViewInit(): void {
-    this.entityTabsSubject.next(this.entityTabs.toArray());
+    this.entityTabsSubject.next(this.tvtVisibleTabs());
     this.entityTabs.changes.subscribe(
       () => {
-        this.entityTabsSubject.next(this.entityTabs.toArray());
+        this.entityTabsSubject.next(this.tvtVisibleTabs());
       }
     );
+  }
+
+  private tvtVisibleTabs(): MatTab[] {
+    const hidden = tvtFeatureFlags.versionControl ? [] : this.tvtVersionControlTabs.toArray();
+    return this.entityTabs.filter(tab => !hidden.includes(tab));
   }
 
   resolveTabIndex(tab: string): number {

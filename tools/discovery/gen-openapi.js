@@ -10,6 +10,16 @@ const eps = (Array.isArray(api.endpoints) ? api.endpoints : Object.values(api.en
   .filter(e => !/^\/api\/(analytics|billing)\//.test(e.path)) // vendor telemetry / Cloud billing: out of scope
   .sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 
+// Observed on the reference but not served here: the feature is OUT, or CE 4.3 has another path for it (docs/LEDGER.md).
+// TvtCrossTenantIsolationIT fails when a mark differs from what the server really serves.
+const NOT_SERVED = {
+  '/api/ai/chats': 'AI assistant is OUT', '/api/ai/chats/status': 'AI assistant is OUT', '/api/ai/resources/config': 'AI assistant is OUT',
+  '/api/ai/solution/infos': 'AI assistant is OUT', '/api/customMenu': 'custom menu is OUT', '/api/mobile/qr/merged': 'mobile app is OUT',
+  '/api/ownerInfo/{entityType}/{id}': 'D11: no entity groups or owners', '/api/ownerInfos': 'D11: no entity groups or owners',
+  '/api/permissions/allowedPermissions': 'roles and group permissions are OUT (D11)', '/api/reportTemplateInfos/all': 'reports are OUT',
+  '/api/resources/{id}/preview': 'CE 4.3 uses /api/images/{type}/{key}/preview', '/api/translation/full/en_US': 'translations are static files of the UI',
+  '/api/versions/published': 'IoT Hub is OUT', '/api/whiteLabel/whiteLabelParams': 'D10: white labeling is OUT',
+};
 const q = s => (/^[\w.\/{}-]+$/.test(s) ? s : JSON.stringify(s));
 const ind = n => '  '.repeat(n);
 
@@ -51,6 +61,7 @@ L.push('# (REA capture_browser_scenario, 2026-12-09). Request bodies are value-f
 L.push('# not captured (response_body: false), so responses are documented as status codes only.');
 L.push('# Designed-but-unobserved endpoints (auth/login, telemetry ingest, alarm-rule save, ...) are listed in');
 L.push('# docs/LEDGER.md and docs/DEVICE_API.md, NOT here.');
+L.push('# x-tvt-served: whether this server serves the operation (checked by TvtCrossTenantIsolationIT); x-tvt-reason: why not.');
 L.push('openapi: 3.0.3');
 L.push('info:');
 L.push('  title: Tanuvintech IoT Platform REST API (observed reference surface)');
@@ -88,6 +99,8 @@ for (const p of Object.keys(byPath)) {
     L.push('      tags: [' + tagOf(p) + ']');
     L.push('      summary: ' + JSON.stringify(`${e.method} ${p}`));
     L.push('      x-provenance: observed');
+    L.push('      x-tvt-served: ' + !NOT_SERVED[p]);
+    if (NOT_SERVED[p]) L.push('      x-tvt-reason: ' + JSON.stringify(NOT_SERVED[p]));
     L.push('      x-seen-on: ' + JSON.stringify(e.seen_on || []));
     L.push('      x-evidence: ' + JSON.stringify((e.evidence || []).map(x => x.slice(0, 19))));
     const params = [];

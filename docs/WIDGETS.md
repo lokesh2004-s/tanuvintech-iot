@@ -2,7 +2,7 @@
 
 Status: implemented in M5. The dashboard engine, the widget editor and the system widget library are the CE
 v4.3.1.9 ones (`ui/`, `backend/application/src/main/data/json/system/`). This page records the library's
-**scope**, the **map keys** and the **CSP** facts. The public share is in [SECURITY.md](SECURITY.md#public-dashboards).
+**scope**, the **map keys** and the **CSP** facts. The public share is in [SECURITY.md](SECURITY.md#4b-public-dashboards-m5).
 
 ## Library scope
 
@@ -77,7 +77,7 @@ production CSP, with and without `'unsafe-eval'`. The result is recorded in OPER
   under the production CSP with **0 CSP violations and 0 widget errors**.
 - `'unsafe-eval'` stays. Without it the same dashboard logs 175 blocked `eval` calls and **all 20 widgets fail**
   ("Widget Error"). The widget engine compiles each widget's component and JavaScript at runtime. Removing it would
-  mean precompiling widgets, which is not planned before M9.
+  mean precompiling widgets, which is not planned.
 - Google map layers load `https://maps.googleapis.com`, which `script-src 'self'` blocks. If you use them, set
   `TVT_CSP_SCRIPT_SRC_EXTRA=https://maps.googleapis.com`. Only `https://host` sources are accepted. Tiles from
   OpenStreetMap, HERE and others are images, which `img-src https:` already allows.

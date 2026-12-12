@@ -79,6 +79,18 @@ For a first dry run, set `TVT_LETSENCRYPT_STAGING=true`. You get an untrusted ce
 production rate limits (5 failed validations per hour, 5 duplicate certificates per week) stay untouched. Then follow
 §3.3 to switch to a real certificate.
 
+These have working defaults; change them only if the host needs it. Every other variable is explained where it is used
+in this document or in [SECURITY.md](SECURITY.md), and in the comments of `deploy/.env.example`.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TVT_HTTP_PORT`, `TVT_HTTPS_PORT`, `TVT_MQTT_PORT`, `TVT_MQTTS_PORT` | 80, 443, 1883, 8883 | Host ports |
+| `TVT_DB_NAME`, `TVT_DB_USER` | `tanuvintech` | Database and its owner, created on the first start; do not change them later |
+| `TVT_CERTS_DIR` | `./certs` | Certificates on the host, relative to `deploy/` |
+| `TVT_IMAGE_TAG` | `prod` | Tag of the locally built images |
+| `TVT_JAVA_OPTS` | 1 GB to 2.5 GB heap, G1 | JVM options; the 2.5 GB heap fits the 3.5 GB container limit |
+| `TVT_BACKUP_ON_START` | `true` | Take a dump and a base backup on the first start when none exist |
+| `TVT_SECURITY_LOCKOUT_DURATION_SECONDS` | `900` | How long a locked user name stays locked (SECURITY.md §2) |
 ### 2.4 Start
 
 ```sh
@@ -371,7 +383,7 @@ If the disk fills up anyway:
 
 PostgreSQL stops accepting writes when its volume is full. Act at 80 %.
 
-### 6.1 Telemetry retention, compression and aggregates (M9)
+### 6.1 Telemetry retention, compression and aggregates (M9, M10)
 
 `tvt-server` applies `deploy/server/sql/tvt-timescale-policies.sql` at every start. The SQL is idempotent:
 changing a variable and restarting is enough.
@@ -382,14 +394,25 @@ changing a variable and restarting is enough.
 | `TVT_TS_RETENTION_DAYS` | `365` | Raw chunks older than this are dropped. `0` keeps raw data forever. |
 | `TVT_TS_CAGGS` | `on` | Hourly and daily continuous aggregates `ts_kv_1h` and `ts_kv_1d` (avg, min, max, sum and count of numeric values per entity and key). `off` removes their jobs and keeps the data. |
 | `TVT_TS_CAGG_RETENTION_DAYS` | `730` | Aggregate buckets older than this are dropped. `0` keeps them forever. At least 8. |
+| `TVT_TS_AGGREGATES_READ` | `expired` | When charts read the aggregates: `expired`, `long-range` or `off` (below). |
 
 Aggregate jobs: `ts_kv_1h` refreshes every 30 minutes and `ts_kv_1d` every hour, over the last 3 days (data older
 than 3 days that arrives late is not picked up; refresh by hand, below). Both are compressed after 7 days. The
 aggregates outlive the raw data: with the defaults you keep one year of raw values and two years of hourly and daily
 statistics.
 
-The CE charts do not read the aggregates yet; they still aggregate raw data, so a chart over more than 365 days
-shows only the raw year (`tvt_m9_cagg_not_queried`). Query them with SQL:
+Charts and every other aggregated query (Average, Min, Max, Sum, Count with a grouping interval) read the aggregates as
+`TVT_TS_AGGREGATES_READ` says:
+
+| Value | Behaviour |
+|---|---|
+| `expired` (default) | Only the part of the range older than `TVT_TS_RETENTION_DAYS` comes from the aggregates, so a two-year chart works after the raw year is dropped. Everything inside the raw retention stays exact. |
+| `long-range` | Also ranges of 7 days or more whose start and grouping interval are whole hours; the last 3 days stay raw. Faster for month and year charts, but data that arrives more than 3 days late is missing until the aggregates are refreshed by hand. |
+| `off` | Raw data only. |
+
+Limits: numeric keys only (text keys and raw "None" queries end at the raw retention), grouping of one hour or more, and
+a start that is not on a whole hour is rounded to it. Deleting a device's telemetry also deletes its aggregate rows.
+Tested in `TvtChartAggregatesIT`. The aggregates can also be read with SQL:
 
 ```sh
 dc exec postgres psql -U tanuvintech -c "select to_timestamp(bucket/1000) as hour, avg_v, max_v, cnt from ts_kv_1h where entity_id = '<device id>' and key = (select key_id from key_dictionary where key = 'temperature') order by bucket desc limit 24"
@@ -398,8 +421,12 @@ dc exec postgres psql -U tanuvintech -c "select to_timestamp(bucket/1000) as hou
 One-off jobs:
 
 ```sh
-# Rebuild the aggregates for all data (after a restore from an old dump, or after late data older than 3 days)
-dc exec postgres psql -U tanuvintech -c "CALL refresh_continuous_aggregate('ts_kv_1h', NULL, NULL)" -c "CALL refresh_continuous_aggregate('ts_kv_1d', NULL, NULL)"
+# Refresh the aggregates for the last 364 days (after a restore from an old dump, or after data older than 3 days
+# arrived late). Keep the window inside TVT_TS_RETENTION_DAYS: refreshing a period whose raw data was already dropped
+# can empty its aggregates, and they are then the only copy.
+dc exec postgres psql -U tanuvintech \
+  -c "CALL refresh_continuous_aggregate('ts_kv_1h', (extract(epoch from now() - interval '364 days') * 1000)::bigint, (extract(epoch from now()) * 1000)::bigint)" \
+  -c "CALL refresh_continuous_aggregate('ts_kv_1d', (extract(epoch from now() - interval '364 days') * 1000)::bigint, (extract(epoch from now()) * 1000)::bigint)"
 # Run a policy job now (job ids from the "Policy jobs ran" query in §6)
 dc exec postgres psql -U tanuvintech -c "CALL run_job(<job_id>)"
 ```
@@ -474,7 +501,7 @@ The three scripts use throwaway compose projects (`tvt-restoretest`, `tvt-smoke`
 the end (`KEEP=1` keeps it for inspection). They need about 2 GB of free RAM for Docker. The smoke test also needs
 the built jar and UI.
 
-## 9. Load test (M4)
+## 9. Load test (M4, re-run in M10: §9.5)
 
 Run on 2026-12-10 with `node simulator/loadtest/loadtest.mjs` (profile `100@3600,500@300,100@300`, 1,000 devices:
 800 MQTT and 200 HTTP, 4 keys per message, values from a random walk). The driver starts a throwaway compose project
@@ -595,7 +622,41 @@ off-site copy (§4.4), is needed before the first year fills. Owner decision, re
 - **Not measured in M4:** ingest-to-WebSocket latency (measured in M5, §10), the back-pressure gate under a real overload (the 500 msg/s
   burst never reached it; `TvtDeviceApiIT` tests it), MQTTS, and a production host.
 
-## 10. Live update latency (M5)
+### 9.5 Re-run in M10 (2026-12-12)
+
+Same driver, devices and scaling as above, with the M10 server (audit log, rate limits, metrics and continuous
+aggregates on, TimescaleDB 2.32.3). Two runs on the same day: A with a 20-minute steady phase
+(`100@1200,500@300,100@300`), then **B with the full hour** (`100@3600,500@300,100@300`, 14:14 to 15:24 UTC). The PC was on
+mains power with sleep off; neither run had a stall (no gap over 30 s between probe rows). The local development stack of
+this PC (about 0.7 GB) ran next to both in the same 3.8 GB Docker VM.
+
+| | M4 | M10 run A | **M10 run B** |
+|---|---|---|---|
+| Steady 100 msg/s: valid time | 30.2 min in two windows | 20 min | **60 min, uninterrupted** |
+| Messages sent / acked / failed | 187,415 / 187,332 / 82 | 119,998 / 119,998 / 0 | 359,999 / 359,999 / **0** |
+| Ingest-to-storage p50 / p99 / max | 103 / 207 / 609 ms | 94 / 192 / 244 ms | 103 / **211** / 1,731 ms |
+| Device ack p99 | 52 ms | 47 ms | 49 ms |
+| tvt-server CPU avg, memory max | not sampled | 33 %, 1,547 MiB | 30 %, 1,609 MiB of 1,800 |
+| PostgreSQL CPU avg, memory max | not sampled | 25 %, 292 MiB | 24 %, 521 MiB of 1,200 |
+| WAL written / archived gzip | 242 / 73 KB/s | 253 / 72 KB/s | 257 / 79 KB/s |
+| **Burst 500 msg/s, 5 min:** stored | 500.1 msg/s | 500.0 msg/s | **500.0 msg/s** |
+| Messages sent / acked / failed, HTTP 429 | 149,998 / 149,998 / 0, 0 | 149,997 / 149,997 / 0, 0 | 149,998 / 149,998 / **0**, 0 |
+| Ingest-to-storage p50 / p99 / max | 136 / 1,030 / 1,821 ms | 131 / 335 / 624 ms | 131 / **1,203** / 3,204 ms |
+| Device ack p99 | 178 ms | 122 ms | 75 ms |
+| tvt-server CPU avg / max | 54 % / 108 % | 64 % / 107 % | 60 % / 97 % |
+| PostgreSQL CPU avg / max | 100 % / 319 % | 99 % / 162 % | 93 % / 134 % |
+| **Cool-down 100 msg/s, 5 min:** p50 / p99 / max | 107 / 224 / 1,224 ms | 102 / 210 / 1,288 ms | 97 / 196 / 216 ms |
+| Compression: live / full day smooth / full day noisy | 22× / 34× / 21× | 20× / 34× / 22× | 23× / 34× / 22× |
+| Bytes per row: before / smooth / noisy | 165 / 5.0 / 8.1 | 171 / 5.0 / 7.9 | 171 / 5.0 / 7.9 |
+
+- The throughput targets hold for a continuous hour, and the sizing in §9.3 does not change.
+- Performance is the same as in M4, not better. The burst p99 differs between the two M10 runs (335 ms and 1,203 ms) with
+  the same p50; the cause of the slower tail was not investigated. Plan with about 1.2 s p99 and single rows at 3 s in a
+  burst on hardware like this.
+- WAL archive failures: 0.
+- Still not measured: the production host, the production memory settings, and a database that already holds months of
+  data. Repeat this on the production host before go-live (`tvt_m4_loadtest_partial`).
+## 10. Live update latency (M5, M10)
 
 Run on 2026-12-10 with `node simulator/loadtest/ws-latency.mjs` (profile `100@60,500@300,100@60`, 1,000 devices:
 800 MQTT and 200 HTTP, 4 keys, 5 % of the messages carry a `probe` key with the send time). It uses the same
@@ -617,6 +678,20 @@ Docker VM clock. Target (ARCHITECTURE.md): p99 under 2 s at 500 msg/s bursts.
 - The PC stayed awake for the whole run (about 10 minutes); no gaps.
 - Limits, as for §9: dev PC, memory about half of production, one subscriber. Many browsers on the same data were
   not tested; each adds one update per message per subscription (WEBSOCKET.md "Limits", `tvt_m5_ws_merge`).
+
+**Re-run in M10 (2026-12-12)**, same profile and scaling, twice, with the local development stack running next to it:
+
+| Phase | Run | Samples | p50 | p95 | p99 | max | p99 in M5 |
+|---|---|---|---|---|---|---|---|
+| 1 (warm-up), 100 msg/s, 60 s | A | 412 | 127 ms | 390 ms | 600 ms | 711 ms | 604 ms |
+| | B | 407 | 126 ms | 237 ms | 462 ms | 546 ms | |
+| 2 (burst), 500 msg/s, 300 s | A | 7,346 | 151 ms | 295 ms | **591 ms** | 1,023 ms | 509 ms |
+| | B | 7,490 | 153 ms | 326 ms | **718 ms** | 1,305 ms | |
+| 3, 100 msg/s, 60 s | A | 283 | 118 ms | 198 ms | 226 ms | 238 ms | 219 ms |
+| | B | 284 | 124 ms | 197 ms | 220 ms | 233 ms | |
+
+**Pass:** both burst p99 values are well under the 2 s target, and somewhat higher than in M5. Every probe message arrived
+at the WebSocket client (7,899 in run A, 8,037 in run B).
 
 ## 11. CSP check (M5)
 

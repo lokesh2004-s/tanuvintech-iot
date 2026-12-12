@@ -78,6 +78,10 @@ jobs:
         run: node --test tools/brand-check/tb-brand-check.test.mjs
       - name: tb-brand-check --sources (email templates, server data, nginx error and docs pages)
         run: node tools/brand-check/tb-brand-check.mjs --sources
+      - name: docs-check (links, paths, variables and tests named in the documentation exist)
+        run: node tools/docs-check/docs-check.mjs
+      - name: Ledger is generated and complete (every row has a test or a reason)
+        run: node tools/discovery/gen-ledger.js && git diff --exit-code docs/LEDGER.md
       - name: ta_IN missing-key report (fails on any missing in-scope key or placeholder mismatch)
         run: node tools/i18n/ta-in-check.mjs
       - name: M8 unit tests (missing-key check, language switch locale logic, Home page logic)

@@ -102,7 +102,7 @@ expect_eq "hourly aggregate counts every row" "63360" "$(psql_main 'select sum(c
 expect_eq "daily aggregate counts every row" "63360" "$(psql_main 'select sum(cnt) from ts_kv_1d')"
 for proc in policy_retention policy_compression; do
   job="$(psql_main "select job_id from timescaledb_information.jobs where proc_name = '$proc' and hypertable_name = 'ts_kv'")"
-  psql_main "call run_job($job)"
+  run_job "$job"
 done
 expect_eq "rows past retention dropped" "0" "$(psql_main 'select count(*) from ts_kv where ts < tvt_unix_now_ms() - 365::bigint * 86400000')"
 compressed="$(psql_main "select count(*) from timescaledb_information.chunks where hypertable_name = 'ts_kv' and is_compressed")"
@@ -111,7 +111,7 @@ check "chunks older than 7 days are compressed ($compressed compressed, $uncompr
 for v in ts_kv_1h ts_kv_1d; do
   for proc in policy_refresh_continuous_aggregate policy_compression policy_retention; do
     job="$(psql_main "select job_id from timescaledb_information.jobs where proc_name = '$proc' and hypertable_name = '$v'")"
-    psql_main "call run_job($job)"
+    run_job "$job"
   done
 done
 expect_eq "aggregate jobs ran without failure" "0" "$(psql_main "select count(*) from timescaledb_information.job_stats where hypertable_name in ('ts_kv', 'ts_kv_1h', 'ts_kv_1d') and last_run_status <> 'Success'")"

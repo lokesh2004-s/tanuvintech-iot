@@ -101,6 +101,31 @@ SELECT entity_id,
 WITH NO DATA;
 \endif
 
+-- M10: the server reads the aggregates for charts past the raw retention, so deleting telemetry must delete its buckets
+-- too. Hourly buckets inside [p_from, p_to) are removed; the daily buckets they touch are rebuilt from what is left.
+CREATE OR REPLACE FUNCTION tvt_delete_aggregates(p_entity uuid, p_key int, p_from bigint, p_to bigint) RETURNS void
+    LANGUAGE plpgsql AS $$
+DECLARE
+    h text;
+    d text;
+BEGIN
+    SELECT max(format('%I.%I', materialization_hypertable_schema, materialization_hypertable_name)) FILTER (WHERE view_name = 'ts_kv_1h'),
+           max(format('%I.%I', materialization_hypertable_schema, materialization_hypertable_name)) FILTER (WHERE view_name = 'ts_kv_1d')
+      INTO h, d FROM timescaledb_information.continuous_aggregates;
+    IF h IS NULL OR d IS NULL THEN
+        RETURN;
+    END IF;
+    EXECUTE format('DELETE FROM %s WHERE entity_id = $1 AND key = $2 AND bucket >= $3 AND bucket <= $4 - 3600000', h)
+        USING p_entity, p_key, p_from, p_to;
+    EXECUTE format('WITH gone AS (DELETE FROM %1$s WHERE entity_id = $1 AND key = $2 AND bucket > $3 - 86400000 AND bucket < $4 RETURNING bucket) '
+        || 'INSERT INTO %1$s (entity_id, key, bucket, avg_v, min_v, max_v, sum_v, cnt) '
+        || 'SELECT $1, $2, g.bucket, sum(h.sum_v) / nullif(sum(h.cnt), 0), min(h.min_v), max(h.max_v), sum(h.sum_v), sum(h.cnt)::bigint '
+        || 'FROM gone g JOIN ts_kv_1h h ON h.entity_id = $1 AND h.key = $2 AND h.bucket >= g.bucket AND h.bucket < g.bucket + 86400000 '
+        || 'GROUP BY g.bucket', d)
+        USING p_entity, p_key, p_from, p_to;
+END
+$$;
+
 DO $$
 DECLARE
     caggs     boolean := current_setting('tvt.caggs') = 'on';

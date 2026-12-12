@@ -21,9 +21,14 @@ export const tvtFeatureFlags = {
   /** D9 */ repositorySettings: false,
   /** D9 */ autoCommitSettings: false,
   /** D9 */ aiModels: false,
+  /** D9 (M10): the Version control tab of the entity drawers and the buttons of the dashboard and rule-chain editors. */
+  versionControl: false,
   /** D13 (M6): rule-node scripts are TBEL only; the JavaScript choice is not offered. The server refuses JavaScript
    *  unless TVT_SCRIPTS_JS_ENABLED=true (docs/RULE_NODES.md "Scripts"). */ jsScripts: false
 };
+
+/** D5 (M10): the 2FA settings page offers authenticator apps (TOTP) only; the server refuses the other providers. */
+export const tvtTwoFactorProviders: ReadonlyArray<string> = ['TOTP'];
 
 /**
  * M6 notification scope (docs/ARCHITECTURE.md §4): in-app (WEB) and email only. SMS, Slack, Microsoft Teams and

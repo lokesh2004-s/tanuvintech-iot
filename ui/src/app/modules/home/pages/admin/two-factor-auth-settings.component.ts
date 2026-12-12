@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech: TOTP issuer name is the Tanuvintech product name.
+// Modified by Tanuvintech 2026: only the providers the server accepts are offered (TOTP, D5; tvt/features.ts).
 import { TVT_BRAND } from '@app/tvt/brand';
+import { tvtTwoFactorProviders } from '@app/tvt/features';
 import { Component, DestroyRef, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { PageComponent } from '@shared/components/page.component';
 import { HasConfirmForm } from '@core/guards/confirm-on-exit.guard';
@@ -34,6 +36,7 @@ export class TwoFactorAuthSettingsComponent extends PageComponent implements OnI
 
   twoFaFormGroup: UntypedFormGroup;
   twoFactorAuthProviderType = TwoFactorAuthProviderType;
+  private readonly offeredProviders = Object.values(TwoFactorAuthProviderType).filter(type => tvtTwoFactorProviders.includes(type));
   twoFactorAuthProvidersData = twoFactorAuthProvidersData;
 
   notificationTargetConfigType = NotificationTargetConfigType;
@@ -141,7 +144,7 @@ export class TwoFactorAuthSettingsComponent extends PageComponent implements OnI
       minVerificationCodeSendPeriod: [30, [Validators.required, Validators.min(5), Validators.pattern(/^\d*$/)]],
       providers: this.fb.array([])
     });
-    Object.values(TwoFactorAuthProviderType).forEach(provider => {
+    this.offeredProviders.forEach(provider => {
       this.buildProvidersSettingsForm(provider);
     });
     this.twoFaFormGroup.get('verificationCodeCheckRateLimitEnable').valueChanges.pipe(
@@ -159,7 +162,10 @@ export class TwoFactorAuthSettingsComponent extends PageComponent implements OnI
       takeUntilDestroyed(this.destroyRef)
     ).subscribe((value: TwoFactorAuthProviderConfigForm[]) => {
       const activeProvider = value.filter(provider => provider.enable);
-      const indexBackupCode = Object.values(TwoFactorAuthProviderType).indexOf(TwoFactorAuthProviderType.BACKUP_CODE);
+      const indexBackupCode = this.offeredProviders.indexOf(TwoFactorAuthProviderType.BACKUP_CODE);
+      if (indexBackupCode < 0) {
+        return;
+      }
       if (!activeProvider.length ||
         activeProvider.length === 1 && activeProvider[0].providerType === TwoFactorAuthProviderType.BACKUP_CODE) {
         this.providersForm.at(indexBackupCode).get('enable').setValue(false, {emitEvent: false});
@@ -202,7 +208,7 @@ export class TwoFactorAuthSettingsComponent extends PageComponent implements OnI
     if (checkRateLimitNumber > 0) {
       this.getByIndexPanel(this.providersForm.length+1).open();
     }
-    Object.values(TwoFactorAuthProviderType).forEach((provider, index) => {
+    this.offeredProviders.forEach((provider, index) => {
       const findIndex = allowProvidersConfig.indexOf(provider);
       if (findIndex > -1) {
         processFormValue.providers.push(Object.assign(settings.providers[findIndex], {enable: true}));

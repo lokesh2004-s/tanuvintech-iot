@@ -285,7 +285,7 @@ ui:
   # Help parameters
   help:
     # Base URL for UI help assets
-    base-url: "${UI_HELP_BASE_URL:https://raw.githubusercontent.com/thingsboard/thingsboard-ui-help/release-4.3}"
+    base-url: "${UI_HELP_BASE_URL:/assets}" # Modified by Tanuvintech 2026 (M10): the help pages shipped with the UI; default was the upstream GitHub repository
 
 # Database telemetry parameters
 # Selects the storage backend (SQL, Cassandra, or TimescaleDB) for time-series and latest telemetry data.
@@ -2243,7 +2243,7 @@ mqtt:
       # For example, a jitter_factor of 0.15 means the actual delay may vary by up to ±15% of the base delay.
       jitter_factor: "${TB_MQTT_CLIENT_RETRANSMISSION_JITTER_FACTOR:0.15}"
 iot-hub:
-  base-url: "${IOT_HUB_BASE_URL:https://iot-hub.thingsboard.io}" # IoT Hub base URL for fetching published items, resources, etc.
+  base-url: "${IOT_HUB_BASE_URL:https://iot-hub.invalid}" # Modified by Tanuvintech 2026 (M10): IoT Hub is OUT, no upstream host. IoT Hub base URL for fetching published items, resources, etc.
   connect-timeout-sec: "${IOT_HUB_CONNECT_TIMEOUT_SEC:5}" # timeout in seconds to connect to IoT Hub server.
   read-timeout-sec: "${IOT_HUB_READ_TIMEOUT_SEC:10}" # timeout in seconds to read from IoT Hub server.
   max-file-data-size-bytes: "${IOT_HUB_MAX_FILE_DATA_SIZE_BYTES:104857600}" # maximum size in bytes of a file-data payload fetched from IoT Hub. Requests advertising a larger Content-Length, or streams that exceed this size, are rejected to avoid out-of-memory issues on the platform side.
@@ -2288,6 +2288,12 @@ tvt:
     device-datapoints-per-tenant: "${TVT_RATE_DEVICE_DATAPOINTS_PER_TENANT:5000:1,300000:60}"
     device-msg-per-device: "${TVT_RATE_DEVICE_MSG_PER_DEVICE:20:1,600:60}"
     device-datapoints-per-device: "${TVT_RATE_DEVICE_DATAPOINTS_PER_DEVICE:100:1,3000:60}"
+  # Charts over the hourly and daily continuous aggregates (M10, docs/OPERATIONS.md §6.1 "Charts").
+  timeseries:
+    # expired = only for data older than the raw retention; long-range = also for charts over 7 days or more; off = raw only.
+    aggregates-read: "${TVT_TS_AGGREGATES_READ:expired}"
+    # Days of raw telemetry kept (the same variable sets the retention job).
+    raw-retention-days: "${TVT_TS_RETENTION_DAYS:365}"
   device-token:
     # Device access tokens are stored hashed; the plaintext is shown only to the user who set it, for at most this many
     # seconds or until that user closes the dialog (docs/SECURITY.md "Device credentials"). 0 = never shown back.

@@ -489,11 +489,14 @@ are all about the Content-Security-Policy:
 | Cross-Origin-Opener, -Embedder and -Resource-Policy missing | Low | Not set: they would block map tiles and other cross-origin widget content |
 | Dangerous JS functions, timestamps in the bundles | Low | Same cause as `'unsafe-eval'`; the timestamps are constants in libraries |
 
+**Re-run in M10 (2026-12-12)** on the M10 images: the same result, 61 rules passed, 0 failed, the same 7 warnings.
+
 A signed-in active scan was not run. The API behind the login is covered by the integration tests (§3, §5a, §6).
 
 ### 8.2 Dependencies and images
 
-Trivy 0.67.2 on the shipped images (including the server jar) and on `ui/yarn.lock`. High and critical counts, before
+Trivy 0.67.2 on the shipped images (including the server jar) and on `ui/yarn.lock`, in M9. M10 changed no dependency
+and did not repeat this scan. High and critical counts, before
 and after the M9 updates:
 
 | Target | Before (critical / high) | After | What changed, what is left |
@@ -521,4 +524,4 @@ Medium and low findings were not assessed one by one.
 
 ### 8.3 Secrets
 
-gitleaks over the full git history: no leaks. Secrets come from the environment only (§4).
+gitleaks over the full git history: no leaks (M9, and again in M10). Secrets come from the environment only (§4).

@@ -43,7 +43,7 @@ const log = (...m) => { const s = `[${new Date().toISOString()}] ${m.join(' ')}`
 const envFile = path.join(out, 'wslatency.env');
 fs.writeFileSync(envFile, [
   `TVT_DB_PASSWORD=${crypto.randomBytes(18).toString('base64url')}`,
-  `TVT_HTTP_PORT=${HTTP_PORT}`, `TVT_MQTT_PORT=${MQTT_PORT}`,
+  `TVT_HTTP_PORT=${HTTP_PORT}`, `TVT_MQTT_PORT=${MQTT_PORT}`, `TVT_MAILPIT_PORT=28025`,
 ].join('\n') + '\n');
 const compose = ['compose', '-p', PROJECT, '-f', path.join(repo, 'deploy', 'docker-compose.yml'),
   '-f', path.join(here, 'docker-compose.loadtest.yml'), '--env-file', envFile];

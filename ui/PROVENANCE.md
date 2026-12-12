@@ -35,8 +35,11 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/core/ws/websocket.service.ts` | reconnect backoff 1 s to 30 s; an expired token (error 2, close 4401) reconnects quietly; "too many sessions" only for the session limits (M5). |
 | `src/app/modules/home/components/alarm-rules/alarm-rules-table-config.ts` | "Add from IoT Hub" follows the IoT Hub menu item, which is OUT (L003, M7). |
 | `src/app/modules/home/components/calculated-fields/calculated-fields-table-config.ts` | "Add from IoT Hub" follows the IoT Hub menu item, which is OUT (L003, M7). |
-| `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). |
-| `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. |
+| `src/app/modules/home/components/dashboard-page/dashboard-page.component.html` | "Powered by" footer removed (rebrand pass 1). M10: no Version control button (D9). |
+| `src/app/modules/home/components/dashboard-page/dashboard-page.component.ts` | Tanuvintech default dashboard logo. M10: no Version control button (D9). |
+| `src/app/modules/home/components/entity/entity-tabs.component.ts` | M10: the Version control tab is left out of every entity drawer (D9). |
+| `src/app/modules/home/pages/rulechain/rulechain-page.component.html` | M10: no Version control button (D9). |
+| `src/app/modules/home/pages/rulechain/rulechain-page.component.ts` | M10: no Version control button (D9). |
 | `src/app/modules/home/components/device/copy-device-credentials.component.ts` | no 'Copy access token' once the token is hidden (hashed at rest, M3). |
 | `src/app/modules/home/components/device/device-credentials.component.html` | the stored token is hashed and can't be shown again (M3) |
 | `src/app/modules/home/components/device/device-credentials.component.ts` | hashed access tokens; secure generation, 16-256 safe characters, mask keeps the token (M3). |
@@ -58,7 +61,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/components/widget/lib/maps/map-layer.ts` | no upstream Google/HERE keys: widget key, then the operator key (tvt/map-keys.ts), else OpenStreetMap (M5). |
 | `src/app/modules/home/home.component.html` | upstream GitHub star badge removed from the toolbar (branding; it also called api.github.com). |
 | `src/app/modules/home/home.component.ts` | Tanuvintech logo. |
-| `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. |
+| `src/app/modules/home/pages/admin/two-factor-auth-settings.component.ts` | TOTP issuer name is the Tanuvintech product name. M10: only TOTP is offered (D5). |
 | `src/app/modules/home/pages/dashboard/make-dashboard-public-dialog.component.html` | no upstream product hashtag in social shares (M5). |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.html` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
 | `src/app/modules/home/pages/device/device-check-connectivity-dialog.component.ts` | shows the access token once (hashed at rest) and acknowledges it on close (M3). |

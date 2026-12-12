@@ -97,6 +97,8 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
 
     private final List<String> report = new ArrayList<>();
     private final List<String> failures = new ArrayList<>();
+    /** Operations docs/openapi.yaml marks x-tvt-served: true (M10). */
+    private static final Set<String> MARKED_SERVED = new java.util.HashSet<>();
 
     private record Actor(String name, String token, boolean sameTenant) {
     }
@@ -406,6 +408,9 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
                 }
                 boolean isServed = served(probe.method(), probe.url());
                 servedCount += isServed ? 1 : 0;
+                if (isServed != MARKED_SERVED.contains(op)) {
+                    failures.add(op + ": served=" + isServed + " but docs/openapi.yaml says otherwise (tools/discovery/gen-openapi.js NOT_SERVED)");
+                }
                 List<String> cells = new ArrayList<>();
                 for (Actor actor : attackers) {
                     cells.add(runProbe(op, probe, actor, isServed));
@@ -639,6 +644,9 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
                 for (String m : ((Map<String, Object>) p.getValue()).keySet()) {
                     if (Set.of("get", "post", "put", "delete", "patch").contains(m)) {
                         methods.add(m);
+                        if (Boolean.TRUE.equals(((Map<String, Object>) ((Map<String, Object>) p.getValue()).get(m)).get("x-tvt-served"))) {
+                            MARKED_SERVED.add(m.toUpperCase(Locale.ROOT) + " " + p.getKey());
+                        }
                     }
                 }
                 ops.put(p.getKey(), new ArrayList<>(methods));

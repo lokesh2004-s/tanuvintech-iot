@@ -9,7 +9,7 @@ import { join } from 'node:path';
 export const BASE_URL = process.env.TVT_E2E_BASE_URL || 'http://localhost:8080';
 
 /** Seed sysadmin: environment first, then the local demo seed (deploy/seed/demo.env, demo credentials only). */
-function sysadmin(): { email: string; password: string } {
+export function sysadmin(): { email: string; password: string } {
   let email = process.env.TVT_E2E_SYSADMIN_EMAIL;
   let password = process.env.TVT_E2E_SYSADMIN_PASSWORD;
   if (!email || !password) {

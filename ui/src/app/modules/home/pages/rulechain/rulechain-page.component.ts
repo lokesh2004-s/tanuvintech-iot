@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: no Version control button (D9, tvt/features.ts).
+import { tvtFeatureFlags } from '@app/tvt/features';
 import {
   AfterViewChecked,
   AfterViewInit,
@@ -130,6 +132,7 @@ export class RuleChainPageComponent extends PageComponent
   ruleNodeTypesLibraryArray = ruleNodeTypesLibrary;
 
   isImport: boolean;
+  readonly tvtVersionControl = tvtFeatureFlags.versionControl;
   isDirtyValue: boolean;
   isInvalid = false;
 

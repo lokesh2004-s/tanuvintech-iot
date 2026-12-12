@@ -2,6 +2,7 @@
 
     SPDX-FileCopyrightText: Copyright The Thingsboard Authors
     SPDX-License-Identifier: Apache-2.0
+    Modified by Tanuvintech 2026: no Version control button (D9).
 
 -->
 <div class="tb-dashboard-page mat-content flex-1" [class.mobile-app]="isMobileApp && !isEdit" tb-toast
@@ -116,7 +117,7 @@
               <mat-icon>close</mat-icon>{{ 'action.cancel' | translate }}</button>
             <mat-divider class="tb-toolbar-divider" vertical></mat-divider>
           </ng-container>
-          <ng-container *ngIf="currentDashboardId && isEdit && isTenantAdmin()">
+          <ng-container *ngIf="tvtVersionControl && currentDashboardId && isEdit && isTenantAdmin()">
             <button class="lt-lg:!hidden gt-lg:!hidden" mat-icon-button
                     #versionControlIconButton
                     matTooltip="{{'version-control.version-control' | translate}}"

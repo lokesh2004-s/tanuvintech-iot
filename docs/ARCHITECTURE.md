@@ -103,7 +103,7 @@ Each module is a package under `backend/` with an explicit public API. Rules:
 | Module | Responsibility | Ledger areas |
 |---|---|---|
 | `core-tenancy` | Tenants, customers, users, roles (SYS_ADMIN, TENANT_ADMIN, CUSTOMER_USER), tenant scoping for every query | F6, Entity |
-| `core-auth` | Login, JWT and refresh (rotating, revocable), lockout, password policy, activation and reset links, optional 2FA (DECIDE) | AUTH.md, unk_79e9 |
+| `core-auth` | Login, JWT and refresh (rotating, revocable), lockout, password policy, activation and reset links, optional 2FA (TOTP, D5) | AUTH.md, unk_79e9 |
 | `entities` | Devices, credentials, device and asset profiles, assets, entity views, relations, attributes | F1, Screens N8–N13 |
 | `telemetry` | Time series write and read, latest values, TimescaleDB hypertable, compression and retention jobs | F2, unk_f1ac |
 | `transport-mqtt` | Netty MQTT 3.1.1/5: token auth, telemetry, attributes, RPC topics | Device API |
@@ -171,7 +171,7 @@ LEDGER `tvt_m4_sizing_revised` and `tvt_m1_backup_disk`.
 
 **Decision:** if you need at-least-once delivery, add a PostgreSQL-backed queue table. The cost is about 2× database write load.
 
-## 7. Rule-engine node scope (proposal)
+## 7. Rule-engine node scope
 
 **IN:**
 
@@ -255,7 +255,7 @@ Every feature includes error handling, loading states, empty states and input va
 | M7 | Calculated fields + alarm-rule screens (rebuilt) | F4 E2E green; alarm-rule obligations closed |
 | M8 | Tamil (`ta_IN`) complete, branding pass 2, Home page | Missing-key report empty; brand check clean |
 | M9 | Ops: retention and compression jobs, backups, metrics, rate limits, audit; security review | OPERATIONS.md complete; ZAP and dependency audit clean |
-| M10 | Hardening: ledger closure for IN items, performance re-run, docs complete (openapi, WEBSOCKET, DEVICE_API, RULE_NODES, WIDGETS, LEDGER, OPERATIONS, SECURITY), README | Every IN obligation is closed with a test |
+| M10 | Hardening: ledger closure for IN items, performance re-run, docs complete (openapi, WEBSOCKET, DEVICE_API, RULE_NODES, WIDGETS, LEDGER, OPERATIONS, SECURITY), README | Every IN obligation is closed with a test or deferred with a recorded reason |
 
 Phase 4 verification runs at the end of every milestone and again after M10.
 

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: telemetry past the raw retention is read from the hourly/daily aggregates (M10).
 package org.thingsboard.server.dao.sqlts.timescale;
 
 import com.google.common.util.concurrent.Futures;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
+import org.tanuvintech.server.dao.timeseries.TvtTelemetryAggregates;
 import org.thingsboard.server.common.data.id.EntityId;
 import org.thingsboard.server.common.data.id.TenantId;
 import org.thingsboard.server.common.data.kv.Aggregation;
@@ -61,6 +63,10 @@ public class TimescaleTimeseriesDao extends AbstractSqlTimeseriesDao implements 
 
     @Autowired
     protected KeyDictionaryDao keyDictionaryDao;
+
+    // Tanuvintech M10; not present in the CE DAO test context, which scans only org.thingsboard packages.
+    @Autowired(required = false)
+    private TvtTelemetryAggregates tvtAggregates;
 
     protected TbSqlBlockingQueueWrapper<TimescaleTsKvEntity, Void> tsQueue;
 
@@ -130,6 +136,9 @@ public class TimescaleTimeseriesDao extends AbstractSqlTimeseriesDao implements 
                     keyId,
                     query.getStartTs(),
                     query.getEndTs());
+            if (tvtAggregates != null) {
+                tvtAggregates.delete(entityId.getId(), keyId, query.getStartTs(), query.getEndTs());
+            }
             return null;
         });
     }
@@ -217,6 +226,22 @@ public class TimescaleTimeseriesDao extends AbstractSqlTimeseriesDao implements 
 
     private List<TimescaleTsKvEntity> switchAggregation(String key, long startTs, long endTs, long timeBucket, Aggregation aggregation, UUID entityId) {
         Integer keyId = keyDictionaryDao.getOrSaveKeyId(key);
+        // Tanuvintech M10: the leading part that is older than the raw retention comes from the aggregates.
+        long aggregatedUntil = tvtAggregates == null ? startTs : tvtAggregates.aggregatedUntil(startTs, endTs, timeBucket);
+        if (aggregatedUntil > startTs) {
+            List<TimescaleTsKvEntity> aggregated = tvtAggregates.find(entityId, keyId, startTs, aggregatedUntil, timeBucket, aggregation);
+            if (!aggregated.isEmpty()) {
+                List<TimescaleTsKvEntity> result = new ArrayList<>(aggregated);
+                if (aggregatedUntil < endTs) {
+                    result.addAll(switchRawAggregation(keyId, aggregatedUntil, endTs, timeBucket, aggregation, entityId));
+                }
+                return result;
+            }
+        }
+        return switchRawAggregation(keyId, startTs, endTs, timeBucket, aggregation, entityId);
+    }
+
+    private List<TimescaleTsKvEntity> switchRawAggregation(Integer keyId, long startTs, long endTs, long timeBucket, Aggregation aggregation, UUID entityId) {
         switch (aggregation) {
             case AVG:
                 return aggregationRepository.findAvg(entityId, keyId, timeBucket, startTs, endTs);

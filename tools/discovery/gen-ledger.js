@@ -13,6 +13,7 @@ const OUT_PREFIX = [/^\/api\/(billing|analytics|ai|iot-hub|trendz|cloud|agent|ed
 OUT_PREFIX.push(/^\/api\/(secret|noauth\/signup|signup|selfRegistration|noauth\/selfRegistration)/);
 // M3 applied D3 (OTA OUT), D10 (white labeling OUT), D11 (Tenant -> Customer only, no owner/groups) and N30 (OAuth 2.0 OUT, SECURITY.md).
 OUT_PREFIX.push(/^\/api\/(oauth2|otaPackage)/, /^\/api\/ownerInfo/, /^\/api\/whiteLabel/);
+
 const DECIDE_PREFIX = [];
 const scopeOf = p => OUT_PREFIX.some(r => r.test(p)) ? 'OUT' : DECIDE_PREFIX.some(r => r.test(p)) ? 'DECIDE' : 'IN';
 
@@ -283,6 +284,75 @@ const NOTES_M5 = ({
   'GET /api/dashboards/all': 'served by CE (tenant dashboards list); not exercised by an M5 test',
   'F5 Dashboard build (O) + public share (D)': 'public share designed, not observed (unk_edb4f1ce); see SECURITY.md §4b',
 });
+// M10: ledger closure. Every IN row ends as closed (test) or deferred (reason, owner decision); the generator fails otherwise.
+const M10_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtLedgerClosureIT.java';
+const CHART_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtChartAggregatesIT.java';
+const M10_E2E = 'tests/e2e/specs/m10-screens.spec.ts';
+const m10 = t => ['closed (M10)', M10_IT + '#' + t];
+const m10e = t => ['closed (M10)', M10_E2E + (t ? ' (' + t + ')' : '')];
+Object.assign(CLOSED, {
+  'N9 Gateways (/entities/gateways)': m10e('the bundled dashboard loads and shows its widgets'),
+  'N10 Assets (/entities/assets)': m10e('create, validation, list'),
+  'N12 Asset profiles (/profiles/assetProfiles)': m10e('create, list, pick for an asset'),
+  'N13 Entity views (/entities/entityViews)': m10e('create for a device, read telemetry through the view'),
+  'N25 Images (/resources/images)': m10e('upload, list'),
+  'N27 Scripts (/resources/javascript-library)': m10e('upload an extension, list'),
+  'N28 Files (/resources/resources-library)': m10e('upload, list'),
+  'N29 Two-factor authentication (/security-settings/2fa)': ['closed (M10)', M10_E2E + ' (system administrator page offers TOTP only, SMS refused); ' + AUTH_IT + '#totpIsTheOnlyTwoFactorProvider'],
+  'N37 Settings (/settings)': m10e('only the Home tab; home dashboard saved and used'),
+  'N46 User menu ("Tenant administrator")': m10e('name, role, Account, Logout'),
+  'Device details drawer (10 tabs)': ['closed (M10)', M10_E2E + ' (every tab opens its content); ' + F1],
+  'Asset details drawer (9 tabs)': m10e('every tab opens its content'),
+  'Customer details drawer (9 tabs, Hierarchy)': ['closed (M10)', M10_E2E + ' (every tab opens its content); ' + F6],
+  'User details drawer (7 tabs)': ['closed (M10)', M10_E2E + ' (every tab opens its content); ' + F6],
+  'Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models)': m10e('Home tab; the OUT tabs are gone'),
+  'GET /api/resource/dashboard/system/gateways_dashboard.json': m10e('the Gateways page loads it'),
+  'GET /api/dashboards/all': m10('dashboardListVisitsAndHomeDashboard'),
+  'GET /api/tenant/dashboard/home/info': ['closed (M10)', M10_IT + '#dashboardListVisitsAndHomeDashboard; ' + M10_E2E],
+  'GET /api/user/dashboards/{id}/VISIT': m10('dashboardListVisitsAndHomeDashboard'),
+  'POST /api/events/{entityType}/{id}': m10('eventsAreListedFilteredAndCleared'),
+  'Event (error/lifecycle/debug)': m10('eventsAreListedFilteredAndCleared'),
+  'GET /api/system/params': m10('userSettingsArePerUserAndReachTheSystemParameters'),
+  'PUT /api/user/settings': m10('userSettingsArePerUserAndReachTheSystemParameters'),
+  'GET /api/user/settings/GETTING_STARTED': m10('userSettingsArePerUserAndReachTheSystemParameters'),
+  'GET /api/user/settings/QUICK_LINKS': m10('userSettingsArePerUserAndReachTheSystemParameters'),
+  'User settings': m10('userSettingsArePerUserAndReachTheSystemParameters'),
+  '/api/entityView': m10('entityViewsExposeOnlyTheChosenKeys'), '/api/entityView/types': m10('entityViewsExposeOnlyTheChosenKeys'),
+  '/api/entityViews': m10('entityViewsExposeOnlyTheChosenKeys'), 'Entity view': ['closed (M10)', M10_IT + '#entityViewsExposeOnlyTheChosenKeys; ' + M10_E2E],
+  '/api/image': m10('imagesUploadPreviewExportAndImport'), '/api/image/import': m10('imagesUploadPreviewExportAndImport'),
+  '/api/resource/upload': m10('resourcesUploadListAndDownload'),
+  'Image / resource': ['closed (M10)', M10_IT + '#imagesUploadPreviewExportAndImport, #resourcesUploadListAndDownload; ' + M10_E2E],
+  '/api/notification/settings': m10('systemAdministratorManagesTenantsAndProfiles'),
+  '/api/tenantProfile': m10('systemAdministratorManagesTenantsAndProfiles'), '/api/tenantProfileInfo/default': m10('systemAdministratorManagesTenantsAndProfiles'),
+  '/api/uiSettings/helpBaseUrl': m10('systemAdministratorManagesTenantsAndProfiles'), 'Tenant': m10('systemAdministratorManagesTenantsAndProfiles'),
+  '/api/widgetType': m10('tenantWidgetsBundleAndType'), '/api/widgetsBundle': m10('tenantWidgetsBundleAndType'),
+});
+// Deferred: in scope, not built, listed for the owner with the reason and what covers the need today.
+const DEFERRED = {
+  'N17 Users (/users)': 'tenant-wide Users page not built: CE 4.3 has none and no flow (F1-F6) needs it. Today: Customers > Manage users per customer (F6 E2E), Tenants > Manage tenant admins, and GET /api/userInfos/all for the API (TvtEntitiesParityIT). Needs a new list page; owner decision (tvt_m3_users_page)',
+  'N45 Search / "Go to..." combobox': 'global command palette not built: CE 4.3 has none (only the search field of each table) and no flow (F1-F6) needs it. Today: side menu plus the search field of every table. Needs a new component; owner decision (tvt_m10_goto_search)',
+  'GPIO widgets': 'owner decision: in the CE base but hidden by tvt.widgets.excluded-bundles; removing "gpio_widgets" from that list turns them on',
+  'Files': 'owner decision: no such bundle in the CE base, so it would be new work; files can be uploaded under Resources > Files',
+};
+// Rows that Phase 1 listed as IN and M10 moved to OUT; set here, not in OUT_PREFIX, so that no row disappears and the ids stay.
+const M10_OUT = new Set(['GET /api/permissions/allowedPermissions', 'GET /api/translation/full/en_US', 'GET /api/resources/{id}/preview',
+  '/api/noauth/whiteLabel/loginWhiteLabelParams', '/api/tenant/whiteLabelingAllowed']);
+const NOTES_M10 = {
+  '/api/noauth/whiteLabel/loginWhiteLabelParams': 'D10: white labeling is not built; the login page carries the Tanuvintech brand (m8-brand-runtime E2E)',
+  '/api/tenant/whiteLabelingAllowed': 'D10: white labeling is not built',
+  'GET /api/permissions/allowedPermissions': 'D11: roles and group permissions are not built; access follows the authority (tested in TvtCrossTenantIsolationIT and F6)',
+  'GET /api/translation/full/en_US': 'the UI ships its locale files (en_US, ta_IN) as static assets (m8-tamil E2E), so the server translation API of 4.4 is not needed',
+  'GET /api/resources/{id}/preview': '4.4 path; CE 4.3 serves /api/images/{type}/{key}/preview (tested in TvtLedgerClosureIT#imagesUploadPreviewExportAndImport)',
+  'Device details drawer (10 tabs)': 'M10: 9 tabs; the reference tab that is missing here is Version control (D9)',
+  'Asset details drawer (9 tabs)': 'M10: the Version control tab is left out (D9)',
+  'Customer details drawer (9 tabs, Hierarchy)': 'M10: no Hierarchy tab or button (D11: Tenant -> Customer only) and no Version control tab (D9)',
+  'User details drawer (7 tabs)': 'M10: 6 tabs of CE 4.3',
+  'GET /api/dashboards/all': 'M10: alias over the CE list of the caller\'s own scope, like the other /all endpoints (tvt_m3_info_endpoints)',
+  '/api/uiSettings/helpBaseUrl': 'M10: the default is /assets; it was the upstream GitHub address (tvt_m10_help_url)',
+};
+// Notes written before a row was finished; M10 closes the rows, so these would mislead.
+const STALE = new Set(['N29 Two-factor authentication (/security-settings/2fa)', 'GET /api/dashboards/all', 'GET /api/permissions/allowedPermissions',
+  'Device details drawer (10 tabs)', 'Customer details drawer (9 tabs, Hierarchy)', 'User details drawer (7 tabs)', 'N17 Users (/users)', 'GPIO widgets', 'Files']);
 // Backend parts done; the screen or the rest of the obligation stays open.
 const NOTES = {
   'N29 Two-factor authentication (/security-settings/2fa)': 'backend TOTP-only tested in TvtAuthHardeningIT (M2); screen open',
@@ -298,7 +368,13 @@ const NOTES = {
   ...NOTES_M6,
   'Audit log entry': 'LOCKOUT / LOGIN failure entries tested in TvtAuthHardeningIT (M2)',
 };
+for (const k of M10_OUT) { const r = rows.find(x => x.item === k); if (!r) throw new Error('no ledger row is called: ' + k); r.scope = 'OUT'; }
+for (const k of [...Object.keys(CLOSED), ...Object.keys(DEFERRED), ...Object.keys(NOTES_M10)])
+  if (!rows.some(r => r.item === k)) throw new Error('no ledger row is called: ' + k);
+for (const k of STALE) delete NOTES[k];
+for (const [k, v] of Object.entries(NOTES_M10)) NOTES[k] = NOTES[k] ? NOTES[k] + '; ' + v : v;
 for (const r of rows) {
+  if (DEFERRED[r.item]) { r.status = 'deferred (M10)'; r.deferred = DEFERRED[r.item]; r.note = (r.note ? r.note + '; ' : '') + DEFERRED[r.item]; }
   if (CLOSED[r.item]) { r.status = CLOSED[r.item][0]; r.evidence += '; test: ' + CLOSED[r.item][1]; }
   if (NOTES[r.item]) r.note = (r.note ? r.note + '; ' : '') + NOTES[r.item];
   if (r.cat === 'REST' && r.scope === 'IN') r.note = (r.note ? r.note + '; ' : '') + 'cross-tenant isolation tested (M2, TvtCrossTenantIsolationIT)';
@@ -330,10 +406,10 @@ const unknowns = [
   ['tvt_m3_reveal_in_memory', 'low', 'The shown-once plaintext token is kept in server memory for at most tvt.device-token.reveal-seconds (default 300) for the user who set it. A server restart in that window loses it (the user generates a new token); a second server would not see it.', 'DeviceTokenRevealStore.java; revisit if the server is scaled out'],
   ['tvt_m3_preprovisioned_token', 'low', 'Provisioning a pre-created device (allow-create off, device name exists) issues a fresh access token because the stored one is hashed; any token set earlier for that device stops working. CE returned the existing token.', 'DeviceProvisionServiceImpl.java; TvtEntitiesParityIT#provisioningReturnsThePlainTokenToTheDevice'],
   ['tvt_m3_device_profile_wizard_steps', 'low', 'The reference (4.4.2) shows Alarm rules as the third step of the device-profile wizard. CE 4.3 has Details, Transport configuration, Device provisioning; alarm rules are a separate feature planned for M7. M7: the wizard keeps its three CE steps; alarm rules for a profile are added on the saved profile\'s Alarm rules tab or on Alarms > Alarm rules (entity type Device profile), which TvtAlarmRulesIT#tbelConditionOnADeviceProfileRule covers. Adding a wizard step is an owner decision.', 'tests/e2e/specs/f1-device-provisioning.spec.ts; ' + AR_IT],
-  ['tvt_m3_users_page', 'medium', 'The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built yet.', 'LEDGER N17; owner decision whether to build it'],
+  ['tvt_m3_users_page', 'medium', 'The reference has a tenant-wide Users page (N17 /users). CE 4.3 manages users per customer (Customer > Manage users), which F6 tests. A tenant-wide page is not built. DEFERRED in M10: owner decision.', 'LEDGER N17 (Deferred); owner decision whether to build it'],
   // Found in M4 (designed, not observed).
   ['tvt_m4_sizing_revised', 'high', 'ARCHITECTURE.md §5 sizing revised by the M4 load test (dev PC, scaled, extrapolated linearly from 1.5 M live and 6.9 M sample rows): uncompressed rows are about 165 bytes, not 80, so the 7-day uncompressed window is about 40 GB, not 20 GB; compressed telemetry is 64–102 GB/year (assumed 50–100 GB); the database at one year is about 120–157 GB of 200 GB (assumed 85–135 GB). Compressing after 2 days instead of 7 would bring it to 90–129 GB. Owner decision on the compression window; the backup volume is tvt_m1_backup_disk. M9: TVT_TS_COMPRESS_AFTER_DAYS=2 is a tested option (TvtTimescalePoliciesIT); the default stays 7.', 'OPERATIONS.md §6.1, §9.3; ARCHITECTURE.md §5'],
-  ['tvt_m4_loadtest_partial', 'medium', 'The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: a production host, a continuous hour. M5 added ingest-to-WebSocket at the same scaling: p99 509 ms in a 500 msg/s burst (OPERATIONS.md §10).', 'OPERATIONS.md §9.1, §9.4; repeat on the production host before go-live'],
+  ['tvt_m4_loadtest_partial', 'medium', 'The M4 load test is not a clean full-scale run: the PC slept for 29 minutes (08:57:30–09:26:18 UTC) in the steady 100 msg/s hour, leaving 31.2 minutes of clean running and 30.2 minutes of valid measurement in two windows; the driver was killed 70 s into the burst and re-attached, so CPU and memory for the steady hour were not sampled; memory limits were about half of production on a 4 vCPU Docker VM. Measured: 100 msg/s and 500 msg/s stored in full, ingest-to-storage p99 207 ms steady and 1,030 ms in the burst, no 429. Not measured: a production host, a continuous hour. M5 added ingest-to-WebSocket at the same scaling: p99 509 ms in a 500 msg/s burst (OPERATIONS.md §10). M10 ran the full hour without interruption on the same PC: nothing failed, ingest-to-storage p99 211 ms steady and 1,203 ms in the burst (335 ms in a shorter run the same day), ingest-to-WebSocket p99 718 ms in the burst. Still open: the production host with its memory settings and months of data.', 'OPERATIONS.md §9.1, §9.4, §9.5; repeat on the production host before go-live'],
   ['tvt_m4_at_most_once_ingest', 'medium', 'The monolith uses the CE in-memory queue (§6). A message is acknowledged to the device (MQTT PUBACK, HTTP 200) once it is queued, before it is stored, so a tvt-server crash or restart loses what is still queued (at most the back-pressure capacity, 50,000 messages by default; normally under a second of traffic). Devices that need delivery guarantees must resend on reconnect.', 'DEVICE_API.md §6; ARCHITECTURE.md §6; revisit with a persistent queue if the server is scaled out'],
   ['tvt_m4_gate_counts_all_topics', 'low', 'The back-pressure gate compares the total backlog of all in-memory queue topics (rule engine, core, notifications as well as telemetry) with tvt.ingest.queue-capacity. A rule chain that falls behind therefore also pauses device ingest. That is intended (it protects memory) but means the threshold is not a pure telemetry queue length.', 'IngestGate.java; TvtDeviceApiIT#backPressurePausesMqttAndAnswers429'],
   ['tvt_m4_token_in_url', 'medium', 'The HTTP device API carries the access token in the URL path (CE design, R). The nginx access log now redacts it, but the nginx error log and any proxy in front of nginx can still record it. MQTT keeps the token out of URLs.', 'deploy/nginx/tvt-log.conf; DEVICE_API.md §2'],
@@ -364,7 +440,14 @@ const unknowns = [
   ['tvt_m8_gateway_sync_off', 'medium', 'CE downloads the gateway widgets, the gateway extension module and the gateways dashboard from the upstream GitHub repository at start and every 24 h (DashboardSyncService), replacing the local copies and bringing back the upstream product name. Tanuvintech turns it off by default; gateway widget updates now come with Tanuvintech releases. Turning it on (TB_GATEWAY_DASHBOARD_SYNC_ENABLED=true) restores upstream texts.', 'backend/application/src/main/resources/thingsboard.yml; tests/e2e/specs/m8-brand-runtime.spec.ts'],
   ['tvt_m8_existing_db_text', 'low', 'Databases created before M8 keep the old product name in data they already hold (system widget descriptions, the stored mail sender name) until the system widgets are reloaded (upgrade) or the owner edits them. New installs get the Tanuvintech text.', 'OPERATIONS.md (upgrade); CHANGELOG M8'],
   // Found in M9 (designed, not observed).
-  ['tvt_m9_cagg_not_queried', 'medium', 'The hourly and daily continuous aggregates (ts_kv_1h, ts_kv_1d) are built, refreshed, compressed and kept 730 days, but the CE chart and aggregation queries still read raw ts_kv. Charts over more than the 365-day raw retention show only the raw year; reading the aggregates needs a change in the CE timeseries DAO.', 'OPERATIONS.md §6.1; deploy/server/sql/tvt-timescale-policies.sql; backend/application/src/test/java/org/tanuvintech/server/it/TvtTimescalePoliciesIT.java'],
+  ['tvt_m9_cagg_not_queried', 'medium', 'The hourly and daily continuous aggregates were built but never read. RESOLVED in M10: charts and aggregated queries read ts_kv_1h / ts_kv_1d for the part of the range older than the raw retention (TVT_TS_AGGREGATES_READ=expired, the default), and optionally for every range of 7 days or more (long-range). Deleting telemetry also deletes its aggregate rows. Limits: numeric keys only, buckets of one hour or more, no raw (NONE) values past the raw retention.', CHART_IT + '; OPERATIONS.md §6.1; deploy/server/sql/tvt-timescale-policies.sql; backend/application/src/test/java/org/tanuvintech/server/it/TvtTimescalePoliciesIT.java'],
+  // Found in M10 (designed, not observed).
+  ['tvt_m10_aggregates_mode', 'low', 'TVT_TS_AGGREGATES_READ=expired keeps every chart inside the raw retention exact. long-range is faster for week-to-year charts but shows data that arrives more than 3 days late only after the aggregates are refreshed by hand, so it is not the default. Owner decision per installation.', 'OPERATIONS.md section 6.1; ' + CHART_IT + '#longRangeModeMatchesTheRawRowsAndOffNeverUsesTheAggregates'],
+  ['tvt_m10_tests_used_sql_dao', 'low', 'The integration tests before M10 ran the plain PostgreSQL time-series DAO (database.ts.type=sql), not the TimescaleDB DAO of production. TvtChartAggregatesIT now covers save, latest, history, aggregation and delete on the production DAO; the E2E flows and the load test always used it.', CHART_IT],
+  ['tvt_m10_help_url', 'low', 'The default help base URL pointed at the upstream GitHub repository and the IoT Hub address at the upstream service, although the help pages ship with the UI. RESOLVED in M10: /assets and an address that never resolves.', 'backend/application/src/main/resources/thingsboard.yml; ' + M10_IT + '#systemAdministratorManagesTenantsAndProfiles'],
+  ['tvt_m10_vc_and_2fa_leftovers', 'low', 'Screens still offered two OUT features: a Version control tab in every entity drawer plus buttons in the dashboard and rule-chain editors (D9), and the SMS, email and backup-code providers on the 2FA page, which the server refuses (D5). RESOLVED in M10: removed from the UI.', 'ui/src/app/tvt/features.ts; ' + M10_E2E],
+  ['tvt_m10_attribute_subscribe_gap', 'low', 'The server acknowledges an MQTT subscription to v1/devices/me/attributes before the device actor has registered it (CE design, R), so a shared-attribute change saved within that moment (usually milliseconds) is not pushed. Devices should subscribe first and then request the attributes once. Found by a failed run of TvtDeviceApiIT.', 'DEVICE_API.md section 4; ' + DEV_IT + '#mqttAttributesRequestResponseAndSharedUpdates'],
+  ['tvt_m10_goto_search', 'low', 'The reference has a global command palette in the top bar (N45). CE 4.3 has none. DEFERRED in M10: owner decision.', 'LEDGER N45 (Deferred)'],
   ['tvt_m9_transport_ip_limits_off', 'low', 'CE\'s per-IP transport block (TB_TRANSPORT_IP_RATE_LIMITS_ENABLED) stays off: device tokens are 24 random characters, so guessing is impractical, and devices behind one NAT address would block each other. Device floods are limited per device and per tenant instead (TVT_RATE_DEVICE_*).', 'SECURITY.md §5a'],
   ['tvt_m9_container_readonly_partial', 'low', 'Only tvt-server and Prometheus run with a read-only root filesystem. postgres, nginx, backup, certbot and Grafana write their configuration or state into the image at start; making them read-only needs extra tmpfs or volume mounts per image. All services drop every capability they do not need and run with no-new-privileges.', 'SECURITY.md §5c; deploy/docker-compose.prod.yml; tests/deploy/smoke-tls.sh'],
   ['tvt_m9_sysadmin_audit_no_ui', 'low', 'System settings changes (general, security, JWT, 2FA, refused mail saves) are audited under the system tenant. CE has no audit page for the system administrator, so these entries are only visible with SQL (SECURITY.md §6).', 'SECURITY.md §6; ' + OPS_IT + '#settingsChangesAreAuditedWithSecretsMasked'],
@@ -375,6 +458,13 @@ const unknowns = [
   ['tvt_m9_hugerte_dompurify', 'low', 'The HugeRTE editor bundles DOMPurify 3.4.14, affected by CVE-2026-144292 only with SAFE_FOR_TEMPLATES, which neither HugeRTE nor the shipped bundle sets. Update HugeRTE when a release carries a newer copy. A lockfile scan does not see this copy.', 'SECURITY.md §8.2'],
 ];
 
+// Done when no row in scope is left without a test or a reason.
+const open = rows.filter(r => r.scope !== 'OUT' && !r.status);
+if (open.length) throw new Error('open rows without a test or a reason: ' + open.map(r => r.id + ' ' + r.item).join(', '));
+const missing = rows.filter(r => /^closed/.test(r.status || '')).flatMap(r => (r.evidence.match(/(backend|tests|ui)\/[\w/.-]+\.(java|ts|mjs)/g) || []))
+  .filter(f => !fs.existsSync(path.join(root, f)));
+if (missing.length) throw new Error('linked tests that do not exist: ' + [...new Set(missing)].join(', '));
+for (const r of rows) if (r.scope === 'OUT' && !r.status) r.status = 'out of scope';
 const cnt = (k, v) => rows.filter(r => r[k] === v).length;
 const L = [];
 L.push('# LEDGER: reconstruction obligations');
@@ -395,15 +485,19 @@ L.push('**Never present a D or R item as observed.**');
 L.push('');
 L.push('## Scope');
 L.push('');
-L.push('Scope is a **proposal** until the owner approves ARCHITECTURE.md:');
+L.push('Scope follows the owner\'s decisions D1-D13 in ARCHITECTURE.md:');
 L.push('');
-L.push('- **IN**: build');
+L.push('- **IN**: in scope');
 L.push('- **OUT**: not built');
-L.push('- **DECIDE**: owner decision needed');
+L.push('- **DECIDE**: owner decision needed (listed under Deferred)');
 L.push('');
 L.push('## Status');
 L.push('');
-L.push('Every obligation starts as **open**. A milestone closes an obligation by linking a test: **closed (M<N>)** with the test in the Evidence column.');
+L.push('- **closed (M<N>)**: built, with the test named in the Evidence column.');
+L.push('- **deferred (M10)**: in scope or undecided, not built; the reason is in the Note and under Deferred.');
+L.push('- **out of scope**: not built, by an owner decision or because the CE 4.3 base has no such feature.');
+L.push('');
+L.push('M10 closed the ledger: the generator stops if a row in scope has neither a test nor a reason, or if a linked test file does not exist.');
 L.push('');
 L.push('## Evidence');
 L.push('');
@@ -421,11 +515,19 @@ L.push(`| Obligations | ${rows.length} |`);
 L.push(`| IN | ${cnt('scope', 'IN')} |`);
 L.push(`| DECIDE | ${cnt('scope', 'DECIDE')} |`);
 L.push(`| OUT | ${cnt('scope', 'OUT')} |`);
-L.push(`| Closed | ${rows.filter(r => r.status).length} |`);
+L.push(`| Closed (with a test) | ${rows.filter(r => /^closed/.test(r.status)).length} |`);
+L.push(`| Deferred (owner decides) | ${rows.filter(r => r.deferred).length} |`);
+L.push(`| Open without a test or a reason | ${open.length} |`);
 L.push(`| Observed (O) | ${cnt('prov', 'O')} |`);
 L.push(`| Static only (S) | ${cnt('prov', 'S')} |`);
 L.push(`| Designed / reference (D, R/D, O+D) | ${rows.length - cnt('prov', 'O') - cnt('prov', 'S')} |`);
 L.push(`| Static-only endpoints left out as OUT, summarised in API-COVERAGE.md | ${outStatic} |`);
+L.push('');
+L.push('## Deferred: owner decisions');
+L.push('');
+L.push('| ID | Item | Reason and what covers it today |');
+L.push('|---|---|---|');
+for (const r of rows.filter(r => r.deferred)) L.push(`| ${r.id} | ${r.item} | ${r.deferred} |`);
 L.push('');
 L.push('## Open unknowns');
 L.push('');
@@ -440,8 +542,9 @@ for (const cat of [...new Set(rows.map(r => r.cat))]) {
   L.push('');
   L.push('| ID | Item | Prov | Scope | Status | Evidence | Note |');
   L.push('|---|---|---|---|---|---|---|');
-  for (const r of rows.filter(r => r.cat === cat)) L.push(`| ${r.id} | ${r.item.replace(/\|/g, '\\|')} | ${r.prov} | ${r.scope} | ${r.status || 'open'} | ${r.evidence} | ${r.note} |`);
+  for (const r of rows.filter(r => r.cat === cat)) L.push(`| ${r.id} | ${r.item.replace(/\|/g, '\\|')} | ${r.prov} | ${r.scope} | ${r.status} | ${r.evidence} | ${r.note} |`);
   L.push('');
 }
 fs.writeFileSync(path.join(root, 'docs/LEDGER.md'), L.join('\n'));
-console.log('obligations', rows.length, 'IN', cnt('scope', 'IN'), 'DECIDE', cnt('scope', 'DECIDE'), 'OUT', cnt('scope', 'OUT'));
+console.log('obligations', rows.length, 'IN', cnt('scope', 'IN'), 'DECIDE', cnt('scope', 'DECIDE'), 'OUT', cnt('scope', 'OUT'),
+  'closed', rows.filter(r => /^closed/.test(r.status)).length, 'deferred', rows.filter(r => r.deferred).length);

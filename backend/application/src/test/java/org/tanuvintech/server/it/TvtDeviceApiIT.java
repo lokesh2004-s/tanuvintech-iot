@@ -259,10 +259,23 @@ public class TvtDeviceApiIT extends TvtIntegrationTestBase {
         assertThat(r.get("shared").get("targetTemp").asInt()).isEqualTo(22);
 
         BlockingQueue<String[]> updates = subscribe(c, "v1/devices/me/attributes");
-        saveShared(d, "{\"targetTemp\":24}");
-        String[] upd = updates.poll(WAIT_S, TimeUnit.SECONDS);
+        // The SUBACK does not wait for the device actor (CE, LEDGER tvt_m10_attribute_subscribe_gap), so a change saved
+        // right after it can be missed: change the value until one change is pushed.
+        String[] upd = null;
+        int value = 23;
+        for (int i = 0; i < WAIT_S && upd == null; i++) {
+            saveShared(d, "{\"targetTemp\":" + ++value + "}");
+            upd = updates.poll(1, TimeUnit.SECONDS);
+        }
         assertThat(upd).as("shared attribute update").isNotNull();
-        assertThat(JacksonUtil.toJsonNode(upd[1]).get("targetTemp").asInt()).isEqualTo(24);
+        assertThat(JacksonUtil.toJsonNode(upd[1]).get("targetTemp").asInt()).isBetween(24, value);
+        // once the subscription is active, every change arrives
+        updates.clear();
+        saveShared(d, "{\"targetTemp\":99}");
+        await().atMost(WAIT_S, TimeUnit.SECONDS).until(() -> {
+            String[] u = updates.poll();
+            return u != null && JacksonUtil.toJsonNode(u[1]).get("targetTemp").asInt() == 99;
+        });
     }
 
     /** L238: server-side RPC to an MQTT device (two-way and one-way). */

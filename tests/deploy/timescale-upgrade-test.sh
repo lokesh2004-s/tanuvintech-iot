@@ -72,7 +72,7 @@ psql_main "insert into ts_kv(entity_id, key, ts, dbl_v)
   from generate_series(1, 20) d, (select key_id from key_dictionary where key like 'up\_k_') kd(k), generate_series(1, 720) h"
 psql_main "call refresh_continuous_aggregate('ts_kv_1h', NULL, NULL)"
 psql_main "call refresh_continuous_aggregate('ts_kv_1d', NULL, NULL)"
-psql_main "call run_job($(psql_main "select job_id from timescaledb_information.jobs where proc_name = 'policy_compression' and hypertable_name = 'ts_kv'"))"
+run_job "$(psql_main "select job_id from timescaledb_information.jobs where proc_name = 'policy_compression' and hypertable_name = 'ts_kv'")"
 FP_OLD="$(psql_main "$FP_SQL")"
 echo "  info extension $OLD_EXT, fingerprint $FP_OLD"
 check "some chunks are compressed" test "$(echo "$FP_OLD" | cut -d'|' -f3)" -ge 20
@@ -94,7 +94,7 @@ expect_eq "data after the extension update" "$FP_OLD" "$(psql_main "$FP_SQL")"
 install_schema "${DC[@]}"
 ok "server entrypoint re-applies the policies on $NEW_EXT"
 for job in $(psql_main "select job_id from timescaledb_information.jobs where hypertable_name in ('ts_kv', 'ts_kv_1h', 'ts_kv_1d') order by 1"); do
-  psql_main "call run_job($job)"
+  run_job "$job"
 done
 expect_eq "policy jobs" "8" "$(psql_main "select count(*) from timescaledb_information.jobs where hypertable_name in ('ts_kv', 'ts_kv_1h', 'ts_kv_1d')")"
 expect_eq "jobs failed" "0" "$(psql_main "select count(*) from timescaledb_information.job_stats where hypertable_name in ('ts_kv', 'ts_kv_1h', 'ts_kv_1d') and last_run_status <> 'Success'")"

@@ -27,5 +27,16 @@ wait_until() {
   done
 }
 
+# run_job <job id>: runs a policy job now. TimescaleDB's scheduler may be running the same job at that moment, which
+# makes the manual call fail ("already compressed"); the next call then succeeds. Needs psql_main.
+run_job() {
+  local n
+  for n in 1 2 3; do
+    psql_main "call run_job($1)" && return 0
+    echo "  info job $1 failed (attempt $n), retrying"; sleep 5
+  done
+  return 1
+}
+
 # Paths inside these tests are container paths; keep Git Bash on Windows from rewriting them.
 export MSYS_NO_PATHCONV=1

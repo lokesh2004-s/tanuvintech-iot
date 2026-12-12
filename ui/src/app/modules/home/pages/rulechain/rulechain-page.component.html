@@ -2,6 +2,7 @@
 
     SPDX-FileCopyrightText: Copyright The Thingsboard Authors
     SPDX-License-Identifier: Apache-2.0
+    Modified by Tanuvintech 2026: no Version control button (D9).
 
 -->
 <div class="mat-content tb-rulechain flex flex-1 flex-col" tb-fullscreen [fullscreen]="isFullscreen" [tb-hotkeys]="hotKeys"
@@ -158,7 +159,7 @@
             <mat-icon class="tb-library-node-btn-icon" [class.tb-library-node-btn-icon-toggled]="drawer.opened">chevron_right</mat-icon>
           </button>
           <button #versionControlButton
-                  *ngIf="!isImport"
+                  *ngIf="tvtVersionControl && !isImport"
                   color="primary"
                   type="button"
                   mat-mini-fab class="version-control-button"

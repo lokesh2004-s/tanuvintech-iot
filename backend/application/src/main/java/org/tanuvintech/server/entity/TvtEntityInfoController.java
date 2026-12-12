@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.thingsboard.server.common.data.Customer;
+import org.thingsboard.server.common.data.DashboardInfo;
 import org.thingsboard.server.common.data.DeviceInfo;
 import org.thingsboard.server.common.data.User;
 import org.thingsboard.server.common.data.asset.AssetInfo;
@@ -22,13 +23,14 @@ import org.thingsboard.server.common.data.page.PageData;
 import org.thingsboard.server.common.data.security.Authority;
 import org.thingsboard.server.controller.AssetController;
 import org.thingsboard.server.controller.CustomerController;
+import org.thingsboard.server.controller.DashboardController;
 import org.thingsboard.server.controller.DeviceController;
 import org.thingsboard.server.controller.UserController;
 import org.thingsboard.server.queue.util.TbCoreComponent;
 import org.thingsboard.server.service.security.model.SecurityUser;
 
 /**
- * The "all entities" list and info endpoints the reference UI calls (LEDGER L066-L079, L089-L090, L124, L128;
+ * The "all entities" list and info endpoints the reference UI calls (LEDGER L066-L079, L084, L089-L090, L124, L128;
  * observed on the reference, absent from the CE 4.3 base). Ownership is Tenant -> Customer only (D11), so each one
  * delegates to the CE endpoint that lists the caller's own scope: the tenant's entities for a tenant admin, the
  * customer's for a customer user. The CE controller beans are called through their Spring proxies, so their
@@ -45,6 +47,22 @@ public class TvtEntityInfoController {
     private final AssetController assetController;
     private final CustomerController customerController;
     private final UserController userController;
+    private final DashboardController dashboardController;
+
+    @PreAuthorize("hasAnyAuthority('TENANT_ADMIN', 'CUSTOMER_USER')")
+    @GetMapping("/dashboards/all")
+    public PageData<DashboardInfo> getAllDashboards(@RequestParam int pageSize,
+                                                    @RequestParam int page,
+                                                    @RequestParam(required = false) String textSearch,
+                                                    @RequestParam(required = false) String sortProperty,
+                                                    @RequestParam(required = false) String sortOrder) throws ThingsboardException {
+        SecurityUser user = currentUser();
+        if (user.getAuthority() == Authority.TENANT_ADMIN) {
+            return dashboardController.getTenantDashboards(pageSize, page, null, textSearch, sortProperty, sortOrder);
+        }
+        return dashboardController.getCustomerDashboards(user.getCustomerId().getId().toString(), pageSize, page, null, textSearch,
+                sortProperty, sortOrder);
+    }
 
     @PreAuthorize("hasAnyAuthority('TENANT_ADMIN', 'CUSTOMER_USER')")
     @GetMapping("/deviceInfos/all")

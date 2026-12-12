@@ -53,7 +53,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 
 | File | Reason |
 |---|---|
-| `pom.xml` | Monolith-only module list; deb/rpm/zip packaging skipped; second license-header set for `org.tanuvintech` |
+| `pom.xml` | Monolith-only module list; deb/rpm/zip packaging skipped; second license-header set for `org.tanuvintech`; M10: builds without a `.git` folder |
 | `application/pom.xml` | UI no longer bundled into the jar; gradle (deb/rpm) and assembly (zip) plugins removed |
 | `application/src/main/java/org/thingsboard/server/ThingsboardServerApplication.java` | Component scan includes `org.tanuvintech.server` |
 | `application/src/main/java/org/thingsboard/server/service/install/DefaultSystemDataLoaderService.java` | First sysadmin from the seed config, not hard-coded upstream credentials; BCrypt cost 12 (M2); encoder bean made static so a fresh install gets the configured strength (M4) |
@@ -112,6 +112,8 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/data/resources/js_extensions/gateway-management-extension.js` | M8: product name in the gateway widgets' display strings (all languages); gateway configuration keys unchanged. Minified third-party bundle, no comment possible; recorded here |
 | `application/src/main/data/json/system/widget_bundles/{edge_widgets,gateway_widgets}.json`, `widget_types/{edge_quick_overview,mobile_app_qr_code,rpc_remote_shell,rpc_debug_terminal}.json`, `github_config.json`, `gateways_dashboard.json` | M8: product name in descriptions and help text (JSON has no comment; recorded here) |
 | `application/src/main/resources/thingsboard.yml` | M9: audit-log retention 365 days, audit masks for notification rules, targets and templates; only the `prometheus` actuator endpoint; `tvt.metrics` and `tvt.rate-limits` sections |
+| `application/src/main/resources/thingsboard.yml` | M10: `tvt.timeseries` section; help pages from `/assets` and no upstream IoT Hub address |
+| `dao/src/main/java/org/thingsboard/server/dao/sqlts/timescale/TimescaleTimeseriesDao.java` | M10: aggregated queries read the hourly and daily aggregates (`TvtTelemetryAggregates`) when the raw data is gone; deletes reach the aggregates |
 | `application/src/main/java/org/thingsboard/server/controller/AdminController.java`, `TwoFactorAuthConfigController.java` | M9: system settings saves (general, security, JWT, mail refusals, 2FA) are written to the audit log, secrets masked |
 | `common/queue/src/main/java/org/thingsboard/server/queue/usagestats/DefaultTbApiUsageReportClient.java` | M9: usage records also increment the `tvt_usage_total` Prometheus counters |
 | `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M9: a tenant-profile rate-limit hit answers 429 with `Retry-After` instead of 500 |
@@ -128,6 +130,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/test/java/org/tanuvintech/server/it/` (M2: `TvtIntegrationTestBase`, `TvtAuthHardeningIT`, `TvtCrossTenantIsolationIT`) |
 | `common/data/src/main/java/org/tanuvintech/common/security/DeviceAccessTokens.java` (M3, + test) |
 | `dao/src/main/java/org/tanuvintech/server/dao/device/` (M3: `DeviceTokenRevealStore`, `CurrentUserIdSupplier`; test in `application/src/test`) |
+| `dao/src/main/java/org/tanuvintech/server/dao/timeseries/` (M10: `TvtTelemetryAggregates`; test in `application/src/test`) |
 | `application/src/main/java/org/tanuvintech/server/device/` (M3: `DeviceTokenPresenter`, `DeviceTokenHashMigration`, `TvtDeviceTokenController`, `SecurityContextCurrentUserIdSupplier`) and `application/src/main/java/org/tanuvintech/server/entity/TvtEntityInfoController.java` (M3) |
 | `application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java` (M3) |
 | `common/transport/transport-api/src/main/java/org/tanuvintech/server/transport/IngestGate.java` (M4; test `application/src/test/.../transport/IngestGateTest.java`) |

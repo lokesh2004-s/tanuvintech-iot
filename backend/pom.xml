@@ -993,6 +993,8 @@
                         </execution>
                     </executions>
                     <configuration>
+                        <!-- Modified by Tanuvintech 2026: also build from an unpacked release, which has no .git folder -->
+                        <failOnNoGitDirectory>false</failOnNoGitDirectory>
                         <generateGitPropertiesFile>true</generateGitPropertiesFile>
                         <generateGitPropertiesFilename>${project.build.outputDirectory}/git.properties</generateGitPropertiesFilename>
 <!--                        <includeOnlyProperties>-->

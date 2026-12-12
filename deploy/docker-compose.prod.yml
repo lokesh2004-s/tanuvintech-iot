@@ -191,6 +191,8 @@ services:
       # M9: hourly/daily continuous aggregates ts_kv_1h / ts_kv_1d and how long they are kept
       TVT_TS_CAGGS: ${TVT_TS_CAGGS:-on}
       TVT_TS_CAGG_RETENTION_DAYS: ${TVT_TS_CAGG_RETENTION_DAYS:-730}
+      # M10: charts past the raw retention read the aggregates (expired | long-range | off)
+      TVT_TS_AGGREGATES_READ: ${TVT_TS_AGGREGATES_READ:-expired}
       # M9: audit log retention (seconds; 0 = keep forever), Prometheus endpoint token (empty = endpoint off)
       SQL_TTL_AUDIT_LOGS_SECS: ${TVT_AUDIT_RETENTION_SECONDS:-31536000}
       TVT_METRICS_TOKEN: ${TVT_METRICS_TOKEN:-}

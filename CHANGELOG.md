@@ -2,6 +2,78 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M10 — Ledger closure, performance re-run, complete documentation (2026-12-12)
+
+The last build milestone. The owner's Phase 4 verification follows.
+
+### Ledger
+
+- Every row in [docs/LEDGER.md](docs/LEDGER.md) now has a test or a recorded reason: 186 closed, 4 deferred for the
+  owner, 51 out of scope (of 241). `gen-ledger.js` stops if a row in scope has neither, or if a linked test file does
+  not exist; CI runs it.
+- 41 rows closed in M10, by two new suites: `TvtLedgerClosureIT` (dashboards list and visits, events, user settings,
+  entity views, images, resources, tenants and tenant profiles, widget types) and
+  `tests/e2e/specs/m10-screens.spec.ts` (Gateways, Assets, Asset profiles, Entity views, Images, Scripts, Files,
+  Two-factor authentication, Settings, User menu, and every tab of the device, asset, customer and user drawers).
+- **Deferred, owner decides:** a tenant-wide Users page (L017), a global "Go to..." search (L045), the GPIO widgets
+  (L223, one setting turns them on) and a Files widget bundle (L226).
+- Five rows moved from IN to OUT with the reason in the row: PE permissions (D11), two white-label endpoints (D10) and
+  two endpoints that exist only in 4.4 and have a CE 4.3 equivalent.
+
+### Added
+
+- Charts over more than the raw retention (365 days) now show data: aggregated queries read the hourly and daily
+  continuous aggregates for the expired part (`TVT_TS_AGGREGATES_READ=expired`, the default; `long-range` and `off`
+  are the alternatives, OPERATIONS.md §6.1). Deleting telemetry also deletes its aggregate rows. Resolves
+  `tvt_m9_cagg_not_queried`. Tested on the production time-series DAO in `TvtChartAggregatesIT`.
+- `GET /api/dashboards/all`, like the other `/all` list endpoints.
+- `docs/openapi.yaml` marks the 14 operations that were seen on the reference but are not served here
+  (`x-tvt-served: false` with the reason); the cross-tenant suite checks the marks against the server.
+- `tools/docs-check`: fails if a document names a file, heading, variable or test that does not exist, or if a
+  variable in `deploy/.env.example` is not documented. Runs in CI.
+- `TVT_DEV_IMAGE_TAG`, so that a second local stack does not replace the images of the first.
+
+### Fixed
+
+- The help base URL and the IoT Hub address pointed at upstream servers by default; help now comes from the UI itself.
+- Out-of-scope features that were still offered: the Version control tab in every entity drawer and its buttons in the
+  dashboard and rule-chain editors (D9), and the SMS, email and backup-code providers on the two-factor page, which
+  the server refuses (D5).
+- OPERATIONS.md told the operator to refresh the aggregates without limits, which could have emptied the only copy of
+  data older than the raw retention. It now gives a bounded window.
+- `TvtDeviceApiIT` failed now and then: the server acknowledges an MQTT attribute subscription just before it is
+  active. The test now allows for it and DEVICE_API.md tells devices to subscribe first and then request once
+  (`tvt_m10_attribute_subscribe_gap`).
+- The server could only be built inside a git checkout, so an unpacked release did not build. Found by the fresh-install
+  check.
+- README told local developers to copy the production `.env.example`, which put the stack on port 80 instead of 8080 and
+  sent mail to a placeholder server instead of Mailpit. Found by the fresh-install check; the local stack needs one line.
+- The load-test drivers could not start next to a running local stack (Mailpit port).
+
+### Performance re-run
+
+The M4 profile with the full, uninterrupted hour at 100 msg/s, after a first run with 20 minutes. Nothing failed in either,
+no 429, no stall. Numbers and limits: OPERATIONS.md §9.5 and §10.
+
+| p99 | M4 / M5 | M10, 20-minute run | M10, full hour |
+|---|---|---|---|
+| Ingest to storage, steady 100 msg/s | 207 ms | 192 ms | 211 ms |
+| Ingest to storage, burst 500 msg/s for 5 minutes | 1,030 ms | 335 ms | 1,203 ms |
+| Ingest to WebSocket, burst 500 msg/s (target under 2 s) | 509 ms | 591 ms | 718 ms |
+
+### Verification
+
+- Backend: 72 unit tests and 113 integration tests in 18 suites. E2E: 40 tests. Simulator, brand-check and locale tests.
+- Restore, TLS smoke and TimescaleDB upgrade tests. The last one could fail when the database ran a compression job at
+  the same moment as the test; the test now retries.
+- License headers, brand check (UI and sources), Tamil missing-key check, docs-check, gitleaks over the full history, and
+  the ZAP baseline (same result as M9).
+- Fresh-install check: the files of this commit exported to an empty folder, server and UI built there as README says,
+  `docker compose up --build`, F1 to F6 walked (15 E2E tests plus telemetry over MQTT), then removed. It used other host
+  ports and the Maven and Yarn caches of this PC. It found the two install problems under "Fixed".
+- Not run: a production host, a signed-in active security scan, a new Trivy scan (no
+  dependency changed).
+
 ## M9 — Operations and security hardening (2026-12-12)
 
 **Upgrade step for every existing stack (also local ones):** the TimescaleDB image moves from 2.22.1 to 2.32.3. Run

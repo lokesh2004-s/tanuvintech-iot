@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech: Tanuvintech default dashboard logo.
+// Modified by Tanuvintech 2026: no Version control button (D9, tvt/features.ts).
 import { TVT_BRAND } from '@app/tvt/brand';
+import { tvtFeatureFlags } from '@app/tvt/features';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -256,6 +258,8 @@ export class DashboardPageComponent extends PageComponent implements IDashboardC
 
   private dashboardLogoCache: SafeUrl;
   private defaultDashboardLogo = TVT_BRAND.logoTitle;
+
+  readonly tvtVersionControl = tvtFeatureFlags.versionControl;
 
   private dashboardResize$: ResizeObserver;
 

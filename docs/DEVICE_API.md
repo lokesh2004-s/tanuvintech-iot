@@ -97,6 +97,10 @@ curl -X POST "https://iot.example.com/api/v1/$TOKEN/telemetry" \
 | Request client and shared attributes | subscribe `v1/devices/me/attributes/response/+`, then publish `v1/devices/me/attributes/request/{id}` with `{"clientKeys":"firmware,model","sharedKeys":"targetTemp"}`; the answer arrives on `.../response/{id}` | `GET /api/v1/{token}/attributes?clientKeys=firmware&sharedKeys=interval` |
 | Shared-attribute updates pushed to the device | subscribe `v1/devices/me/attributes`; each change arrives as `{"targetTemp":24}` | long poll `GET /api/v1/{token}/attributes/updates?timeout=30000` (not in the IT) |
 
+**Subscribe first, then request once.** The server acknowledges the subscription to `v1/devices/me/attributes` a moment before
+it is active (CE design), so a change saved in that moment is not pushed. After every connect, subscribe to updates and then
+request the current values.
+
 Response to a request (R):
 
 ```json

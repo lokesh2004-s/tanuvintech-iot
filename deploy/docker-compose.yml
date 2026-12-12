@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tanuvintech local development stack (M0): PostgreSQL 16 + TimescaleDB, the server, nginx with the UI.
 #
-#   cp deploy/.env.example deploy/.env     # then edit the placeholders
+#   echo TVT_DB_PASSWORD=choose-one > deploy/.env     # nothing else is needed; .env.example is for production
 #   docker compose -f deploy/docker-compose.yml up --build
 #
 # Build the server jar and the UI first (see README.md "Local development"); the images copy them.
-# Production deployment (TLS, certbot, backups, tuning) is milestone M1.
+# Production deployment (TLS, certbot, backups, tuning): deploy/docker-compose.prod.yml and docs/OPERATIONS.md.
+# A second copy next to a running one: docker compose -p <name> with other TVT_HTTP_PORT, TVT_MQTT_PORT and
+# TVT_MAILPIT_PORT, and TVT_DEV_IMAGE_TAG so that its images do not replace the other copy's.
 
 name: tanuvintech
 
@@ -17,7 +19,7 @@ services:
     environment:
       POSTGRES_DB: ${TVT_DB_NAME:-tanuvintech}
       POSTGRES_USER: ${TVT_DB_USER:-tanuvintech}
-      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      POSTGRES_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (README "Local development")}
       TIMESCALEDB_TELEMETRY: "off"
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -31,7 +33,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/server/Dockerfile
-    image: tanuvintech/tvt-server:dev
+    image: tanuvintech/tvt-server:${TVT_DEV_IMAGE_TAG:-dev}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -44,7 +46,7 @@ services:
       TVT_DB_PORT: "5432"
       TVT_DB_NAME: ${TVT_DB_NAME:-tanuvintech}
       TVT_DB_USER: ${TVT_DB_USER:-tanuvintech}
-      TVT_DB_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (copy deploy/.env.example)}
+      TVT_DB_PASSWORD: ${TVT_DB_PASSWORD:?Set TVT_DB_PASSWORD in deploy/.env (README "Local development")}
       # Monolith, in-process queue, TimescaleDB only (ARCHITECTURE.md §3, §5, §6). These are also the defaults.
       TB_SERVICE_TYPE: monolith
       TB_QUEUE_TYPE: in-memory
@@ -78,7 +80,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/nginx/Dockerfile
-    image: tanuvintech/tvt-web:dev
+    image: tanuvintech/tvt-web:${TVT_DEV_IMAGE_TAG:-dev}
     restart: unless-stopped
     depends_on:
       tvt-server:
