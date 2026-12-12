@@ -52,13 +52,23 @@ if [ "$installed" != "t" ]; then
   echo "tvt: install finished."
 fi
 
-# TimescaleDB compression and retention policies for ts_kv (ARCHITECTURE.md §5); idempotent, every start.
+# TimescaleDB compression and retention policies for ts_kv, continuous aggregates ts_kv_1h / ts_kv_1d
+# (ARCHITECTURE.md §5, M9); idempotent, every start.
 if [ "${DATABASE_TS_TYPE:-timescale}" = "timescale" ] && [ "${TVT_TS_POLICIES:-on}" = "on" ]; then
-  echo "tvt: applying TimescaleDB policies (compress after ${TVT_TS_COMPRESS_AFTER_DAYS:-7} d, retention ${TVT_TS_RETENTION_DAYS:-365} d)"
+  echo "tvt: applying TimescaleDB policies (compress after ${TVT_TS_COMPRESS_AFTER_DAYS:-7} d, retention ${TVT_TS_RETENTION_DAYS:-365} d, aggregates ${TVT_TS_CAGGS:-on} kept ${TVT_TS_CAGG_RETENTION_DAYS:-730} d)"
   psql -q -v ON_ERROR_STOP=1 \
     -v compress_days="${TVT_TS_COMPRESS_AFTER_DAYS:-7}" \
     -v retention_days="${TVT_TS_RETENTION_DAYS:-365}" \
+    -v caggs="${TVT_TS_CAGGS:-on}" \
+    -v cagg_retention_days="${TVT_TS_CAGG_RETENTION_DAYS:-730}" \
     -f /usr/share/tvt/data/sql/tvt/tvt-timescale-policies.sql
+fi
+
+# TVT_INSTALL_ONLY=true: stop after the schema install and the policies (tests/deploy/restore-test.sh uses it to
+# build the current production schema without running the server).
+if [ "${TVT_INSTALL_ONLY:-false}" = "true" ]; then
+  echo "tvt: install only (TVT_INSTALL_ONLY=true), not starting the server."
+  exit 0
 fi
 
 echo "tvt: starting server..."

@@ -1,0 +1,574 @@
+{
+  "uid": "tanuvintech-overview",
+  "title": "Tanuvintech overview",
+  "tags": [
+    "tanuvintech"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Device messages and data points per second",
+      "description": "Ingest rate from the usage counters. Design load: 100 msg/s, bursts of 500 msg/s (ARCHITECTURE.md section 6).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(tvt_usage_total{key=\"transport_msg_count\"}[1m]))",
+          "legendFormat": "messages/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(tvt_usage_total{key=\"transport_dp_count\"}[1m]))",
+          "legendFormat": "data points in/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(tvt_usage_total{key=\"storage_dp_count\"}[1m]))",
+          "legendFormat": "data points stored/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Ingest queue depth",
+      "description": "Messages waiting in the in-process queue. At capacity MQTT stops reading and the HTTP device API answers 429.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tvt_ingest_queue_depth",
+          "legendFormat": "queued",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "tvt_ingest_queue_capacity",
+          "legendFormat": "capacity (back-pressure)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Back-pressure",
+      "description": "Should stay at 0.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tvt_ingest_gate_closed",
+          "legendFormat": "gate closed (1 = paused)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "rate(tvt_ingest_http_rejected_total[5m])",
+          "legendFormat": "HTTP 429/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "increase(tvt_ingest_mqtt_pauses_total[5m])",
+          "legendFormat": "MQTT pauses (5 min)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "WebSocket sessions and subscriptions",
+      "description": "Open dashboard connections (users and public viewers).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tvt_ws_sessions",
+          "legendFormat": "sessions",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "tvt_ws_subscriptions",
+          "legendFormat": "subscriptions",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Database connection pool",
+      "description": "HikariCP. Waiting threads above 0 for minutes means the pool or the database is the bottleneck.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_active)",
+          "legendFormat": "active",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(hikaricp_connections_idle)",
+          "legendFormat": "idle",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(hikaricp_connections_pending)",
+          "legendFormat": "waiting threads",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "sum(hikaricp_connections_max)",
+          "legendFormat": "max",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Disk free",
+      "description": "Free space where the server keeps its state (/data, the Docker data disk). Act below 20 % (OPERATIONS.md section 6).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * disk_free_bytes / disk_total_bytes",
+          "legendFormat": "{{path}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Database size",
+      "description": "From pg_database_size and hypertable_size, read at most once a minute.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tvt_db_size_bytes",
+          "legendFormat": "database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "tvt_db_telemetry_size_bytes",
+          "legendFormat": "telemetry (ts_kv)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Rule engine and scripts per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(tvt_usage_total{key=\"re_exec_count\"}[1m]))",
+          "legendFormat": "rule engine executions/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(tvt_usage_total{key=\"tbel_exec_count\"}[1m]))",
+          "legendFormat": "TBEL executions/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(increase(tvt_usage_total{key=\"created_alarms_count\"}[5m]))",
+          "legendFormat": "alarms created (5 min)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "sum(increase(tvt_usage_total{key=\"email_exec_count\"}[5m]))",
+          "legendFormat": "emails (5 min)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "JVM heap",
+      "description": "Heap of tvt-server (-Xmx2560m by default).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "legendFormat": "used",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_max_bytes{area=\"heap\"})",
+          "legendFormat": "max",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "CPU",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tvt-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_cpu_usage",
+          "legendFormat": "tvt-server process",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "system_cpu_usage",
+          "legendFormat": "container/host",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "tvt-prometheus"
+          }
+        }
+      ]
+    }
+  ],
+  "description": "Tanuvintech M9: ingest, queue, WebSocket, database pool, disk. Metrics from /actuator/prometheus."
+}

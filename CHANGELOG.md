@@ -2,6 +2,79 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## M9 — Operations and security hardening (2026-12-12)
+
+**Upgrade step for every existing stack (also local ones):** the TimescaleDB image moves from 2.22.1 to 2.32.3. Run
+`ALTER EXTENSION timescaledb UPDATE` once (OPERATIONS.md §7.2). Until then new dumps do not restore with the new image.
+
+### Retention, compression and aggregates
+
+- Verified on TimescaleDB 2.32.3 with backdated data and jobs run by hand: raw `ts_kv` chunks compress after 7 days
+  and drop after 365 days (unchanged defaults). `TVT_TS_COMPRESS_AFTER_DAYS=2` is a tested option; the default
+  stays 7 (`tvt_m4_sizing_revised`).
+- New continuous aggregates `ts_kv_1h` and `ts_kv_1d` (hierarchical; avg, min, max, sum, count of numeric values),
+  with refresh policies, compression after 7 days and retention of 730 days (`TVT_TS_CAGGS`,
+  `TVT_TS_CAGG_RETENTION_DAYS`). They outlive the raw data. Bug found and fixed while testing: aggregate compression
+  and retention jobs need an integer-now function on the materialization hypertable. The CE charts do not read the
+  aggregates yet (`tvt_m9_cagg_not_queried`).
+- `TVT_INSTALL_ONLY=true` installs the schema and policies and exits (used by the restore test).
+
+### Backups
+
+- `tests/deploy/restore-test.sh` re-run on the current schema: install from the current images, aggregates, all
+  policy jobs on backdated data, dump → new server and same server, PITR to a timestamp.
+- Separate backup volume and off-site copy documented (OPERATIONS.md §4.4). New `deploy/scripts/offsite-sync.sh`
+  (rsync to `TVT_OFFSITE_RSYNC_TARGET`, `--check` alarms on a stale copy), tested against a local target. The owner
+  still picks the volume and the target (`tvt_m1_backup_disk`).
+
+### Metrics
+
+- `/actuator/prometheus` (only this endpoint), protected by `TVT_METRICS_TOKEN` (404 without a token, 401 without
+  the right bearer token, never through nginx). Gauges: ingest rate (`tvt_usage_total`), queue depth and
+  back-pressure, WebSocket sessions and subscriptions, Hikari pool, disk free, database and telemetry size.
+- Optional compose profile `monitoring`: Prometheus and Grafana (loopback only, admin password required) with the
+  *Tanuvintech overview* dashboard.
+- The API usage page (N38) shows real numbers: usage reporting was already on; now covered by tests.
+
+### Rate limits
+
+- REST per tenant and per customer and device messages and data points per tenant and per device are set on the
+  default tenant profile from `TVT_RATE_*` at start (`TVT_RATE_LIMITS_APPLY_ON_START=fill|force|off`; CE ships them
+  empty). The HTTP device API answers 429 with `Retry-After` on a limit hit (CE: 500).
+- Every limit (login, lockout, REST, device, back-pressure, public, WebSocket, metrics) and its variable is in one
+  table in SECURITY.md §5a.
+
+### Audit log
+
+- Logs logins, failed logins, CRUD, RPC and credential changes (CE) plus system settings changes (general, security,
+  JWT, 2FA, refused mail saves) with secrets masked. Notification rules, targets and templates are audited too.
+- It cannot be switched off from the UI or the API; the deployment guard refuses to start with audit logging off or
+  with an entity type not audited. Retention 365 days by default (`TVT_AUDIT_RETENTION_SECONDS`; CE kept it
+  forever).
+
+### Security review
+
+- OWASP ZAP baseline against the local production stack, dependency audit and gitleaks: results and accepted risks
+  in SECURITY.md §8. No high or critical finding is left without a fix or a recorded reason. The dependency audit uses Trivy instead of OWASP dependency-check, whose NVD download is not
+  practical here.
+- Updates: TimescaleDB 2.32.3 (PostgreSQL 16.16), nginx 1.30.9, OS packages at image build, cross-spawn 7.1.2,
+  dompurify 3.5.1. Bug found and fixed while testing the upgrade: `restore-dump.sh` created the target database from
+  `template1`, which keeps the old extension version after an image upgrade, so restores failed on upgraded servers.
+  `backup-dump.sh` now warns when the extension update is missing.
+- Containers: every service drops all capabilities except the few it needs and runs with `no-new-privileges`;
+  `tvt-server` runs as uid 799 with a read-only root filesystem (`tvt_m9_container_readonly_partial`).
+
+### Tests
+
+- New: `TvtTimescalePoliciesIT`, `TvtOpsSecurityIT` (audit, settings audit, audit retention, REST and device limits,
+  metrics, API usage), `TvtMetricsAccessFilterTest`, `TvtSettingsAuditTest`, `DeploymentGuardTest#auditLogCannotBeSwitchedOff`,
+  E2E `tests/e2e/specs/m9-usage-audit.spec.ts`; `smoke-tls.sh` checks hardening and the monitoring profile;
+  `tests/deploy/timescale-upgrade-test.sh` (2.22.1 volume to the current image).
+- LEDGER: N33 Audit logs, N38 API usage, `GET /api/usage`, `GET /api/audit/logs/entity/{entityType}/{id}` and Audit
+  log entry closed; new items `tvt_m9_cagg_not_queried`, `tvt_m9_transport_ip_limits_off`,
+  `tvt_m9_container_readonly_partial`, `tvt_m9_sysadmin_audit_no_ui`, `tvt_m9_metrics_token`,
+  `tvt_m9_csp_https_sources`, `tvt_m9_spring_cves`, `tvt_m9_image_cves`, `tvt_m9_hugerte_dompurify`.
+
 ## M8 — Tamil locale, branding pass 2, Home page (2026-12-11)
 
 ### Tamil (ta_IN)

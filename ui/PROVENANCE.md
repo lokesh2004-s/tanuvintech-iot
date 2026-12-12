@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (97)
+### Modified (98)
 
 | File | Reason |
 |---|---|
@@ -124,6 +124,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/pages/home-links/home-links-routing.module.ts` | M8: tenant administrators and customer users get the Tanuvintech Home page instead of the CE JSON home dashboards. |
 | `src/app/modules/home/pages/home-links/home-links.component.ts` | M8: `showTvtHome` for tenant administrators and customer users. |
 | `src/app/modules/home/pages/home-links/home-links.component.html` | M8: shows `<tvt-home>` when no home dashboard is configured. |
+| `yarn.lock` | M9: cross-spawn 7.1.2 and dompurify 3.5.1 (security fixes). |
 
 ### Added (26)
 

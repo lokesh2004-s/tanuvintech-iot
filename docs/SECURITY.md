@@ -326,6 +326,95 @@ Transport:
 - MQTTS on 8883 uses the same certificate.
 - The API answers 429 with `Retry-After` for login throttling. Error bodies carry no stack traces.
 
+## 5a. Rate limits (M9)
+
+This is every limit in one place. Values are `capacity:seconds` token buckets; a list such as `20:1,600:60` means
+every bucket must have room. All values are designed for 1,000 devices on one server, not observed on the reference.
+A limit set by an environment variable applies after a restart.
+
+| # | Limit | Default | Env variable | Over the limit | Test |
+|---|---|---|---|---|---|
+| 1 | Password logins per client IP | 30 / 60 s | `TVT_SECURITY_LOGIN_RATE_PER_IP` | 429 + `Retry-After` | `TvtAuthHardeningIT` |
+| 2 | Password logins per username | 10 / 60 s | `TVT_SECURITY_LOGIN_RATE_PER_USER` | 429 + `Retry-After` | `TvtAuthHardeningIT` |
+| 3 | Failed logins per username, then lock | 5 in 900 s → 900 s | `TVT_SECURITY_LOCKOUT_MAX_FAILURES`, `..._WINDOW_SECONDS`, `..._DURATION_SECONDS` | 429 + `Retry-After` | `TvtAuthHardeningIT` |
+| 4 | Failed logins per client IP, then block | 20 in 900 s → 900 s | `TVT_SECURITY_LOCKOUT_IP_MAX_FAILURES` | 429 + `Retry-After` | `TvtAuthHardeningIT` |
+| 5 | 2FA code checks per user | 5 / 900 s | baseline (`SecurityPolicy`) | 400, lock after 10 | `TvtAuthHardeningIT` |
+| 6 | REST calls per tenant (signed-in users) | 6000 / 60 s | `TVT_RATE_REST_PER_TENANT` | 429 | `TvtOpsSecurityIT` |
+| 7 | REST calls per customer | 3000 / 60 s | `TVT_RATE_REST_PER_CUSTOMER` | 429 | `TvtOpsSecurityIT` |
+| 8 | Device messages per tenant (MQTT, HTTP, CoAP) | 1000 / 1 s and 60000 / 60 s | `TVT_RATE_DEVICE_MSG_PER_TENANT` | HTTP 429 + `Retry-After`; MQTT CONNACK "rate exceeded" or disconnect | `TvtOpsSecurityIT` |
+| 9 | Device data points per tenant | 5000 / 1 s and 300000 / 60 s | `TVT_RATE_DEVICE_DATAPOINTS_PER_TENANT` | same | (same code path as 8) |
+| 10 | Device messages per device | 20 / 1 s and 600 / 60 s | `TVT_RATE_DEVICE_MSG_PER_DEVICE` | same | `TvtOpsSecurityIT` |
+| 11 | Device data points per device | 100 / 1 s and 3000 / 60 s | `TVT_RATE_DEVICE_DATAPOINTS_PER_DEVICE` | same | (same code path as 10) |
+| 12 | Ingest back-pressure (queue full) | 50000 messages | `TVT_INGEST_QUEUE_CAPACITY`, `TVT_INGEST_RESUME_RATIO`, `TVT_INGEST_RETRY_AFTER_SECONDS` | HTTP 429 + `Retry-After`; MQTT stops reading | `TvtDeviceApiIT` |
+| 13 | Public dashboard requests per client IP (per tenant) | 300 / 60 s | `TVT_PUBLIC_RATE_PER_IP` | 429 + `Retry-After`, errorCode 33 | `TvtPublicShareIT` |
+| 14 | Public dashboard requests per tenant | 3000 / 60 s | `TVT_PUBLIC_RATE_PER_TENANT` | same | `TvtPublicShareIT` |
+| 15 | Public logins per client IP | 60 / 60 s | `TVT_PUBLIC_LOGIN_RATE_PER_IP` | same | `TvtPublicShareIT` |
+| 16 | WebSocket sessions per user | 10 | `TVT_WS_MAX_SESSIONS_PER_USER` | error 4, close 1008 | `TvtWebSocketIT` |
+| 17 | WebSocket sessions per public customer | 100 | `TVT_WS_MAX_SESSIONS_PER_PUBLIC_CUSTOMER` | error 4, close 1008 | `TvtPublicShareIT` |
+| 18 | Subscriptions per WebSocket session | 200 | `TVT_WS_MAX_SUBSCRIPTIONS_PER_SESSION` | error on that command | `TvtWebSocketIT` |
+| 19 | Entities per WebSocket data page | 1024 | `TVT_WS_MAX_ENTITIES_PER_PAGE` | page size capped | `TvtWebSocketIT` |
+| 20 | WebSocket queue per session | 1000 messages | `TB_SERVER_WS_DEFAULT_QUEUE_MESSAGES_PER_SESSION` (CE) | session closed | CE |
+| 21 | Metrics endpoint | bearer token only | `TVT_METRICS_TOKEN` | 401 / 404 (§5b) | `TvtOpsSecurityIT` |
+
+Sizing of 8–11: the design load is 100 msg/s from 1,000 devices (0.1 msg/s each) with bursts of 500 msg/s
+(ARCHITECTURE.md §5, OPERATIONS.md §9). The tenant limits are twice the burst; the device limits allow 100 times a
+device's design rate, so only a faulty or hostile device is stopped.
+
+How 6–11 are applied. They live in CE's tenant profile, as in CE; CE ships the default profile with them empty (no
+limit). `TvtRateLimitBaseline` writes the env values into the **default** tenant profile at start
+(`TVT_RATE_LIMITS_APPLY_ON_START`):
+
+- `fill` (default) sets only limits that are empty, so a value an administrator saved on the Tenant profiles page wins;
+- `force` overwrites the default profile's limits with the env values;
+- `off` leaves the profile alone.
+
+Other tenant profiles are not touched. A tenant that needs more (a busy tenant) gets its own profile in the UI, as in
+CE. A message limit (rows 8 and 10) sets two CE fields with the same value, because CE counts telemetry messages and
+other messages (attributes, RPC replies, claims) in separate buckets. Gateway connections and the devices behind
+them have their own CE fields, which stay empty: they count toward the tenant limits only. The change reaches the transports through CE's tenant-profile notification within a few seconds. Rows 8–11 are the CE
+`transport*RateLimit` fields. The HTTP device API answers **429** with `Retry-After: 1` on a hit; CE answered 500
+(changed in `DeviceApiController`, marked). MQTT keeps CE behaviour.
+
+Not enabled:
+
+- CE's per-IP transport block (`TB_TRANSPORT_IP_RATE_LIMITS_ENABLED`) stays off. Device tokens are 24 random
+  characters (§4a), so guessing one is not practical. Behind NAT many devices share one IP, so blocking by IP would
+  hurt real devices (`tvt_m9_transport_ip_limits_off`).
+- CE's WebSocket subscription rate limits (`TB_SERVER_WS_SUBSCRIPTIONS_PER_*_RATE_LIMIT`) stay empty. Rows 16–19 cap
+  the same resources.
+
+## 5b. Metrics endpoint (M9)
+
+`/actuator/prometheus` is the only actuator endpoint exposed (`METRICS_ENDPOINTS_EXPOSE=prometheus`).
+
+- It needs `Authorization: Bearer $TVT_METRICS_TOKEN` (`TvtMetricsAccessFilter`, constant-time compare). A user's JWT
+  does not work.
+- With no token set, every `/actuator` path answers 404. A token shorter than 32 characters stops the server at start.
+- nginx answers 404 for `/actuator` from outside, whatever the token. Prometheus scrapes `tvt-server:8080` on the
+  internal Docker network (OPERATIONS.md §13).
+- Grafana (optional profile) listens on `127.0.0.1` only. Reach it through an SSH tunnel.
+
+## 5c. Containers (M9)
+
+`deploy/docker-compose.prod.yml` applies these to every service:
+
+- `no-new-privileges`;
+- `cap_drop: [ALL]`, with only the capabilities each image needs to start back (`cap_add` in the file: for example
+  nginx needs `NET_BIND_SERVICE`, `SETUID` and `SETGID` to bind 80/443 and drop to its worker user);
+- memory limits and log size caps (M1).
+
+| Service | User at run time | Root filesystem |
+|---|---|---|
+| `tvt-server` | `tvt` (uid 799) | read-only, with a 512 MB `/tmp` tmpfs |
+| `postgres` | `postgres` after the image entrypoint drops root | writable (the image writes its config at first start) |
+| `nginx` | workers as `nginx`; master as root, to bind 80/443 and read the certificates | writable (`envsubst` writes the config at start) |
+| `backup` | root: it prunes and checks the WAL archive that PostgreSQL (uid 70) writes | writable |
+| `cert-init`, `certbot` | root, to write the certificate files with uid 799 ownership | writable |
+| `prometheus`, `grafana` | `nobody`, `grafana` (image defaults) | read-only (Prometheus); writable (Grafana) |
+
+Read-only for the other services is not done: each image writes its own config at start
+(`tvt_m9_container_readonly_partial`). `tests/deploy/smoke-tls.sh` checks the hardening of the running stack.
+
 ## 6. Audit log
 
 CE's audit log records:
@@ -344,11 +433,28 @@ M2 adds or relies on these entries:
 | Account locked by `LoginGuard` | `LOCKOUT` for the user (written once, when the lock starts) |
 | Refresh-token reuse | `LOGIN` failure "Refresh token reuse detected; the session was revoked" |
 
-Audit entries are scoped by tenant like every other entity; the isolation suite checks the audit endpoints.
-Retention follows `SQL_TTL_AUDIT_LOGS_SECS` (CE default: kept forever). The audit log cannot be switched off from the
-UI (ARCHITECTURE.md §4).
+M9 adds:
 
-## 7. Out of scope (M2)
+| Event | Entry |
+|---|---|
+| System settings saved (general, security, JWT, 2FA) | `UPDATED` on a settings entity named by the key, the saved JSON with every password, secret, token, signing key, private key, API key or credential field replaced by `***` |
+| Refused settings save (security baseline, mail from the environment) | the same entry with status `FAILURE` and the reason |
+| Notification rules, targets and templates | `ADDED`, `UPDATED`, `DELETED` (added to the audit mask) |
+
+`TvtOpsSecurityIT` checks logins, failed logins, `ADDED`, `UPDATED`, `CREDENTIALS_UPDATED` (the new token is not in
+the entry), `RPC_CALL`, `DELETED` and the settings entries, and reads them back over the entity's audit endpoint.
+
+- **Scope.** Entries are scoped by tenant like every other entity; the isolation suite checks the audit endpoints.
+  System settings entries belong to the system tenant. CE has no audit page for the system administrator, so read
+  them with SQL (`tvt_m9_sysadmin_audit_no_ui`):
+  `select to_timestamp(created_time/1000), entity_name, action_status, action_data from audit_log where tenant_id = '13814000-1dd2-11b2-8080-808080808080' order by created_time desc limit 20`.
+- **Cannot be turned off.** There is no switch in the UI and no endpoint for it (`TvtOpsSecurityIT#noEndpointCanSwitchTheAuditLogOff`).
+  The server refuses to start when `audit-log.enabled` is false or when any in-scope entity type is not audited
+  (`DeploymentGuard`).
+- **Retention.** Weekly partitions; whole partitions older than `TVT_AUDIT_RETENTION_SECONDS` (default 31,536,000 =
+  365 days; CE kept them forever) are dropped by the daily clean-up. `0` keeps them forever.
+
+## 7. Out of scope
 
 | Item | Status |
 |---|---|
@@ -362,4 +468,57 @@ UI (ARCHITECTURE.md §4).
 | Custom roles and entity groups | OUT (D11) |
 | SMS, email and backup-code 2FA | OUT (D5: TOTP only) |
 | Shared login state for several servers | Not needed for one server (`tvt_m2_login_state_in_memory`) |
-| ZAP scan, dependency audit, full security review | M9 |
+| ZAP scan, dependency audit, secrets scan, container hardening | **Done in M9** (§5c, §8) |
+
+## 8. Security review results (M9, 2026-12-12)
+
+No high or critical finding is left without a fix or a recorded reason. Re-run these before each release: the
+databases behind them change daily.
+
+### 8.1 OWASP ZAP baseline
+
+`zap-baseline.py` (passive scan, spider 3 minutes, not signed in) against the production stack of
+`tests/deploy/smoke-tls.sh` with `KEEP=1`: 61 rules passed, 0 failed, 7 warned. **No high alert.** The medium alerts
+are all about the Content-Security-Policy:
+
+| Alert | Risk | Decision |
+|---|---|---|
+| CSP `script-src 'unsafe-eval'` and `'unsafe-inline'` | Medium | Accepted: the widget engine compiles widget code in the browser; without `'unsafe-eval'` every widget fails (§5, `tvt_m1_csp_unsafe_eval`) |
+| CSP `style-src 'unsafe-inline'` | Medium | Accepted: Angular Material and the widgets set inline styles |
+| CSP wildcard: `img-src https:`, `connect-src https: wss:` | Medium | Accepted: map widgets load tiles and styles from hosts the dashboard author chooses, and widgets may call external APIs (`tvt_m9_csp_https_sources`) |
+| Cross-Origin-Opener, -Embedder and -Resource-Policy missing | Low | Not set: they would block map tiles and other cross-origin widget content |
+| Dangerous JS functions, timestamps in the bundles | Low | Same cause as `'unsafe-eval'`; the timestamps are constants in libraries |
+
+A signed-in active scan was not run. The API behind the login is covered by the integration tests (§3, §5a, §6).
+
+### 8.2 Dependencies and images
+
+Trivy 0.67.2 on the shipped images (including the server jar) and on `ui/yarn.lock`. High and critical counts, before
+and after the M9 updates:
+
+| Target | Before (critical / high) | After | What changed, what is left |
+|---|---|---|---|
+| `ui/yarn.lock` | 1 / 3 | 0 / 0 | cross-spawn 7.1.2, dompurify 3.5.1 |
+| `tvt-server` (image and jar) | 4 / 3 | 4 / 0 | Ubuntu updates at build; left: Spring (below) |
+| `tvt-web` | 1 / 71 | 0 / 0 | nginx 1.30.9, Alpine updates at build |
+| `tvt-backup` | 7 / 446 | 1 / 25 | TimescaleDB 2.32.3 (PostgreSQL 16.16); left: `gosu` |
+| `postgres` (upstream image) | 7 / 446 | 1 / 28 | the same image; left: `gosu`, busybox |
+| `tvt-certbot` | 0 / 4 | 0 / 1 | Alpine updates, setuptools removed; left: pip's own copy |
+| Prometheus (optional) | 4 / 108 | 0 / 0 | v3.13.7 |
+| Grafana (optional) | 15 / 190 | 0 / 10 | 12.4.17 |
+
+Accepted, with the reason:
+
+| Finding | Why it is not reachable here | Ledger |
+|---|---|---|
+| Spring Framework 6.2.19: CVE-2026-47884 (`XsltView`), CVE-2026-47890 (SSE view fragments), CVE-2026-47892 (WebFlux functional endpoints) | The fix is only in Spring 7.0.9, which needs Spring Boot 4 and does not fit CE 4.3.1.9. A search of the server source finds no `XsltView`, server-sent events or functional endpoints | `tvt_m9_spring_cves` |
+| Go standard library in `gosu` (postgres and backup images) | `gosu` only switches the user when the container starts; it opens no network connection and parses no outside data | `tvt_m9_image_cves` |
+| busybox CVE-2026-140044 (postgres, Grafana), OpenSSL, tempo and openfga (Grafana) | The pinned upstream images do not have the fixes. PostgreSQL has no published port; Grafana is optional and listens on loopback only | `tvt_m9_image_cves` |
+| setuptools 70.3.0 vendored inside pip (certbot image) | Used only by `pip install`, which never runs in the container | `tvt_m9_image_cves` |
+| DOMPurify 3.4.14 inside the HugeRTE editor: CVE-2026-144292 (found by hand; a lockfile scan does not see it) | It applies only with `SAFE_FOR_TEMPLATES`, which neither HugeRTE nor the shipped bundle sets | `tvt_m9_hugerte_dompurify` |
+
+Medium and low findings were not assessed one by one.
+
+### 8.3 Secrets
+
+gitleaks over the full git history: no leaks. Secrets come from the environment only (§4).

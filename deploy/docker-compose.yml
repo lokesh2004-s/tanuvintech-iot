@@ -12,7 +12,7 @@ name: tanuvintech
 
 services:
   postgres:
-    image: timescale/timescaledb:2.22.1-pg16
+    image: timescale/timescaledb:2.32.3-pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${TVT_DB_NAME:-tanuvintech}
@@ -60,6 +60,8 @@ services:
       TVT_MAIL_PASSWORD: ${TVT_MAIL_PASSWORD:-}
       TVT_MAIL_STARTTLS: ${TVT_MAIL_STARTTLS:-false}
       TVT_SCRIPTS_JS_ENABLED: ${TVT_SCRIPTS_JS_ENABLED:-false}
+      # M9: Prometheus endpoint /actuator/prometheus (empty = off); not proxied by nginx
+      TVT_METRICS_TOKEN: ${TVT_METRICS_TOKEN:-}
     volumes:
       - tvtdata:/data
     ports:

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: saving the platform two-factor settings writes an audit entry (M9, TvtSettingsAudit).
 package org.thingsboard.server.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,6 +47,7 @@ public class TwoFactorAuthConfigController extends BaseController {
 
     private final TwoFaConfigManager twoFaConfigManager;
     private final TwoFactorAuthService twoFactorAuthService;
+    private final org.tanuvintech.server.audit.TvtSettingsAudit settingsAudit; // Tanuvintech M9
 
     @ApiOperation(value = "Get account 2FA settings (getAccountTwoFaSettings)",
             notes = "Get user's account 2FA configuration. Configuration contains configs for different 2FA providers." + NEW_LINE +
@@ -248,7 +250,15 @@ public class TwoFactorAuthConfigController extends BaseController {
     @PreAuthorize("hasAnyAuthority('SYS_ADMIN')")
     public PlatformTwoFaSettings savePlatformTwoFaSettings(@Parameter(description = "Settings value", required = true)
                                                            @RequestBody PlatformTwoFaSettings twoFaSettings) throws ThingsboardException {
-        return twoFaConfigManager.savePlatformTwoFaSettings(getTenantId(), twoFaSettings);
+        PlatformTwoFaSettings saved; // Tanuvintech M9: audit success and refusal
+        try {
+            saved = twoFaConfigManager.savePlatformTwoFaSettings(getTenantId(), twoFaSettings);
+        } catch (Exception e) {
+            settingsAudit.log(getCurrentUser(), "twoFaSettings", twoFaSettings, e);
+            throw e;
+        }
+        settingsAudit.log(getCurrentUser(), "twoFaSettings", saved, null);
+        return saved;
     }
 
     @Data

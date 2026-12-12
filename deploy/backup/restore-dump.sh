@@ -52,7 +52,9 @@ if [ "$exists" = "1" ]; then
 fi
 
 log "restore $(basename "$file") -> $target"
-psql -d postgres -qc "create database \"$target\""
+# From template0: template1 keeps the extension version of the image that created the volume, which is older than the
+# dump's version after an image upgrade (tests/deploy/timescale-upgrade-test.sh).
+psql -d postgres -qc "create database \"$target\" template template0"
 psql -d "$target" -qc "create extension if not exists timescaledb${want_ts:+ version '$want_ts'}"
 psql -d "$target" -qtAc "select timescaledb_pre_restore()" >/dev/null
 rc=0

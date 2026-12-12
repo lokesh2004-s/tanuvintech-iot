@@ -25,6 +25,20 @@ class DeploymentGuardTest {
     }
 
     @Test
+    void auditLogCannotBeSwitchedOff() {
+        java.util.Map<String, String> all = new java.util.HashMap<>();
+        DeploymentGuard.AUDITED_TYPES.forEach(t -> all.put(t, "W"));
+        all.put("device", "rw");
+        assertThat(DeploymentGuard.checkAudit(true, all)).isEmpty();
+        assertThat(DeploymentGuard.checkAudit(false, all)).singleElement().asString().contains("AUDIT_LOG_ENABLED");
+        all.put("user", "OFF");
+        all.remove("notification_rule");
+        assertThat(DeploymentGuard.checkAudit(true, all)).hasSize(2)
+                .anySatisfy(m -> assertThat(m).contains("user"))
+                .anySatisfy(m -> assertThat(m).contains("notification_rule"));
+    }
+
+    @Test
     void treatsMissingValuesAsUnsupported() {
         assertThat(DeploymentGuard.check(null, null, null, null)).hasSize(4);
     }

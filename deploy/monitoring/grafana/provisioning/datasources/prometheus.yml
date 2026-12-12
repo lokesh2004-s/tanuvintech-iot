@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: tvt-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

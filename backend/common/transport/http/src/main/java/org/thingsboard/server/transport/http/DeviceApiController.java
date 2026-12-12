@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: a device rate-limit hit answers 429 with Retry-After instead of 500 (M9).
 package org.thingsboard.server.transport.http;
 
 import com.google.gson.JsonObject;
@@ -561,6 +562,12 @@ public class DeviceApiController implements TbTransportService {
 
         @Override
         public void onError(Throwable e) {
+            // Tanuvintech M9: tenant-profile transport limits answer 429, like the ingest gate.
+            if (e instanceof org.thingsboard.server.common.msg.tools.TbRateLimitsException) {
+                responseWriter.setResult(ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(org.springframework.http.HttpHeaders.RETRY_AFTER, "1").build());
+                return;
+            }
             responseWriter.setResult(new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR));
         }
     }

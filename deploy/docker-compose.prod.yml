@@ -10,6 +10,10 @@
 # cert-init (one-shot: certificate present before anything uses it), certbot (Let's Encrypt; compose profile
 # "letsencrypt", enabled with COMPOSE_PROFILES=letsencrypt in deploy/.env), backup (nightly pg_dump, weekly
 # base backup, WAL archive). Secrets come only from deploy/.env; deploy/seed/demo.env is never used here.
+# Optional (M9): prometheus + grafana (compose profile "monitoring", docs/OPERATIONS.md "Metrics").
+#
+# Container hardening (M9, docs/SECURITY.md "Containers"): every service has no-new-privileges and drops all Linux
+# capabilities, adding back only what its entrypoint needs; tvt-server runs as uid 799 on a read-only root filesystem.
 
 name: ${TVT_STACK_NAME:-tanuvintech}
 
@@ -19,6 +23,10 @@ x-logging: &logging
     max-size: "50m"
     max-file: "5"
 
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
 x-db-env: &db-env
   TVT_DB_NAME: ${TVT_DB_NAME:-tanuvintech}
   TVT_DB_USER: ${TVT_DB_USER:-tanuvintech}
@@ -26,9 +34,12 @@ x-db-env: &db-env
 
 services:
   postgres:
-    image: timescale/timescaledb:2.22.1-pg16
+    image: timescale/timescaledb:2.32.3-pg16
     restart: unless-stopped
     logging: *logging
+    <<: *hardening
+    # The image starts as root to prepare the data and WAL directories, then switches to the postgres user.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     entrypoint: ["sh", "/opt/tvt/pg-entrypoint.sh"]
     command:
       - postgres
@@ -112,6 +123,9 @@ services:
     entrypoint: ["/opt/tvt/cert-init.sh"]
     restart: "no"
     logging: *logging
+    <<: *hardening
+    # Writes the placeholder certificate owned by root:799 (mode 0640) for nginx and the server.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     environment:
       TVT_DOMAIN: ${TVT_DOMAIN:?Set TVT_DOMAIN in deploy/.env}
     volumes:
@@ -123,6 +137,8 @@ services:
     profiles: ["letsencrypt"]
     restart: unless-stopped
     logging: *logging
+    <<: *hardening
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     mem_limit: 256m
     depends_on:
       nginx:
@@ -144,6 +160,11 @@ services:
     image: tanuvintech/tvt-server:${TVT_IMAGE_TAG:-prod}
     restart: unless-stopped
     logging: *logging
+    <<: *hardening
+    # uid 799 (image USER), no capabilities, read-only root filesystem; state on the tvtdata volume, scratch in /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:exec,mode=1777,size=512m
     mem_limit: 3584m
     depends_on:
       postgres:
@@ -167,6 +188,20 @@ services:
       SQL_TIMESCALE_CHUNK_TIME_INTERVAL: "86400000"
       TVT_TS_COMPRESS_AFTER_DAYS: ${TVT_TS_COMPRESS_AFTER_DAYS:-7}
       TVT_TS_RETENTION_DAYS: ${TVT_TS_RETENTION_DAYS:-365}
+      # M9: hourly/daily continuous aggregates ts_kv_1h / ts_kv_1d and how long they are kept
+      TVT_TS_CAGGS: ${TVT_TS_CAGGS:-on}
+      TVT_TS_CAGG_RETENTION_DAYS: ${TVT_TS_CAGG_RETENTION_DAYS:-730}
+      # M9: audit log retention (seconds; 0 = keep forever), Prometheus endpoint token (empty = endpoint off)
+      SQL_TTL_AUDIT_LOGS_SECS: ${TVT_AUDIT_RETENTION_SECONDS:-31536000}
+      TVT_METRICS_TOKEN: ${TVT_METRICS_TOKEN:-}
+      # M9: REST and device-API rate limits for the default tenant profile (docs/SECURITY.md "Rate limits")
+      TVT_RATE_LIMITS_APPLY_ON_START: ${TVT_RATE_LIMITS_APPLY_ON_START:-fill}
+      TVT_RATE_REST_PER_TENANT: ${TVT_RATE_REST_PER_TENANT:-6000:60}
+      TVT_RATE_REST_PER_CUSTOMER: ${TVT_RATE_REST_PER_CUSTOMER:-3000:60}
+      TVT_RATE_DEVICE_MSG_PER_TENANT: ${TVT_RATE_DEVICE_MSG_PER_TENANT:-1000:1,60000:60}
+      TVT_RATE_DEVICE_DATAPOINTS_PER_TENANT: ${TVT_RATE_DEVICE_DATAPOINTS_PER_TENANT:-5000:1,300000:60}
+      TVT_RATE_DEVICE_MSG_PER_DEVICE: ${TVT_RATE_DEVICE_MSG_PER_DEVICE:-20:1,600:60}
+      TVT_RATE_DEVICE_DATAPOINTS_PER_DEVICE: ${TVT_RATE_DEVICE_DATAPOINTS_PER_DEVICE:-100:1,3000:60}
       JAVA_OPTS: ${TVT_JAVA_OPTS:--Xms1g -Xmx2560m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError}
       # Auth hardening (M2, docs/SECURITY.md). Defaults are the baseline; only loosen with a reason.
       TVT_SECURITY_LOCKOUT_MAX_FAILURES: ${TVT_SECURITY_LOCKOUT_MAX_FAILURES:-5}
@@ -234,6 +269,9 @@ services:
     image: tanuvintech/tvt-web:${TVT_IMAGE_TAG:-prod}
     restart: unless-stopped
     logging: *logging
+    <<: *hardening
+    # The master process binds 80/443 and renders the config at start, workers run as the nginx user.
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, NET_BIND_SERVICE]
     mem_limit: 256m
     depends_on:
       cert-init:
@@ -260,6 +298,9 @@ services:
     image: tanuvintech/tvt-backup:${TVT_IMAGE_TAG:-prod}
     restart: unless-stopped
     logging: *logging
+    <<: *hardening
+    # crond runs as root; the jobs write the backup files with umask 077.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     mem_limit: 1g
     depends_on:
       postgres:
@@ -278,7 +319,71 @@ services:
     volumes:
       - ${TVT_BACKUP_DIR:-./backups}:/backups
 
+  # --- Optional monitoring (M9): COMPOSE_PROFILES=monitoring (comma-separated with letsencrypt) --------------
+  # Prometheus scrapes tvt-server:8080/actuator/prometheus inside this network with TVT_METRICS_TOKEN; Grafana
+  # listens on 127.0.0.1 only (reach it with an SSH tunnel). Neither is published to the internet.
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    read_only: true
+    mem_limit: 512m
+    depends_on:
+      tvt-server:
+        condition: service_started
+    environment:
+      TVT_METRICS_TOKEN: ${TVT_METRICS_TOKEN:-}
+      TVT_PROMETHEUS_RETENTION: ${TVT_PROMETHEUS_RETENTION:-15d}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -n "$$TVT_METRICS_TOKEN" ] || { echo "prometheus: set TVT_METRICS_TOKEN in deploy/.env" >&2; exit 1; }
+        umask 077; printf '%s' "$$TVT_METRICS_TOKEN" > /tmp/metrics-token
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus \
+          --storage.tsdb.retention.time="$$TVT_PROMETHEUS_RETENTION" --web.listen-address=:9090
+    tmpfs:
+      - /tmp:size=1m
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.4.17
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    logging: *logging
+    <<: *hardening
+    mem_limit: 256m
+    depends_on:
+      prometheus:
+        condition: service_started
+    environment:
+      GF_SECURITY_ADMIN_USER: ${TVT_GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${TVT_GRAFANA_ADMIN_PASSWORD:-}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    # Refuse to start with Grafana's default admin password.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -n "$$GF_SECURITY_ADMIN_PASSWORD" ] || { echo "grafana: set TVT_GRAFANA_ADMIN_PASSWORD in deploy/.env" >&2; exit 1; }
+        exec /run.sh
+    ports:
+      - "127.0.0.1:${TVT_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/tvt-dashboards:ro
+      - grafana-data:/var/lib/grafana
+
 volumes:
   pgdata:
   tvtdata:
   certbot-webroot:
+  prometheus-data:
+  grafana-data:

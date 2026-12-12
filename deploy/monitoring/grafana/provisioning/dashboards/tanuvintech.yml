@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: 1
+providers:
+  - name: tanuvintech
+    folder: Tanuvintech
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/tvt-dashboards

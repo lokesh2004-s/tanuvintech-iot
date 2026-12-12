@@ -15,7 +15,7 @@ alias dc='docker compose -f deploy/docker-compose.prod.yml'
 |---|---|---|---|
 | `nginx` | `tanuvintech/tvt-web` | UI, `/api` and `/api/ws` proxy, TLS 1.2+, security headers, ACME challenge | 80, 443 |
 | `tvt-server` | `tanuvintech/tvt-server` | Platform server (one JVM, `-Xmx2560m`), MQTT and MQTTS | 1883, 8883 |
-| `postgres` | `timescale/timescaledb:2.22.1-pg16` | PostgreSQL 16 + TimescaleDB, tuned for 8 GB, WAL archiving | none |
+| `postgres` | `timescale/timescaledb:2.32.3-pg16` | PostgreSQL 16 + TimescaleDB, tuned for 8 GB, WAL archiving | none |
 | `backup` | `tanuvintech/tvt-backup` | Nightly `pg_dump`, weekly base backup, WAL archive housekeeping | none |
 | `cert-init` | `tanuvintech/tvt-certbot` | One-shot at every `up`: makes sure a certificate exists | none |
 | `certbot` | `tanuvintech/tvt-certbot` | Let's Encrypt issuance and renewal (profile `letsencrypt`) | none |
@@ -125,8 +125,9 @@ Add these to `crontab -e` for root, or for a user in the `docker` group:
 15 4 * * *  cd /opt/tanuvintech && deploy/scripts/mqtts-cert-reload.sh >> /var/log/tvt-cert.log 2>&1
 # Disk usage alert (exit code != 0 => cron mails the output)
 */30 * * * * cd /opt/tanuvintech && deploy/scripts/disk-check.sh
-# Off-site copy of backups (example, see §4.4)
-0 5 * * *   rsync -a --delete /opt/tanuvintech/deploy/backups/ backup-host:/srv/tvt-backups/
+# Off-site copy of backups (§4.4), and a check that the copy is fresh
+0 5 * * *   cd /opt/tanuvintech && deploy/scripts/offsite-sync.sh
+0 8 * * *   cd /opt/tanuvintech && deploy/scripts/offsite-sync.sh --check
 ```
 
 ## 3. Certificates
@@ -230,11 +231,45 @@ first months they do: at month *n* the database is about 5–9 GB × *n* plus 40
 `TVT_DISK_ALERT_PERCENT` (default 80 %). It also fails when the last dump is older than 26 hours. See §6 for the
 size queries.
 
-### 4.4 Off-site copies
+### 4.4 Separate volume and off-site copies (M9)
 
-A backup on the same machine does not survive losing that machine. Copy `deploy/backups/` off the server every
-day, for example with `rsync` to another host, or with `restic`/`borg` to object storage. If the target is not
-under your control, encrypt the copy: the backups are not encrypted and contain all tenant data.
+Two things are left to the owner, because they depend on the hosting: which volume holds the backups, and where the
+off-site copy goes. Both are set in `deploy/.env`; nothing in the repository names a host.
+
+**Separate volume.** A backup on the database disk is lost with that disk, and at one year it no longer fits (§4.2).
+Attach a second block volume (at least 350 GB), then:
+
+```sh
+sudo mkfs.ext4 -L tvt-backups /dev/<volume>            # once; check the device name with lsblk first
+sudo mkdir -p /mnt/tvt-backups
+echo 'LABEL=tvt-backups /mnt/tvt-backups ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
+sudo mount /mnt/tvt-backups
+sudo mkdir -p /mnt/tvt-backups/{dumps,base,wal}
+sudo rsync -a deploy/backups/ /mnt/tvt-backups/         # keep the existing WAL archive and base backup
+# deploy/.env: TVT_BACKUP_DIR=/mnt/tvt-backups
+dc up -d postgres backup                                # both mount the new directory
+dc exec backup backup-base.sh                           # a fresh base backup on the new volume
+```
+
+`nofail` lets the server boot without the volume. If the volume is missing, the backup directory is empty and
+`archive_command` fails: PostgreSQL then keeps WAL in `pg_wal` and `disk-check.sh` reports the stale dump. Fix the
+mount before the database disk fills.
+
+**Off-site copy.** `deploy/scripts/offsite-sync.sh` copies the whole backup directory (dumps, base backups, WAL
+archive) with rsync over SSH. Settings in `deploy/.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TVT_OFFSITE_RSYNC_TARGET` | empty (no copy; the script exits 2) | `user@host:/path/`, reached with an SSH key of the user running cron |
+| `TVT_OFFSITE_RSYNC_OPTS` | `-a --delete --partial` | rsync options; add `-e "ssh -p 2222"` for another port |
+| `TVT_OFFSITE_MAX_AGE_HOURS` | `30` | `--check` fails when the newest dump on the target is older |
+
+Partial files (`*.part`) are never copied. `--check` lists the target and fails if no dump is younger than the
+limit, so a broken copy is noticed even when cron does not mail. `restore-test.sh` runs both modes against a local
+target.
+
+The backups are not encrypted and hold all tenant data. Use a target you control. For object storage or a host you
+don't control, use `restic` or `borg` with a key kept apart from the server instead of this script.
 
 ## 5. Restore
 
@@ -336,6 +371,41 @@ If the disk fills up anyway:
 
 PostgreSQL stops accepting writes when its volume is full. Act at 80 %.
 
+### 6.1 Telemetry retention, compression and aggregates (M9)
+
+`tvt-server` applies `deploy/server/sql/tvt-timescale-policies.sql` at every start. The SQL is idempotent:
+changing a variable and restarting is enough.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TVT_TS_COMPRESS_AFTER_DAYS` | `7` | Raw `ts_kv` chunks older than this are compressed (about 10× smaller). `2` saves 30–40 GB at one year (§4.2) but makes late writes to 2–7-day-old data slower; it is an option, not the default. Must be lower than the retention. |
+| `TVT_TS_RETENTION_DAYS` | `365` | Raw chunks older than this are dropped. `0` keeps raw data forever. |
+| `TVT_TS_CAGGS` | `on` | Hourly and daily continuous aggregates `ts_kv_1h` and `ts_kv_1d` (avg, min, max, sum and count of numeric values per entity and key). `off` removes their jobs and keeps the data. |
+| `TVT_TS_CAGG_RETENTION_DAYS` | `730` | Aggregate buckets older than this are dropped. `0` keeps them forever. At least 8. |
+
+Aggregate jobs: `ts_kv_1h` refreshes every 30 minutes and `ts_kv_1d` every hour, over the last 3 days (data older
+than 3 days that arrives late is not picked up; refresh by hand, below). Both are compressed after 7 days. The
+aggregates outlive the raw data: with the defaults you keep one year of raw values and two years of hourly and daily
+statistics.
+
+The CE charts do not read the aggregates yet; they still aggregate raw data, so a chart over more than 365 days
+shows only the raw year (`tvt_m9_cagg_not_queried`). Query them with SQL:
+
+```sh
+dc exec postgres psql -U tanuvintech -c "select to_timestamp(bucket/1000) as hour, avg_v, max_v, cnt from ts_kv_1h where entity_id = '<device id>' and key = (select key_id from key_dictionary where key = 'temperature') order by bucket desc limit 24"
+```
+
+One-off jobs:
+
+```sh
+# Rebuild the aggregates for all data (after a restore from an old dump, or after late data older than 3 days)
+dc exec postgres psql -U tanuvintech -c "CALL refresh_continuous_aggregate('ts_kv_1h', NULL, NULL)" -c "CALL refresh_continuous_aggregate('ts_kv_1d', NULL, NULL)"
+# Run a policy job now (job ids from the "Policy jobs ran" query in §6)
+dc exec postgres psql -U tanuvintech -c "CALL run_job(<job_id>)"
+```
+
+`TvtTimescalePoliciesIT` and `restore-test.sh` run all of these jobs on backdated data (§8).
+
 ## 7. Upgrades
 
 Always take a fresh dump first: `dc exec backup backup-dump.sh`.
@@ -365,7 +435,13 @@ release, rebuild, and restore the dump taken before the upgrade (§5.1). Databas
    dc restart tvt-server
    ```
 
+**M9 moves from 2.22.1 to 2.32.3** (PostgreSQL 16.10 to 16.16, security fixes), so run step 2 once on every stack
+created before M9, including a local development stack. The server works before the `ALTER EXTENSION`, but until you
+run it a new dump cannot be restored with the new image; `backup-dump.sh` logs a warning. Then take a new dump
+(`dc exec backup backup-dump.sh`).
+
 Dumps made before the update need the old version to restore (§5.1). Keep the old image until a new dump exists.
+`tests/deploy/timescale-upgrade-test.sh` runs these steps on a throwaway volume.
 
 ### 7.3 PostgreSQL major version (for example 16 → 17)
 
@@ -389,10 +465,12 @@ Patch the OS regularly. Docker restarts every service (`restart: unless-stopped`
 
 | Test | Command | What it proves |
 |---|---|---|
-| Restore test | `bash tests/deploy/restore-test.sh` | Policies on the real `ts_kv` schema; compression and retention jobs; dump → new server and same server; PITR to a timestamp |
-| TLS smoke test | `bash tests/deploy/smoke-tls.sh` | Full production stack with a self-signed certificate: production seed guard, redirect, headers, TLS 1.2+ (443 and 8883), seed login, MQTT/MQTTS CONNACK, PostgreSQL tuning, WAL archiving, JVM heap, memory limits, backups, certificate renewal for nginx and MQTTS |
+| Restore test | `bash tests/deploy/restore-test.sh` | Install from the current images; policies and continuous aggregates on the real schema; compression, retention and aggregate jobs on backdated data; dump → new server and same server; PITR to a timestamp; off-site copy and its freshness check (M9) |
+| Timescale policies (IT) | `mvn -pl application test -Dtest=TvtTimescalePoliciesIT` | Policy SQL on TimescaleDB 2.32.3: idempotence, backdated data, aggregate sums, raw retention keeping aggregates, compression, the 2-day option, `TVT_TS_CAGGS=off` |
+| TLS smoke test | `bash tests/deploy/smoke-tls.sh` | Full production stack with a self-signed certificate: production seed guard, redirect, headers, TLS 1.2+ (443 and 8883), seed login, MQTT/MQTTS CONNACK, PostgreSQL tuning, WAL archiving, JVM heap, memory limits, backups, certificate renewal for nginx and MQTTS; container hardening, aggregates, the metrics token, Prometheus and Grafana (M9) |
+| TimescaleDB upgrade test | `bash tests/deploy/timescale-upgrade-test.sh` | §7.2 from the 2.22.1 image to the current one on the same volume: data unchanged before and after `ALTER EXTENSION`, policies and jobs run, the version warning, a new dump restores (M9) |
 
-Both use throwaway compose projects (`tvt-restoretest`, `tvt-smoke`) on high host ports and remove everything at
+The three scripts use throwaway compose projects (`tvt-restoretest`, `tvt-smoke`, `tvt-tsupgrade`) on high host ports and remove everything at
 the end (`KEEP=1` keeps it for inspection). They need about 2 GB of free RAM for Docker. The smoke test also needs
 the built jar and UI.
 
@@ -579,3 +657,58 @@ server sends to `mailpit:1025`, and the messages are at <http://127.0.0.1:8025>.
 **Notification channels:** in-app (WEB, the bell) and EMAIL only (`TVT_NOTIFICATION_DELIVERY_METHODS`, default
 `WEB,EMAIL`; WEB cannot be removed). SMS, Slack, Microsoft Teams and the mobile app are not available; templates or
 recipients using them are refused, and the system *Notifications* settings page (Slack and mobile app) is gone.
+
+## 13. Metrics and monitoring (M9)
+
+### 13.1 The metrics endpoint
+
+`tvt-server` serves Prometheus metrics at `http://tvt-server:8080/actuator/prometheus`, inside the Docker network
+only. It needs a bearer token:
+
+```sh
+# deploy/.env
+TVT_METRICS_TOKEN=<openssl rand -hex 32>
+```
+
+Without a token the endpoint answers 404. nginx never forwards `/actuator` (SECURITY.md §5b). Check it from the host:
+
+```sh
+dc exec nginx sh -c 'wget -q -O - --header="Authorization: Bearer $TVT_METRICS_TOKEN" http://tvt-server:8080/actuator/prometheus' | grep ^tvt_
+```
+
+(The `nginx` container does not have the token. Paste it instead of `$TVT_METRICS_TOKEN`, or run the command from the
+`prometheus` container.)
+
+| Metric | What it shows |
+|---|---|
+| `tvt_usage_total{key="transport_msg_count"}`, `…transport_dp_count`, `…storage_dp_count`, `…re_exec_count`, `…tbel_exec_count`, `…email_exec_count`, `…created_alarms_count` | Counters behind the API usage page; `rate(...[5m])` is the ingest rate |
+| `tvt_ingest_queue_depth`, `tvt_ingest_queue_capacity`, `tvt_ingest_gate_closed` | In-memory queue backlog and the back-pressure gate (DEVICE_API.md §6) |
+| `tvt_ingest_http_rejected_total`, `tvt_ingest_mqtt_pauses_total`, `tvt_ingest_gate_closed_events_total` | Back-pressure events |
+| `tvt_ws_sessions`, `tvt_ws_subscriptions` | Open WebSocket sessions and live subscriptions |
+| `hikaricp_connections_active`, `…_idle`, `…_pending`, `…_max` | Database connection pool |
+| `disk_free_bytes{path="/data"}`, `disk_total_bytes{…}` | Free space of the server's data volume and `/tmp` (`tvt.metrics.disk-paths`) |
+| `tvt_db_size_bytes`, `tvt_db_telemetry_size_bytes` | Database and `ts_kv` size, refreshed at most every 60 s (`TVT_METRICS_DB_SIZE_CACHE_SECONDS`) |
+| `jvm_*`, `process_*`, `system_cpu_usage` | JVM heap, GC, threads, CPU |
+
+The database disk itself is not visible to `tvt-server`; `tvt_db_size_bytes` and the host check `disk-check.sh`
+(§4.3) cover it.
+
+### 13.2 Prometheus and Grafana (optional profile)
+
+```sh
+# deploy/.env: TVT_METRICS_TOKEN and TVT_GRAFANA_ADMIN_PASSWORD set; then
+COMPOSE_PROFILES=letsencrypt,monitoring dc up -d     # or add monitoring to COMPOSE_PROFILES in deploy/.env
+```
+
+- Prometheus (`prom/prometheus:v3.13.7`, 512 MB) scrapes `tvt-server` every 15 s and keeps 15 days
+  (`TVT_PROMETHEUS_RETENTION`), about 1–2 GB. It has no published port.
+- Grafana (`grafana/grafana:12.4.17`, 256 MB) listens on `127.0.0.1:3000` (`TVT_GRAFANA_PORT`) only. It refuses to
+  start without `TVT_GRAFANA_ADMIN_PASSWORD`. Reach it with an SSH tunnel:
+  `ssh -L 3000:127.0.0.1:3000 <server>`, then open <http://localhost:3000>.
+- The dashboard *Tanuvintech overview* is provisioned from `deploy/monitoring/grafana/dashboards/`: ingest rate,
+  queue depth and back-pressure, WebSocket sessions, DB pool, disk free, database size, rule-engine executions, JVM
+  heap and CPU.
+
+The profile adds about 0.8 GB of memory at most. On the 8 GB server that is fine; leave it off if memory is tight.
+Alerting is not set up: add rules in Grafana if you want mail on, for example, `tvt_ingest_gate_closed == 1` for
+5 minutes or disk free below 20 %.

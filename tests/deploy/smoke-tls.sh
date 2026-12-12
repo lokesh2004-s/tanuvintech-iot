@@ -6,6 +6,8 @@
 #   production seed guard; TLS, redirect and security headers; seed login; TLS 1.2+ on 443 and 8883; MQTTS with
 #   the same certificate; PostgreSQL tuning, WAL archiving and TimescaleDB policies on the installed schema;
 #   JVM heap; backup container; certificate renewal (nginx reload + MQTTS reload script); published host ports.
+#   M9: container hardening (no capabilities, no-new-privileges, read-only server), continuous aggregates, the
+#   token-protected metrics endpoint, and the optional monitoring profile (Prometheus scrape + Grafana dashboard).
 #
 #   bash tests/deploy/smoke-tls.sh          (KEEP=1 leaves the stack running; needs the server jar and UI build)
 set -euo pipefail
@@ -21,7 +23,7 @@ mkdir -p "$SMOKE_DIR"
 cat > "$ENV_FILE" <<EOF
 TVT_STACK_NAME=$P
 COMPOSE_PROFILES=
-TVT_IMAGE_TAG=prod
+TVT_IMAGE_TAG=${TVT_IMAGE_TAG:-prod}
 TVT_DOMAIN=$DOMAIN
 TVT_DB_NAME=tanuvintech
 TVT_DB_USER=tanuvintech
@@ -35,16 +37,28 @@ TVT_MQTTS_PORT=$MQTTS_PORT
 TVT_CERTS_DIR=./.smoke/certs
 TVT_BACKUP_DIR=./.smoke/backups
 TVT_CERT_WATCH_INTERVAL=3
+TVT_METRICS_TOKEN=$(rand_secret)
+TVT_GRAFANA_ADMIN_PASSWORD=$(rand_secret)
+TVT_GRAFANA_PORT=13000
 EOF
 DC=(docker compose -p "$P" --env-file "$ENV_FILE" -f "$REPO/deploy/docker-compose.prod.yml")
+DCM=("${DC[@]}" --profile monitoring)
+METRICS_TOKEN="$(grep '^TVT_METRICS_TOKEN=' "$ENV_FILE" | cut -d= -f2)"
+GRAFANA_PASSWORD="$(grep '^TVT_GRAFANA_ADMIN_PASSWORD=' "$ENV_FILE" | cut -d= -f2)"
 U=tanuvintech; D=tanuvintech
 
-cleanup() {
-  if [ "${KEEP:-0}" = "1" ]; then echo "KEEP=1: leaving project $P running (env: $ENV_FILE)"; return; fi
+# Containers, volumes and files of an earlier run (also one left by KEEP=1): old WAL or an old Grafana volume would
+# make the new run fail.
+purge() {
   "${DC[@]}" run --rm --no-deps --entrypoint sh backup -c 'rm -rf /backups/* /backups/.[!.]*' >/dev/null 2>&1 || true
   "${DC[@]}" run --rm --no-deps --entrypoint sh cert-init -c 'rm -rf /certs/tvt/* /certs/tvt/.[!.]* /etc/letsencrypt/*' >/dev/null 2>&1 || true
-  "${DC[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-  rm -rf "$SMOKE_DIR/certs" "$SMOKE_DIR/backups" "$ENV_FILE"
+  "${DCM[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+  rm -rf "$SMOKE_DIR/certs" "$SMOKE_DIR/backups"
+}
+cleanup() {
+  if [ "${KEEP:-0}" = "1" ]; then echo "KEEP=1: leaving project $P running (env: $ENV_FILE)"; return; fi
+  purge
+  rm -f "$ENV_FILE"
 }
 trap cleanup EXIT
 
@@ -57,8 +71,8 @@ checks() {
 server_healthy() { [ "$(docker inspect -f '{{.State.Health.Status}}' "$("${DC[@]}" ps -q tvt-server)")" = "healthy" ]; }
 
 say "build images and start postgres ($P)"
-"${DC[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-"${DC[@]}" build
+[ "${SKIP_BUILD:-0}" = 1 ] || "${DC[@]}" build   # SKIP_BUILD=1: images of TVT_IMAGE_TAG already built
+purge
 "${DC[@]}" up -d postgres
 # Over TCP: the image's temporary init server listens only on the socket and is stopped after init
 pg_tcp_ready() { "${DC[@]}" exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -qtAc "select 1"'; }
@@ -141,6 +155,48 @@ expect_eq "policies still in place after restart" "2" "$(psql_main "select count
 check "mqtts-cert-reload.sh is a no-op when current" env TVT_COMPOSE_ARGS="-p $P --env-file $ENV_FILE -f $REPO/deploy/docker-compose.prod.yml" \
   TVT_CERT_FILE="$SMOKE_DIR/certs/live/fullchain.pem" TVT_MQTTS_HOST=localhost TVT_MQTTS_PORT=$MQTTS_PORT TVT_DOMAIN=$DOMAIN \
   bash "$REPO/deploy/scripts/mqtts-cert-reload.sh"
+
+say "container hardening (M9)"
+for s in postgres tvt-server nginx backup; do
+  cid="$("${DC[@]}" ps -q "$s")"
+  expect_eq "$s drops all capabilities" "[ALL]" "$(docker inspect -f '{{.HostConfig.CapDrop}}' "$cid")"
+  check "$s has no-new-privileges" test -n "$(docker inspect -f '{{.HostConfig.SecurityOpt}}' "$cid" | grep 'no-new-privileges:true')"
+  expect_eq "$s is not privileged" "false" "$(docker inspect -f '{{.HostConfig.Privileged}}' "$cid")"
+done
+sid="$("${DC[@]}" ps -q tvt-server)"
+expect_eq "tvt-server root filesystem is read-only" "true" "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$sid")"
+expect_eq "tvt-server has no added capabilities" "[]" "$(docker inspect -f '{{.HostConfig.CapAdd}}' "$sid")"
+expect_eq "tvt-server runs as uid 799" "799" "$("${DC[@]}" exec -T tvt-server id -u | tr -d '\r')"
+ro_probe() { ! "${DC[@]}" exec -T tvt-server sh -c 'touch /var/log/tvt/probe'; }   # tvt owns it, but the root fs is read-only
+check "tvt-server cannot write outside /tmp and /data" ro_probe
+check "tvt-server can write /tmp" "${DC[@]}" exec -T tvt-server sh -c 'touch /tmp/tvt-probe && rm /tmp/tvt-probe'
+
+say "continuous aggregates and metrics endpoint (M9)"
+expect_eq "continuous aggregates ts_kv_1h and ts_kv_1d" "ts_kv_1d,ts_kv_1h" "$(psql_main "select string_agg(view_name, ',' order by view_name) from timescaledb_information.continuous_aggregates")"
+expect_eq "aggregate policy jobs (refresh + compression + retention, x2)" "6" "$(psql_main "select count(*) from timescaledb_information.jobs where hypertable_name in ('ts_kv_1h', 'ts_kv_1d')")"
+expect_eq "nginx hides /actuator" "404" "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:$HTTPS_PORT/actuator/prometheus")"
+expect_eq "nginx hides /actuator with the token" "404" "$(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $METRICS_TOKEN" "https://localhost:$HTTPS_PORT/actuator/prometheus")"
+metrics_status() { "${DC[@]}" exec -T nginx sh -c "wget -S -q -O /dev/null $1 http://tvt-server:8080/actuator/prometheus 2>&1 | awk '/^ *HTTP\\//{print \$2}' | tail -n 1"; }
+expect_eq "metrics without the token (internal network)" "401" "$(metrics_status '' | tr -d '\r')"
+expect_eq "metrics with the token (internal network)" "200" "$(metrics_status "--header='Authorization: Bearer $METRICS_TOKEN'" | tr -d '\r')"
+
+say "monitoring profile: Prometheus and Grafana (M9)"
+"${DCM[@]}" up -d prometheus grafana
+prom_q() { "${DCM[@]}" exec -T prometheus wget -q -O - "http://localhost:9090/api/v1/query?query=$1"; }
+scraped() { prom_q 'up%7Bjob%3D%22tanuvintech%22%7D' | grep -q '"value":\[[0-9.]*,"1"\]'; }
+check "Prometheus scrapes tvt-server with the token (up == 1)" wait_until 120 scraped
+check "Prometheus has the ingest queue gauge" test -n "$(prom_q 'tvt_ingest_queue_depth' | grep '"result":\[{')"
+check "Prometheus has the WebSocket and DB pool gauges" test -n "$(prom_q 'tvt_ws_sessions' | grep '"result":\[{')" -a -n "$(prom_q 'hikaricp_connections_active' | grep '"result":\[{')"
+expect_eq "Prometheus root filesystem is read-only" "true" "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$("${DCM[@]}" ps -q prometheus)")"
+graf() { "${DCM[@]}" exec -T grafana wget -q -O - "http://admin:$GRAFANA_PASSWORD@localhost:3000$1"; }
+graf_up() { graf /api/health | grep -q '"database": *"ok"'; }
+check "Grafana is up" wait_until 120 graf_up
+graf_dash() { graf /api/dashboards/uid/tanuvintech-overview | grep -q '"title":"Tanuvintech overview"'; }   # provisioned just after Grafana is up
+check "Grafana provisioned the Tanuvintech overview dashboard" wait_until 60 graf_dash
+check "Grafana datasource reaches Prometheus" test -n "$(graf '/api/datasources/uid/tvt-prometheus/health' | grep '"status":"OK"')"
+check "Grafana refuses the default admin password" test -z "$("${DCM[@]}" exec -T grafana wget -q -O - http://admin:admin@localhost:3000/api/org 2>/dev/null)"
+expect_eq "Grafana port bound to loopback only" "127.0.0.1" "$(docker inspect -f '{{(index (index .HostConfig.PortBindings "3000/tcp") 0).HostIp}}' "$("${DCM[@]}" ps -q grafana)")"
+"${DCM[@]}" stop prometheus grafana >/dev/null
 
 say "no container restarted unexpectedly"
 for s in postgres nginx backup; do

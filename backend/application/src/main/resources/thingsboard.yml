@@ -505,7 +505,8 @@ sql:
       removal_batch_size: "${SQL_RPC_TTL_REMOVAL_BATCH_SIZE:10000}" # Batch size for records removal
     audit_logs:
       enabled: "${SQL_TTL_AUDIT_LOGS_ENABLED:true}" # Enable/disable TTL (Time To Live) for audit log records
-      ttl: "${SQL_TTL_AUDIT_LOGS_SECS:0}" # Disabled by default. The accuracy of the cleanup depends on the sql.audit_logs.partition_size
+      # Modified by Tanuvintech 2026 (M9): 365 days by default (docs/SECURITY.md "Audit log"); CE kept audit entries forever (0).
+      ttl: "${SQL_TTL_AUDIT_LOGS_SECS:31536000}" # The accuracy of the cleanup depends on the sql.audit_logs.partition_size
       checking_interval_ms: "${SQL_TTL_AUDIT_LOGS_CHECKING_INTERVAL_MS:86400000}" # Default value - 1 day
     notifications:
       enabled: "${SQL_TTL_NOTIFICATIONS_ENABLED:true}" # Enable/disable TTL (Time To Live) for notification center records
@@ -1014,6 +1015,10 @@ audit-log:
       "ota_package": "${AUDIT_LOG_MASK_OTA_PACKAGE:W}" # Ota package logging levels.
       "calculated_field": "${AUDIT_LOG_MASK_CALCULATED_FIELD:W}" # Calculated field logging levels.
       "ai_model": "${AUDIT_LOG_MASK_AI_MODEL:W}" # AI model logging levels.
+      # Modified by Tanuvintech 2026 (M9): notification rules, recipients and templates are audited too (CE had no mask for them).
+      "notification_rule": "${AUDIT_LOG_MASK_NOTIFICATION_RULE:W}"
+      "notification_target": "${AUDIT_LOG_MASK_NOTIFICATION_TARGET:W}"
+      "notification_template": "${AUDIT_LOG_MASK_NOTIFICATION_TEMPLATE:W}"
   sink:
     # Type of external sink. possible options: none, elasticsearch
     type: "${AUDIT_LOG_SINK_TYPE:none}"
@@ -2194,7 +2199,9 @@ management:
     web:
       exposure:
         # Expose metrics endpoint (use value 'prometheus' to enable prometheus metrics).
-        include: "${METRICS_ENDPOINTS_EXPOSE:info}"
+        # Modified by Tanuvintech 2026 (M9): prometheus by default; /actuator answers 404 until TVT_METRICS_TOKEN is set and then
+        # needs that bearer token (TvtMetricsAccessFilter, docs/SECURITY.md "Metrics"). nginx never forwards /actuator.
+        include: "${METRICS_ENDPOINTS_EXPOSE:prometheus}"
   health:
     elasticsearch:
       # Enable the org.springframework.boot.actuate.elasticsearch.ElasticsearchRestClientHealthIndicator.doHealthCheck
@@ -2262,6 +2269,25 @@ community-grant:
 
 # Modified by Tanuvintech 2026: Tanuvintech settings (new section, not in ThingsBoard CE).
 tvt:
+  # Prometheus endpoint /actuator/prometheus (M9, docs/OPERATIONS.md "Metrics"). Empty token = endpoint off (404).
+  metrics:
+    # Bearer token for /actuator (at least 32 characters, e.g. openssl rand -hex 32). Kept in deploy/.env only.
+    token: "${TVT_METRICS_TOKEN:}"
+    # Directories whose disk space is reported (disk_free_bytes / disk_total_bytes); missing ones are skipped.
+    disk-paths: "${TVT_METRICS_DISK_PATHS:/data,/tmp}"
+    # The database size gauges query PostgreSQL at most this often.
+    db-size-cache-seconds: "${TVT_METRICS_DB_SIZE_CACHE_SECONDS:60}"
+  # REST and device-API rate limits written into the default tenant profile on start (M9, docs/SECURITY.md "Rate limits").
+  # Format capacity:seconds[,capacity:seconds]; empty = no limit. Designed values, not observed on the reference.
+  rate-limits:
+    # fill = set only limits that are empty on the default tenant profile; force = overwrite them; off = leave the profile alone.
+    apply-on-start: "${TVT_RATE_LIMITS_APPLY_ON_START:fill}"
+    rest-per-tenant: "${TVT_RATE_REST_PER_TENANT:6000:60}"
+    rest-per-customer: "${TVT_RATE_REST_PER_CUSTOMER:3000:60}"
+    device-msg-per-tenant: "${TVT_RATE_DEVICE_MSG_PER_TENANT:1000:1,60000:60}"
+    device-datapoints-per-tenant: "${TVT_RATE_DEVICE_DATAPOINTS_PER_TENANT:5000:1,300000:60}"
+    device-msg-per-device: "${TVT_RATE_DEVICE_MSG_PER_DEVICE:20:1,600:60}"
+    device-datapoints-per-device: "${TVT_RATE_DEVICE_DATAPOINTS_PER_DEVICE:100:1,3000:60}"
   device-token:
     # Device access tokens are stored hashed; the plaintext is shown only to the user who set it, for at most this many
     # seconds or until that user closes the dialog (docs/SECURITY.md "Device credentials"). 0 = never shown back.

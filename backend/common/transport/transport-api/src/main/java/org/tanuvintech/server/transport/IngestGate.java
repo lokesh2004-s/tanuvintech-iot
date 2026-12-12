@@ -77,6 +77,11 @@ public class IngestGate {
         return closed;
     }
 
+    /** True while the gate is closed, without re-evaluating it (for the M9 metric tvt_ingest_gate_closed). */
+    public boolean isClosed() {
+        return closed;
+    }
+
     public int getBacklog() {
         return backlog.getAsInt();
     }

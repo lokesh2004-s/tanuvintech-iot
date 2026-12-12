@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: usage records also increment the tvt_usage_total Prometheus counters (M9).
 package org.thingsboard.server.queue.usagestats;
 
 import com.google.common.collect.Lists;
@@ -165,6 +166,7 @@ public class DefaultTbApiUsageReportClient implements TbApiUsageReportClient {
 
     @Override
     public void report(TenantId tenantId, CustomerId customerId, ApiUsageRecordKey key, long value) {
+        org.tanuvintech.server.metrics.TvtUsageCounters.count(key, value); // Tanuvintech M9: Prometheus usage counters
         if (!enabled) return;
 
         ReportLevel[] reportLevels = new ReportLevel[3];

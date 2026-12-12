@@ -35,11 +35,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @DaoSqlTest
 @TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:tc:timescaledb:2.22.1-pg16:///thingsboard?TC_DAEMON=true&TC_TMPFS=/testtmpfs:rw&?TC_INITFUNCTION=org.thingsboard.server.dao.PostgreSqlInitializer::initDb",
+        "spring.datasource.url=jdbc:tc:timescaledb:2.32.3-pg16:///thingsboard?TC_DAEMON=true&TC_TMPFS=/testtmpfs:rw&?TC_INITFUNCTION=org.thingsboard.server.dao.PostgreSqlInitializer::initDb",
         "tvt.security.baseline.enabled=true",
         "tvt.security.baseline.apply-on-start=false",
         "tvt.security.login-rate-limit.exempt-ips=127.0.0.1",
-        "security.user_token_access_enabled=false"
+        "security.user_token_access_enabled=false",
+        // M9: the default-profile rate limits stay off for the suites; TvtRateLimitsIT applies them itself.
+        "tvt.rate-limits.apply-on-start=off"
 })
 public abstract class TvtIntegrationTestBase extends AbstractControllerTest {
 

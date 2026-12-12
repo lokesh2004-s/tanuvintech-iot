@@ -41,7 +41,7 @@ services:
   # Recovery refuses settings lower than the primary's (max_connections, max_worker_processes, max_wal_senders),
   # so these match deploy/docker-compose.prod.yml. In production PITR runs in the postgres service itself.
   pitr:
-    image: timescale/timescaledb:2.22.1-pg16
+    image: timescale/timescaledb:2.32.3-pg16
     profiles: ["restoretest"]
     command: ["postgres", "-c", "max_connections=100", "-c", "max_worker_processes=16", "-c", "max_wal_senders=4",
               "-c", "shared_preload_libraries=timescaledb", "-c", "timescaledb.max_background_workers=8"]

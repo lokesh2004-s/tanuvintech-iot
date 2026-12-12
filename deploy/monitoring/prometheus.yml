@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: Copyright Tanuvintech
+# SPDX-License-Identifier: Apache-2.0
+# Prometheus for the optional "monitoring" compose profile (M9, docs/OPERATIONS.md "Metrics").
+# The bearer token is written to /tmp/metrics-token from TVT_METRICS_TOKEN at container start.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: tanuvintech
+    metrics_path: /actuator/prometheus
+    authorization:
+      type: Bearer
+      credentials_file: /tmp/metrics-token
+    static_configs:
+      - targets: ["tvt-server:8080"]
+        labels:
+          instance: tvt-server

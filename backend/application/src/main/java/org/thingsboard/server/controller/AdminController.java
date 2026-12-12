@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: security and JWT settings cannot be saved below the security baseline (SecurityPolicy);
 // M6: the mail server is read from TVT_MAIL_* only (TvtMailSettings): saving the "mail" setting is refused.
+// M9: every save of general, security and JWT settings writes an audit entry (TvtSettingsAudit), refusals included.
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -112,6 +113,7 @@ public class AdminController extends BaseController {
     private final AuditLogService auditLogService;
     private final SecurityPolicy securityPolicy; // Tanuvintech
     private final TvtMailSettings tvtMailSettings; // Tanuvintech M6
+    private final org.tanuvintech.server.audit.TvtSettingsAudit settingsAudit; // Tanuvintech M9
 
     @Value("${queue.vc.request-timeout:180000}")
     private int vcRequestTimeout;
@@ -151,8 +153,10 @@ public class AdminController extends BaseController {
             @RequestBody AdminSettings adminSettings) throws ThingsboardException {
         accessControlService.checkPermission(getCurrentUser(), Resource.ADMIN_SETTINGS, Operation.WRITE);
         if (adminSettings != null && MAIL_SETTINGS_KEY.equals(adminSettings.getKey())) { // Tanuvintech M6
-            throw new ThingsboardException("The mail server cannot be changed here. " + TvtMailSettings.ENV_HINT,
+            ThingsboardException refused = new ThingsboardException("The mail server cannot be changed here. " + TvtMailSettings.ENV_HINT,
                     ThingsboardErrorCode.BAD_REQUEST_PARAMS);
+            settingsAudit.log(getCurrentUser(), MAIL_SETTINGS_KEY, adminSettings.getJsonValue(), refused); // Tanuvintech M9
+            throw refused;
         }
         adminSettings.setTenantId(getTenantId());
         adminSettings = checkNotNull(adminSettingsService.saveAdminSettings(TenantId.SYS_TENANT_ID, adminSettings));
@@ -163,6 +167,7 @@ public class AdminController extends BaseController {
         } else if (adminSettings.getKey().equals("sms")) {
             smsService.updateSmsConfiguration();
         }
+        settingsAudit.log(getCurrentUser(), adminSettings.getKey(), adminSettings.getJsonValue(), null); // Tanuvintech M9
         return adminSettings;
     }
 
@@ -183,8 +188,14 @@ public class AdminController extends BaseController {
             @Parameter(description = "A JSON value representing the Security Settings.")
             @RequestBody SecuritySettings securitySettings) throws ThingsboardException {
         accessControlService.checkPermission(getCurrentUser(), Resource.ADMIN_SETTINGS, Operation.WRITE);
-        securityPolicy.validate(securitySettings); // Tanuvintech
-        securitySettings = checkNotNull(securitySettingsService.saveSecuritySettings(securitySettings));
+        try { // Tanuvintech M9: audit success and refusal
+            securityPolicy.validate(securitySettings); // Tanuvintech
+            securitySettings = checkNotNull(securitySettingsService.saveSecuritySettings(securitySettings));
+        } catch (Exception e) {
+            settingsAudit.log(getCurrentUser(), "securitySettings", securitySettings, e);
+            throw e;
+        }
+        settingsAudit.log(getCurrentUser(), "securitySettings", securitySettings, null);
         return securitySettings;
     }
 
@@ -206,8 +217,14 @@ public class AdminController extends BaseController {
             @RequestBody JwtSettings jwtSettings) throws ThingsboardException {
         SecurityUser securityUser = getCurrentUser();
         accessControlService.checkPermission(securityUser, Resource.ADMIN_SETTINGS, Operation.WRITE);
-        securityPolicy.validate(jwtSettings); // Tanuvintech
-        checkNotNull(jwtSettingsService.saveJwtSettings(jwtSettings));
+        try { // Tanuvintech M9: audit success and refusal (the signing key is masked)
+            securityPolicy.validate(jwtSettings); // Tanuvintech
+            checkNotNull(jwtSettingsService.saveJwtSettings(jwtSettings));
+        } catch (Exception e) {
+            settingsAudit.log(securityUser, "jwt", jwtSettings, e);
+            throw e;
+        }
+        settingsAudit.log(securityUser, "jwt", jwtSettings, null);
         return tokenFactory.createTokenPair(securityUser);
     }
 

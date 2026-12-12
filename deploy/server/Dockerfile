@@ -5,6 +5,7 @@
 FROM eclipse-temurin:17-jre-noble
 
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends postgresql-client curl \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd -r -g 799 tvt && useradd -r -u 799 -g tvt -d /data tvt \

@@ -3,8 +3,10 @@
 # Tanuvintech web image: serves the built UI and proxies the API. Build context: repository root.
 # Expects the UI build from: (cd ui && yarn build:prod)
 # TVT_NGINX_MODE=local (default, plain HTTP, M0) or production (TLS, see deploy/docker-compose.prod.yml).
-FROM nginx:1.29-alpine
+FROM nginx:1.30.9-alpine
 
+# Security fixes released after the base image was built (M9)
+RUN apk upgrade --no-cache
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY deploy/nginx/tvt-log.conf /etc/nginx/conf.d/00-tvt-log.conf
 COPY deploy/nginx/tvt.conf /etc/nginx/conf.d/tvt.conf

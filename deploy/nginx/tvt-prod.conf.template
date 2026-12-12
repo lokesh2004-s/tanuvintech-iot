@@ -59,6 +59,11 @@ server {
     include /etc/nginx/snippets/tvt-security-headers.conf;
 
     # WebSocket (telemetry subscriptions, notifications)
+    # M9: the server's metrics endpoint is internal only (Prometheus scrapes tvt-server:8080 with a token).
+    location ^~ /actuator {
+        return 404;
+    }
+
     # ^~: a prefix match that wins over the regex location below (M5; without it the Upgrade header was dropped)
     location ^~ /api/ws {
         include /etc/nginx/snippets/tvt-security-headers.conf;

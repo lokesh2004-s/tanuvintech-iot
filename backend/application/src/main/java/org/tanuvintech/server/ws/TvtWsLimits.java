@@ -134,6 +134,16 @@ public class TvtWsLimits {
         return sessions == null ? 0 : sessions.size();
     }
 
+    /** Open authenticated WebSocket sessions, all users and public viewers (M9 metric tvt_ws_sessions). */
+    public int totalSessions() {
+        return sessionsByOwner.values().stream().mapToInt(Set::size).sum();
+    }
+
+    /** Active subscriptions over all sessions (M9 metric tvt_ws_subscriptions). */
+    public int totalSubscriptions() {
+        return subscriptionsBySession.values().stream().mapToInt(Set::size).sum();
+    }
+
     /** For tests. */
     public void reset() {
         sessionsByOwner.clear();

@@ -111,6 +111,10 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/resources/thingsboard.yml` | M8: gateway dashboard sync from the upstream repository off by default (`TB_GATEWAY_DASHBOARD_SYNC_ENABLED`) |
 | `application/src/main/data/resources/js_extensions/gateway-management-extension.js` | M8: product name in the gateway widgets' display strings (all languages); gateway configuration keys unchanged. Minified third-party bundle, no comment possible; recorded here |
 | `application/src/main/data/json/system/widget_bundles/{edge_widgets,gateway_widgets}.json`, `widget_types/{edge_quick_overview,mobile_app_qr_code,rpc_remote_shell,rpc_debug_terminal}.json`, `github_config.json`, `gateways_dashboard.json` | M8: product name in descriptions and help text (JSON has no comment; recorded here) |
+| `application/src/main/resources/thingsboard.yml` | M9: audit-log retention 365 days, audit masks for notification rules, targets and templates; only the `prometheus` actuator endpoint; `tvt.metrics` and `tvt.rate-limits` sections |
+| `application/src/main/java/org/thingsboard/server/controller/AdminController.java`, `TwoFactorAuthConfigController.java` | M9: system settings saves (general, security, JWT, mail refusals, 2FA) are written to the audit log, secrets masked |
+| `common/queue/src/main/java/org/thingsboard/server/queue/usagestats/DefaultTbApiUsageReportClient.java` | M9: usage records also increment the `tvt_usage_total` Prometheus counters |
+| `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M9: a tenant-profile rate-limit hit answers 429 with `Retry-After` instead of 500 |
 
 ## Added files
 
@@ -140,3 +144,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/test/java/org/tanuvintech/server/it/` (M6: `TvtRuleNodeSubsetIT`, `TvtAlarmLifecycleIT`, `TvtNotificationsIT`, `TvtAlarmNotificationIsolationIT`) |
 | `common/data/src/main/java/org/tanuvintech/common/cf/TvtCalculatedFieldScope.java` (M7; test `application/src/test/.../cf/TvtCalculatedFieldScopeTest.java`) |
 | `application/src/test/java/org/tanuvintech/server/it/` (M7: `TvtCalculatedFieldsIT`, `TvtAlarmRulesIT`) and `../tests/e2e/specs/` (M7: `f4-calculated-field.spec.ts`, `alarm-rule.spec.ts`) |
+| `application/src/main/java/org/tanuvintech/server/metrics/` (M9: `TvtMetrics`, `TvtMetricsAccessFilter`; test `TvtMetricsAccessFilterTest`) and `common/queue/src/main/java/org/tanuvintech/server/metrics/TvtUsageCounters.java` |
+| `application/src/main/java/org/tanuvintech/server/ratelimit/TvtRateLimitBaseline.java`, `audit/TvtSettingsAudit.java` (M9; test `audit/TvtSettingsAuditTest.java`) |
+| `application/src/test/java/org/tanuvintech/server/it/` (M9: `TvtTimescalePoliciesIT`, `TvtOpsSecurityIT`) and `../tests/e2e/specs/m9-usage-audit.spec.ts` (M9) |
+| `../deploy/monitoring/` (M9: Prometheus config, Grafana provisioning and the overview dashboard) and `../deploy/scripts/offsite-sync.sh` (M9) |
