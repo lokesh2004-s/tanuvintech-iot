@@ -6,7 +6,7 @@
 // L124, L128, L190, L191). D11: Tenant -> Customer ownership only, no entity groups, no roles page.
 // Runs against `docker compose up` (deploy/docker-compose.yml).
 import { expect, test } from '@playwright/test';
-import { activate, Api, createTenantWithAdmin, newPassword, runTag, TenantAdmin, uiLogin } from '../lib/api';
+import { activate, Api, BASE_URL, createTenantWithAdmin, newPassword, runTag, TenantAdmin, uiLogin } from '../lib/api';
 import { clickTableAdd, dialog, menuLabels, tableLoaded, tableRow } from '../lib/ui';
 
 test.describe.configure({ mode: 'serial' });
@@ -99,6 +99,7 @@ test('customer user: create with activation link, assign a device (L119, L121, L
   const linkText = await linkDlg.locator('pre code').first().innerText();
   activationLink = linkText.trim();
   expect(activationLink).toContain('activateToken=');
+  expect(new URL(activationLink).origin, 'the link opens on this server, port included').toBe(new URL(BASE_URL).origin);
   await linkDlg.getByRole('button', { name: /^OK$|^Ok$|^Close$/ }).click();
   await expect(tableRow(page, userEmail)).toBeVisible();
 

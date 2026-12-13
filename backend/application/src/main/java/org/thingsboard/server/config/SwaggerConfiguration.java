@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the API key sign-in is not offered (docs/SECURITY.md section 7).
 package org.thingsboard.server.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -97,7 +98,6 @@ public class SwaggerConfiguration {
     public static final String REFRESH_TOKEN_ENDPOINT = "/api/auth/token";
 
     private static final String LOGIN_PASSWORD_SCHEME = "HttpLoginForm";
-    private static final String API_KEY_SCHEME = "ApiKeyForm";
 
     private static final ApiResponses loginResponses = loginResponses();
     private static final ApiResponses defaultErrorResponses = defaultErrorResponses(false);
@@ -171,22 +171,9 @@ public class SwaggerConfiguration {
                 .scheme("loginPassword")
                 .bearerFormat("/api/auth/login|X-Authorization");
 
-        SecurityScheme apiKeyScheme = new SecurityScheme()
-                .type(SecurityScheme.Type.APIKEY)
-                .name("X-Authorization")
-                .in(SecurityScheme.In.HEADER)
-                .description("""
-                        Enter the API key value with 'ApiKey' prefix in format: **ApiKey <your_api_key_value>**
-                                                
-                        Example: **ApiKey tb_5te51SkLRYpjGrujUGwqkjFvooWBlQpVe2An2Dr3w13wjfxDW**
-                                                
-                        <br>**NOTE**: Use only ONE authentication method at a time. If both are authorized, JWT auth takes the priority.<br>
-                        """);
-
         var openApi = new OpenAPI()
                 .components(new Components()
-                        .addSecuritySchemes(LOGIN_PASSWORD_SCHEME, loginPasswordScheme)
-                        .addSecuritySchemes(API_KEY_SCHEME, apiKeyScheme))
+                        .addSecuritySchemes(LOGIN_PASSWORD_SCHEME, loginPasswordScheme))
                 .info(info);
         addDefaultSchemas(openApi);
         addLoginOperation(openApi);
@@ -397,7 +384,6 @@ public class SwaggerConfiguration {
 
     private OpenApiCustomizer customOpenApiCustomizer() {
         var loginRequirement = createSecurityRequirement(LOGIN_PASSWORD_SCHEME);
-        var apiKeyRequirement = createSecurityRequirement(API_KEY_SCHEME);
 
         return openAPI -> {
             // Fail fast on duplicate schema names — two different classes resolving to the same
@@ -416,7 +402,7 @@ public class SwaggerConfiguration {
             var paths = openAPI.getPaths();
             paths.entrySet().stream()
                     .peek(entry -> {
-                        securityCustomization(entry, loginRequirement, apiKeyRequirement);
+                        securityCustomization(entry, loginRequirement);
                         if (!entry.getKey().equals(LOGIN_ENDPOINT)) {
                             defaultErrorResponsesCustomization(entry.getValue());
                         }
@@ -745,7 +731,7 @@ public class SwaggerConfiguration {
         });
     }
 
-    private void securityCustomization(Map.Entry<String, PathItem> entry, SecurityRequirement jwtBearerRequirement, SecurityRequirement apiKeyRequirement) {
+    private void securityCustomization(Map.Entry<String, PathItem> entry, SecurityRequirement jwtBearerRequirement) {
         var path = entry.getKey();
         if (path.matches(securityPathRegex) && !path.matches(nonSecurityPathRegex) && !path.equals(LOGIN_ENDPOINT) && !path.equals(REFRESH_TOKEN_ENDPOINT)) {
             entry.getValue()
@@ -753,7 +739,6 @@ public class SwaggerConfiguration {
                     .values()
                     .forEach(operation -> {
                         operation.addSecurityItem(jwtBearerRequirement);
-                        operation.addSecurityItem(apiKeyRequirement);
                     });
         }
     }

@@ -65,6 +65,10 @@ carry a `Modified by Tanuvintech 2026` line and are listed in PROVENANCE.md.
 - **Activation and reset links:** the token in the link is random and stored only as a SHA-256 hash. It works once
   and is valid at most 24 h (`TVT_SECURITY_LINK_TTL_HOURS`). "Display activation link" issues a new token, so the
   mailed link stops working. Activation and reset answers do not reveal whether an email exists.
+- **Where links point:** to the configured public address, never to the `Host` header of the request, which an
+  attacker can forge. Both compose files set `TVT_BASE_URL` (production: `https://TVT_DOMAIN`). A base URL in the
+  general settings wins only if "Prohibit to use hostname from the client request headers" is ticked there. The server
+  does not start with a malformed value.
 
 ### Lockout and rate limits (`LoginGuard`)
 
@@ -117,6 +121,8 @@ against TimescaleDB in Testcontainers. It covers:
 - BCrypt cost 12 and the upgrade from cost 10;
 - the password policy;
 - hashed, single-use and expiring activation and reset links;
+- a reset link that ignores a forged `Host` header;
+- API keys being off;
 - the full TOTP enrolment and login, with SMS refused;
 - impersonation being off.
 
@@ -464,7 +470,7 @@ the entry), `RPC_CALL`, `DELETED` and the settings entries, and reads them back 
 | OAuth 2.0 / SSO | OUT (N30) |
 | Self registration and sign-up | OUT (D6) |
 | Secrets storage screen | OUT (D7) |
-| API keys and personal access tokens | Not provided |
+| API keys and personal access tokens | Not provided. CE's endpoints are removed and the `ApiKey` sign-in is not registered, so a key left in the `api_key` table by an older build no longer works. Delete such rows: CE stored them in clear text |
 | Custom roles and entity groups | OUT (D11) |
 | SMS, email and backup-code 2FA | OUT (D5: TOTP only) |
 | Shared login state for several servers | Not needed for one server (`tvt_m2_login_state_in_memory`) |

@@ -85,6 +85,7 @@ in this document or in [SECURITY.md](SECURITY.md), and in the comments of `deplo
 | Variable | Default | What it does |
 |---|---|---|
 | `TVT_HTTP_PORT`, `TVT_HTTPS_PORT`, `TVT_MQTT_PORT`, `TVT_MQTTS_PORT` | 80, 443, 1883, 8883 | Host ports |
+| `TVT_BASE_URL` | `https://TVT_DOMAIN` | Address in mails, activation and reset links, and device connection commands. Set it only if `TVT_HTTPS_PORT` is not 443 |
 | `TVT_DB_NAME`, `TVT_DB_USER` | `tanuvintech` | Database and its owner, created on the first start; do not change them later |
 | `TVT_CERTS_DIR` | `./certs` | Certificates on the host, relative to `deploy/` |
 | `TVT_IMAGE_TAG` | `prod` | Tag of the locally built images |

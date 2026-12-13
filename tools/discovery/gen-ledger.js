@@ -346,7 +346,7 @@ const NOTES_M10 = {
   'Device details drawer (10 tabs)': 'M10: 9 tabs; the reference tab that is missing here is Version control (D9)',
   'Asset details drawer (9 tabs)': 'M10: the Version control tab is left out (D9)',
   'Customer details drawer (9 tabs, Hierarchy)': 'M10: no Hierarchy tab or button (D11: Tenant -> Customer only) and no Version control tab (D9)',
-  'User details drawer (7 tabs)': 'M10: 6 tabs of CE 4.3',
+  'User details drawer (7 tabs)': '5 of the 6 tabs of CE 4.3; API keys are not provided (docs/SECURITY.md section 7)',
   'GET /api/dashboards/all': 'M10: alias over the CE list of the caller\'s own scope, like the other /all endpoints (tvt_m3_info_endpoints)',
   '/api/uiSettings/helpBaseUrl': 'M10: the default is /assets; it was the upstream GitHub address (tvt_m10_help_url)',
 };

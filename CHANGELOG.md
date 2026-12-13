@@ -2,6 +2,20 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## Phase 4 fixes — V1, V2, V3, V5 of docs/VERIFICATION.md (2026-12-13)
+
+### Security
+
+- Activation, password-reset and login links are built from `TVT_BASE_URL`, no longer from the `Host` header, which let
+  anyone have a valid reset link to their own site mailed to a user (V1). Both compose files set the variable. The links
+  now also keep the port (V5). Set it yourself if a local stack is opened from another machine.
+- API keys are gone, as SECURITY.md already said (V2): CE's endpoints, the `ApiKey` sign-in, the card on the Security
+  page and the tab in the user drawer. Keys created with an older build stop working.
+
+### Fixed
+
+- The integration tests run from a clean clone (V3): they no longer need LwM2M keystores that are not in the repository.
+
 ## M10 — Ledger closure, performance re-run, complete documentation (2026-12-12)
 
 The last build milestone. The owner's Phase 4 verification follows.

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: links use the configured address (TvtLinkBaseUrl), never the Host header of the request.
 package org.thingsboard.server.service.security.system;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -16,12 +17,14 @@ import org.passay.PasswordValidator;
 import org.passay.Rule;
 import org.passay.RuleResult;
 import org.passay.WhitespaceRule;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.tanuvintech.server.config.TvtLinkBaseUrl;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.rule.engine.api.MailService;
 import org.thingsboard.server.common.data.AdminSettings;
@@ -45,7 +48,6 @@ import org.thingsboard.server.dao.user.UserServiceImpl;
 import org.thingsboard.server.service.security.auth.rest.RestAuthenticationDetails;
 import org.thingsboard.server.service.security.exception.UserPasswordExpiredException;
 import org.thingsboard.server.service.security.model.SecurityUser;
-import org.thingsboard.server.utils.MiscUtils;
 import ua_parser.Client;
 
 import java.util.ArrayList;
@@ -64,6 +66,9 @@ public class DefaultSystemSecurityService implements SystemSecurityService {
     private final MailService mailService;
     private final AuditLogService auditLogService;
     private final SecuritySettingsService securitySettingsService;
+
+    @Autowired
+    private TvtLinkBaseUrl linkBaseUrl;
 
     @Override
     public void validateUserCredentials(TenantId tenantId, UserCredentials userCredentials, String username, String password) throws AuthenticationException {
@@ -187,20 +192,8 @@ public class DefaultSystemSecurityService implements SystemSecurityService {
 
     @Override
     public String getBaseUrl(TenantId tenantId, CustomerId customerId, HttpServletRequest httpServletRequest) {
-        String baseUrl = null;
         AdminSettings generalSettings = adminSettingsService.findAdminSettingsByKey(TenantId.SYS_TENANT_ID, "general");
-
-        JsonNode prohibitDifferentUrl = generalSettings.getJsonValue().get("prohibitDifferentUrl");
-
-        if ((prohibitDifferentUrl != null && prohibitDifferentUrl.asBoolean()) || httpServletRequest == null) {
-            baseUrl = generalSettings.getJsonValue().get("baseUrl").asText();
-        }
-
-        if (StringUtils.isEmpty(baseUrl) && httpServletRequest != null) {
-            baseUrl = MiscUtils.constructBaseUrl(httpServletRequest);
-        }
-
-        return baseUrl;
+        return linkBaseUrl.resolve(generalSettings == null ? null : generalSettings.getJsonValue());
     }
 
     @Override

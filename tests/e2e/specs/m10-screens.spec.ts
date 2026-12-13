@@ -175,7 +175,7 @@ test('customer and user drawers (L049, L050)', async ({ page }) => {
   drawer = await openRow(page, customerUserEmail);
   await walkTabs(page, drawer, {
     Details: 'tb-user', Attributes: 'tb-attribute-table', 'Latest telemetry': 'tb-attribute-table',
-    Relations: 'tb-relation-table', 'Audit logs': 'tb-audit-log-table', 'API keys': 'tb-api-keys-table, tb-entities-table'
+    Relations: 'tb-relation-table', 'Audit logs': 'tb-audit-log-table'
   });
 });
 

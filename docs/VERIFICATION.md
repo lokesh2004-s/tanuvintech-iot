@@ -18,6 +18,17 @@ in every probe, and backup, restore, TLS and upgrade tests pass. It should **not
 
 The other defects are for the owner to schedule.
 
+### Fixed after the verification (2026-12-13)
+
+V1, V2, V3 and V5 were fixed by the session that found them, so this part is not independent. The rest of this report
+describes `0b15799` as it was tested.
+
+| # | Fix | Retest |
+|---|---|---|
+| V1, V5 | Links use `TVT_BASE_URL`, never the request | Forged `Host` and `X-Forwarded-*` headers on a running stack: the mail links to the configured address. The activation link opens as mailed, port included |
+| V2 | API keys removed: endpoints, sign-in, API documentation and UI | Endpoints answer 404; a key put straight into the database is not accepted |
+| V3 | The Tanuvintech integration tests no longer load the LwM2M test keystores, which stay out of the repository | Clean export without any `.pem` or `.jks` file: every suite starts. CE tests that read those files still cannot run from a clean clone |
+
 ## Results per area
 
 | Area | Result | Evidence |

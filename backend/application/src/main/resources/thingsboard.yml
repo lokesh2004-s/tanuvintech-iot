@@ -2269,6 +2269,9 @@ community-grant:
 
 # Modified by Tanuvintech 2026: Tanuvintech settings (new section, not in ThingsBoard CE).
 tvt:
+  # Public address of the server, used in mails, activation and reset links and device connection commands; never taken
+  # from the request (docs/SECURITY.md "Activation and reset links"). Empty = the base URL of the general settings.
+  base-url: "${TVT_BASE_URL:}"
   # Prometheus endpoint /actuator/prometheus (M9, docs/OPERATIONS.md "Metrics"). Empty token = endpoint off (404).
   metrics:
     # Bearer token for /actuator (at least 32 characters, e.g. openssl rand -hex 32). Kept in deploy/.env only.

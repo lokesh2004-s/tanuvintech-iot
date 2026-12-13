@@ -62,6 +62,8 @@ services:
       TVT_MAIL_PASSWORD: ${TVT_MAIL_PASSWORD:-}
       TVT_MAIL_STARTTLS: ${TVT_MAIL_STARTTLS:-false}
       TVT_SCRIPTS_JS_ENABLED: ${TVT_SCRIPTS_JS_ENABLED:-false}
+      # Address in mails and activation/reset links. Set it when the UI is opened from another machine.
+      TVT_BASE_URL: ${TVT_BASE_URL:-http://localhost:${TVT_HTTP_PORT:-8080}}
       # M9: Prometheus endpoint /actuator/prometheus (empty = off); not proxied by nginx
       TVT_METRICS_TOKEN: ${TVT_METRICS_TOKEN:-}
     volumes:

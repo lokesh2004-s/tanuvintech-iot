@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: no API keys dialog (docs/SECURITY.md section 7).
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { User } from '@shared/models/user.model';
 import { PageComponent } from '@shared/components/page.component';
@@ -38,10 +39,6 @@ import { isDefinedAndNotNull } from '@core/utils';
 import { AuthService } from '@core/auth/auth.service';
 import { UserPasswordPolicy } from '@shared/models/settings.models';
 import { MatCheckboxChange } from '@angular/material/checkbox';
-import {
-  ApiKeysTableDialogComponent,
-  ApiKeysTableDialogData
-} from '@home/components/api-key/api-keys-table-dialog.component';
 import { passwordsMatchValidator, passwordStrengthValidator } from '@shared/models/password.models';
 
 @Component({
@@ -354,16 +351,5 @@ export class SecurityComponent extends PageComponent implements OnInit, OnDestro
       newPassword: '',
       newPassword2: ''
     });
-  }
-
-  openApiKeysTable() {
-    this.dialog.open<ApiKeysTableDialogComponent, ApiKeysTableDialogData>(
-      ApiKeysTableDialogComponent, {
-        disableClose: false,
-        panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
-        data: {
-          userId: this.user.id,
-        }
-      }).afterClosed().subscribe();
   }
 }

@@ -40,6 +40,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
         "tvt.security.baseline.apply-on-start=false",
         "tvt.security.login-rate-limit.exempt-ips=127.0.0.1",
         "security.user_token_access_enabled=false",
+        // LwM2M is off, and its upstream test keystores are not in the repository (docs/PROVENANCE.md "Not committed").
+        "transport.lwm2m.server.security.credentials.enabled=false",
+        "transport.lwm2m.bootstrap.security.credentials.enabled=false",
+        "transport.lwm2m.security.trust-credentials.enabled=false",
         // M9: the default-profile rate limits stay off for the suites; TvtRateLimitsIT applies them itself.
         "tvt.rate-limits.apply-on-start=off"
 })

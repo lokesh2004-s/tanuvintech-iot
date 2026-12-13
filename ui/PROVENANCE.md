@@ -127,6 +127,9 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/pages/home-links/home-links-routing.module.ts` | M8: tenant administrators and customer users get the Tanuvintech Home page instead of the CE JSON home dashboards. |
 | `src/app/modules/home/pages/home-links/home-links.component.ts` | M8: `showTvtHome` for tenant administrators and customer users. |
 | `src/app/modules/home/pages/home-links/home-links.component.html` | M8: shows `<tvt-home>` when no home dashboard is configured. |
+| `src/app/modules/home/pages/security/security.component.html` | Phase 4: no API keys card, the server does not provide them. |
+| `src/app/modules/home/pages/security/security.component.ts` | Phase 4: no API keys dialog. |
+| `src/app/modules/home/pages/user/user-tabs.component.html` | Phase 4: no API keys tab. |
 | `yarn.lock` | M9: cross-spawn 7.1.2 and dompurify 3.5.1 (security fixes). |
 
 ### Added (26)

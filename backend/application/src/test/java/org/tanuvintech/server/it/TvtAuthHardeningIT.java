@@ -10,6 +10,8 @@ import io.jsonwebtoken.security.Keys;
 import org.awaitility.Awaitility;
 import org.jboss.aerogear.security.otp.Totp;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -22,6 +24,8 @@ import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.StringUtils;
 import org.thingsboard.server.common.data.User;
 import org.thingsboard.server.common.data.id.TenantId;
+import org.thingsboard.server.common.data.pat.ApiKey;
+import org.thingsboard.server.common.data.pat.ApiKeyInfo;
 import org.thingsboard.server.common.data.security.Authority;
 import org.thingsboard.server.common.data.security.model.JwtPair;
 import org.thingsboard.server.common.data.security.model.JwtSettings;
@@ -29,6 +33,7 @@ import org.thingsboard.server.common.data.security.model.SecuritySettings;
 import org.thingsboard.server.common.data.security.model.mfa.PlatformTwoFaSettings;
 import org.thingsboard.server.common.data.security.model.mfa.account.TotpTwoFaAccountConfig;
 import org.thingsboard.server.common.data.security.model.mfa.provider.TwoFaProviderType;
+import org.thingsboard.server.dao.pat.ApiKeyService;
 import org.thingsboard.server.dao.settings.SecuritySettingsService;
 import org.thingsboard.server.dao.user.UserService;
 import org.thingsboard.server.service.security.auth.jwt.RefreshTokenRequest;
@@ -44,6 +49,8 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -52,6 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * "Passwords", "Links", "2FA"). Each test names the LEDGER item or design rule it proves.
  */
 @TestPropertySource(properties = {
+        "tvt.base-url=" + TvtAuthHardeningIT.BASE_URL,
         "tvt.security.refresh.reuse-grace-seconds=0",
         "tvt.security.lockout.duration-seconds=2",
         "tvt.security.lockout.ip-max-failures=100",
@@ -60,6 +68,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
 
+    static final String BASE_URL = "https://iot.example.test:8443";
     private static final String STRONG_PASSWORD = "Correct-Horse-42";
 
     @Autowired
@@ -76,6 +85,8 @@ public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
     private BCryptPasswordEncoder passwordEncoder;
     @Autowired
     private UserService tvtUserService;
+    @Autowired
+    private ApiKeyService apiKeyService;
 
     // ---- helpers ----------------------------------------------------------------------------------------------
 
@@ -358,6 +369,48 @@ public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
         jdbcTemplate.update("UPDATE user_credentials SET reset_token_exp_time = ? WHERE user_id = ?", System.currentTimeMillis() - 1000, saved.getId().getId());
         doGet("/api/noauth/resetPassword?resetToken={t}", currentResetPasswordToken).andExpect(status().isSeeOther())
                 .andExpect(header().string(HttpHeaders.LOCATION, "/passwordResetLinkExpired"));
+    }
+
+    /** Verification V1: a forged Host header must not decide where the mailed reset link points. */
+    @Test
+    public void resetLinkIgnoresTheHostOfTheRequest() throws Exception {
+        mockMvc.perform(post("/api/noauth/resetPasswordByEmail").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(JacksonUtil.newObjectNode().put("email", TENANT_ADMIN_EMAIL).toString())
+                .header("Host", "attacker.invalid").header("X-Forwarded-Host", "attacker.invalid")
+                .header("X-Forwarded-Proto", "http").header("X-Forwarded-Port", "81")
+                .with(r -> {
+                    r.setServerName("attacker.invalid");
+                    return r;
+                })).andExpect(status().isOk());
+        ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
+        Mockito.verify(mailService, Mockito.atLeastOnce()).sendResetPasswordEmailAsync(link.capture(), Mockito.anyLong(), Mockito.eq(TENANT_ADMIN_EMAIL));
+        assertThat(link.getAllValues()).allSatisfy(l -> assertThat(l).startsWith(BASE_URL + "/api/noauth/resetPassword?resetToken="));
+    }
+
+    // ---- API keys (not provided, docs/SECURITY.md section 7) ---------------------------------------------------
+
+    /** Verification V2: no endpoint creates or lists API keys, and a key left in the database does not sign in. */
+    @Test
+    public void apiKeysAreNotProvided() throws Exception {
+        String token = loginPair(TENANT_ADMIN_EMAIL, TENANT_ADMIN_PASSWORD).getToken();
+        ApiKeyInfo info = new ApiKeyInfo();
+        info.setTenantId(tenantId);
+        info.setUserId(tenantAdminUserId);
+        info.setDescription("left over");
+        info.setEnabled(true);
+        send(HttpMethod.POST, "/api/apiKey", info, token, null).andExpect(status().isNotFound());
+        send(HttpMethod.GET, "/api/apiKeys/" + tenantAdminUserId.getId() + "?pageSize=10&page=0", null, token, null).andExpect(status().isNotFound());
+
+        ApiKey stored = apiKeyService.saveApiKey(tenantId, info);
+        assertThat(stored.getValue()).isNotBlank();
+        for (String headerName : List.of("X-Authorization", "Authorization")) {
+            // Not signed in: like any unknown scheme, the request is sent to the login page (302).
+            var answer = mockMvc.perform(get("/api/auth/user").header(headerName, "ApiKey " + stored.getValue())).andReturn().getResponse();
+            assertThat(answer.getStatus()).as(headerName).isIn(302, 401, 403);
+            assertThat(answer.getContentAsString()).as(headerName).doesNotContain(TENANT_ADMIN_EMAIL);
+        }
+        send(HttpMethod.GET, "/api/auth/user", null, token, null).andExpect(status().isOk()); // control: the user itself is fine
+        apiKeyService.deleteApiKey(tenantId, stored, true);
     }
 
     // ---- 2FA (D5) ---------------------------------------------------------------------------------------------

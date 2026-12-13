@@ -39,10 +39,12 @@ No proprietary PE/Cloud source is used. Upstream has no NOTICE file; the root `N
 | `docker/` | Upstream cluster compose files; ours is `deploy/` |
 | `img/` | Upstream logos used by the upstream README |
 | `.github/`, `README.md`, `TEST_FAST.md`, `security.md`, `pull_request_template.md` | Upstream project docs and CI that name upstream contacts |
+| `application/src/main/java/org/thingsboard/server/controller/ApiKeyController.java`, `ApiKeyControllerTest.java`, `ApiKeyAuthenticationProviderTest.java` | API keys are not provided (docs/SECURITY.md section 7) |
 
 **Not committed** (the repository never commits certificates; `.gitignore` `*.pem`/`*.key`/...): upstream sample
 and test certificates under `application/src/main/data/certs/`, `application/src/test/resources/{coap,lwm2m/credentials,provision}/`,
 `rule-engine/rule-engine-components/src/test/resources/pem/`. CE tests that use them cannot run from a clean checkout.
+The Tanuvintech suites do not need them: `TvtIntegrationTestBase` switches the LwM2M test credentials off.
 
 **Kept but disabled** (removal is not low-risk because the monolith links them): CoAP, LwM2M and SNMP transports,
 Edge RPC, Cassandra/Kafka code paths (unused with TimescaleDB + in-memory queue), the upstream update check,
@@ -117,12 +119,16 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/thingsboard/server/controller/AdminController.java`, `TwoFactorAuthConfigController.java` | M9: system settings saves (general, security, JWT, mail refusals, 2FA) are written to the audit log, secrets masked |
 | `common/queue/src/main/java/org/thingsboard/server/queue/usagestats/DefaultTbApiUsageReportClient.java` | M9: usage records also increment the `tvt_usage_total` Prometheus counters |
 | `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M9: a tenant-profile rate-limit hit answers 429 with `Retry-After` instead of 500 |
+| `application/src/main/java/org/thingsboard/server/service/security/system/DefaultSystemSecurityService.java` | Phase 4: links use the configured address (`TvtLinkBaseUrl`), never the `Host` header |
+| `application/src/main/java/org/thingsboard/server/config/ThingsboardSecurityConfiguration.java`, `SwaggerConfiguration.java` | Phase 4: API-key sign-in not registered and not offered in the API documentation |
+| `application/src/main/resources/thingsboard.yml` | Phase 4: `tvt.base-url` |
 
 ## Added files
 
 | File |
 |---|
 | `application/src/main/java/org/tanuvintech/server/config/DeploymentGuard.java` (+ test) |
+| `application/src/main/java/org/tanuvintech/server/config/TvtLinkBaseUrl.java` (+ test) (Phase 4) |
 | `application/src/main/java/org/tanuvintech/server/seed/SysAdminSeed.java` (+ test) |
 | `tools/src/main/python/license-headers/templates/tanuvintech-header.txt` |
 | `common/data/src/main/java/org/tanuvintech/common/security/TokenHashes.java` (M2) |
