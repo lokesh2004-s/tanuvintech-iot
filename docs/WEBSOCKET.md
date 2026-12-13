@@ -137,13 +137,15 @@ the earlier ones only when the subscription order is the same (`tvt_m5_ws_replay
 its token before reconnecting and shows no error.
 
 Token in the URL: refused. A `?token=` query parameter closes the socket with 1008, because the token would end up in
-proxy and access logs. Authentication failure closes with 1008 "Authentication failed".
+proxy and access logs. Authentication failure closes with 1008 "Authentication failed". A socket that sends nothing is
+closed after 10 s with 1008 "Authentication timeout". Change the time with `TB_SERVER_WS_AUTH_TIMEOUT_MS`.
 
 ## Tests
 
 | What | Test |
 |---|---|
 | The auth frame is required, and the socket closes without it (1008); a bad token gives 1008; a token in the URL gives 1008 | `TvtWebSocketIT.firstFrameMustAuthenticate`, `badTokenClosesWith1008`, `tokenInUrlIsRefused` |
+| A socket that never sends the auth frame is closed (1008) | `TvtVerificationFixesIT.silentWebSocketIsClosedAfterTheAuthTimeout` |
 | `cmdId` routing works with several subscriptions on one socket, `tsCmd` and `historyCmd` included | `routesUpdatesByCmdIdForTsLatestAndHistory` |
 | Tenant and customer isolation: error 3 for `singleEntity`, `entityList`, v1 `TIMESERIES`/`ATTRIBUTES`, `ALARM_DATA` and `ENTITY_COUNT`; broad subscriptions carry no victim data | `TvtCrossTenantIsolationIT` (report `target/tvt-cross-tenant-report.md`) |
 | Public sessions: scoped to public entities, their own session budget | `TvtPublicShareIT.publicWebSocketIsScopedAndLimited` |

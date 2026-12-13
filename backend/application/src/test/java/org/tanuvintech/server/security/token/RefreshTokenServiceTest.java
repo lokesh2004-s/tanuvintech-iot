@@ -135,12 +135,16 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void reuseWithinTheGracePeriodIsTolerated() {
+    void reuseWithinTheGracePeriodIsRefusedButKeepsTheSession() {
         RefreshTokenService s = service(10);
         s.register("r1", user, "fam", clock.millis() + week);
         s.consume("r1", user, "fam");
+        s.register("r2", user, "fam", clock.millis() + week); // the rotated token
         clock.now += 5_000;
-        assertThatCode(() -> s.consume("r1", user, "fam")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> s.consume("r1", user, "fam")).isInstanceOf(CredentialsExpiredException.class)
+                .isNotInstanceOf(RefreshTokenService.RefreshTokenReuseException.class).hasMessageContaining("already used");
+        assertThat(events).isEmpty();
+        assertThatCode(() -> s.consume("r2", user, "fam")).as("the session goes on").doesNotThrowAnyException();
         clock.now += 6_000;
         assertThatThrownBy(() -> s.consume("r1", user, "fam")).isInstanceOf(RefreshTokenService.RefreshTokenReuseException.class);
     }

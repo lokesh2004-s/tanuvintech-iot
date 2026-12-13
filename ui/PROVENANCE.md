@@ -23,7 +23,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/assets/logo_white.svg` |
 | `src/thingsboard.ico` |
 
-### Modified (98)
+### Modified (109)
 
 | File | Reason |
 |---|---|
@@ -72,7 +72,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/pages/widget/widget-types-table-config.resolver.ts` | IoT Hub is OUT (LEDGER L003) |
 | `src/app/modules/login/pages/login/login.component.html` | the login logo no longer links to the upstream website (rebrand pass 1). |
 | `src/app/shared/components/footer.component.html` | Tanuvintech footer (rebrand pass 1). |
-| `src/app/shared/components/logo.component.ts` | Tanuvintech logo. |
+| `src/app/shared/components/logo.component.ts` | Tanuvintech logo. Phase 4: no console error when signed out. |
 | `src/app/shared/components/script-lang.component.html` | TBEL only unless tvtFeatureFlags.jsScripts (D13) |
 | `src/app/shared/components/script-lang.component.ts` | JavaScript is not offered unless tvtFeatureFlags.jsScripts (D13, M6). |
 | `src/app/shared/models/ce-grant/community-grant.models.ts` | upstream documentation and marketing links point at the local /docs placeholder (rebrand pass 1). |
@@ -130,9 +130,14 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/modules/home/pages/security/security.component.html` | Phase 4: no API keys card, the server does not provide them. |
 | `src/app/modules/home/pages/security/security.component.ts` | Phase 4: no API keys dialog. |
 | `src/app/modules/home/pages/user/user-tabs.component.html` | Phase 4: no API keys tab. |
+| `src/app/core/auth/auth.service.ts` | Phase 4: the tabs of a browser refresh the shared tokens one at a time. |
+| `src/app/core/interceptors/global-http-interceptor.ts` | Phase 4: the login page shows why a login was refused with 429. |
+| `src/app/modules/home/components/dashboard-page/dashboard-widget-select.component.html` | Phase 4: no IoT Hub tab or link in the widget picker. |
+| `src/app/modules/home/components/dashboard-page/dashboard-widget-select.component.ts` | Phase 4: no IoT Hub widgets in the widget picker. |
+| `src/app/shared/services/custom-paginator-intl.ts` | Phase 4: an empty table shows "0 of 0". |
 | `yarn.lock` | M9: cross-spawn 7.1.2 and dompurify 3.5.1 (security fixes). |
 
-### Added (26)
+### Added (28)
 
 | File |
 |---|
@@ -150,6 +155,8 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/tvt/home/tvt-home.component.ts` (M8) |
 | `src/app/tvt/home/tvt-home.component.html` (M8) |
 | `src/app/tvt/home/tvt-home.component.scss` (M8) |
+| `src/app/tvt/auth/refresh-turn.ts` (Phase 4) |
+| `src/app/tvt/auth/refresh-turn.test.mjs` (Phase 4) |
 | `src/app/tvt/home/tvt-home-core.ts` (M8) |
 | `src/app/tvt/home/tvt-home-core.test.mjs` (M8) |
 | `src/assets/locale/locale.constant-ta_IN.json` (M8; machine draft, not reviewed: `docs/i18n/ta_IN-review.md`) |

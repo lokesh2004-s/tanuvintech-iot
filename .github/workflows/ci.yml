@@ -87,7 +87,9 @@ jobs:
       - name: M8 unit tests (missing-key check, language switch locale logic, Home page logic)
         run: >
           node --test tools/i18n/ta-in-check.test.mjs ui/src/app/tvt/i18n/tvt-locale-core.test.mjs
-          ui/src/app/tvt/home/tvt-home-core.test.mjs
+          ui/src/app/tvt/home/tvt-home-core.test.mjs ui/src/app/tvt/auth/refresh-turn.test.mjs
+      - name: A Windows clone (core.autocrlf=true) keeps LF in the files the containers use
+        run: sh tests/deploy/windows-clone.sh
       - name: Simulator unit tests (MQTT codec, value generator, profiles)
         working-directory: simulator
         run: node --test

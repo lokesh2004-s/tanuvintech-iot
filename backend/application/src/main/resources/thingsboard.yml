@@ -1722,7 +1722,7 @@ swagger:
   # The version of the API doc to display. Default to the package version.
   version: "${SWAGGER_VERSION:}"
   # The group name (definition) on the API doc UI page.
-  group_name: "${SWAGGER_GROUP_NAME:thingsboard}"
+  group_name: "${SWAGGER_GROUP_NAME:tanuvintech}" # Modified by Tanuvintech 2026: product name
   # Control the initial display state of API operations and tags (none or list)
   doc_expansion: "${SWAGGER_DOC_EXPANSION:list}"
 

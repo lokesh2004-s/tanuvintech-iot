@@ -7,8 +7,8 @@
 // AI prompt, IoT Hub, Mobile app, billing/Upgrade and Customize Home are not built (LEDGER tvt_m8_home_skipped).
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { forkJoin, Observable, of, Subject } from 'rxjs';
-import { catchError, map, startWith, takeUntil } from 'rxjs/operators';
+import { EMPTY, forkJoin, fromEvent, merge, Observable, of, Subject, timer } from 'rxjs';
+import { catchError, exhaustMap, filter, map, startWith, takeUntil } from 'rxjs/operators';
 import { AppState } from '@core/core.state';
 import { getCurrentAuthUser } from '@core/auth/auth.selectors';
 import { Authority } from '@shared/models/authority.enum';
@@ -39,6 +39,8 @@ import {
 
 const QUIET: RequestConfig = { ignoreLoading: true, ignoreErrors: true };
 const DAY = 24 * 60 * 60 * 1000;
+/** How often the alarm and inactive-device numbers are read again while the page is visible. */
+const LIVE_REFRESH_MS = 10 * 1000;
 
 interface Summary { activeAlarms: number; inactiveDevices: number; }
 interface AlarmsCard { alarmRules: number; alarms: AlarmInfo[]; total: number; }
@@ -113,6 +115,7 @@ export class TvtHomeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.marked = parseMarked(localStorage.getItem(gettingStartedStorageKey(this.authUser.userId)));
     this.loadAll();
+    this.keepLive();
   }
 
   ngOnDestroy(): void {
@@ -167,21 +170,40 @@ export class TvtHomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadSummary(): void {
-    this.bind(forkJoin({ activeAlarms: this.activeAlarmCount(), inactiveDevices: this.deviceCount(false) }),
-      (s) => this.summary = s);
+  /** Reads the header numbers and the alarms card again, without the loading state; a failed read keeps the old values. */
+  private keepLive(): void {
+    merge(timer(LIVE_REFRESH_MS, LIVE_REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(
+      filter(() => !document.hidden),
+      exhaustMap(() => forkJoin({ summary: this.summaryData(), alarms: this.alarmsData() }).pipe(catchError(() => EMPTY))),
+      takeUntil(this.destroy$)
+    ).subscribe(({ summary, alarms }) => {
+      this.summary = readyState(summary);
+      this.alarms = readyState(alarms);
+      this.cd.markForCheck();
+    });
   }
 
-  loadAlarms(): void {
+  private summaryData(): Observable<Summary> {
+    return forkJoin({ activeAlarms: this.activeAlarmCount(), inactiveDevices: this.deviceCount(false) });
+  }
+
+  loadSummary(): void {
+    this.bind(this.summaryData(), (s) => this.summary = s);
+  }
+
+  private alarmsData(): Observable<AlarmsCard> {
     const query = new AlarmQueryV2(null,
       new TimePageLink(5, 0, null, { property: 'createdTime', direction: Direction.DESC }),
       { statusList: [AlarmSearchStatus.ACTIVE] } as any);
     const alarmRules$ = this.isTenantAdmin
       ? this.count(this.alarmRulesService.getAlarmRules(new PageLink(1), {} as any, QUIET))
       : of(-1);
-    this.bind(forkJoin({ alarmRules: alarmRules$, page: this.alarmService.getAllAlarmsV2(query, QUIET) }).pipe(
-      map(({ alarmRules, page }) => ({ alarmRules, alarms: page.data, total: page.totalElements }))
-    ), (s) => this.alarms = s);
+    return forkJoin({ alarmRules: alarmRules$, page: this.alarmService.getAllAlarmsV2(query, QUIET) }).pipe(
+      map(({ alarmRules, page }) => ({ alarmRules, alarms: page.data, total: page.totalElements })));
+  }
+
+  loadAlarms(): void {
+    this.bind(this.alarmsData(), (s) => this.alarms = s);
   }
 
   loadDashboards(): void {

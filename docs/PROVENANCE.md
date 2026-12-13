@@ -121,7 +121,11 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/transport/http/src/main/java/org/thingsboard/server/transport/http/DeviceApiController.java` | M9: a tenant-profile rate-limit hit answers 429 with `Retry-After` instead of 500 |
 | `application/src/main/java/org/thingsboard/server/service/security/system/DefaultSystemSecurityService.java` | Phase 4: links use the configured address (`TvtLinkBaseUrl`), never the `Host` header |
 | `application/src/main/java/org/thingsboard/server/config/ThingsboardSecurityConfiguration.java`, `SwaggerConfiguration.java` | Phase 4: API-key sign-in not registered and not offered in the API documentation |
-| `application/src/main/resources/thingsboard.yml` | Phase 4: `tvt.base-url` |
+| `application/src/main/resources/thingsboard.yml` | Phase 4: `tvt.base-url`; the API documentation group is named `tanuvintech` |
+| `application/src/main/java/org/thingsboard/server/controller/plugin/TbWebSocketHandler.java` | Phase 4: a socket that does not authenticate in time is closed |
+| `application/src/main/java/org/thingsboard/server/controller/SystemInfoController.java` | Phase 4: `/api/system/info` names this product |
+| `application/src/main/java/org/thingsboard/server/service/update/DefaultUpdateService.java` | Phase 4: release-notes links stay on this site |
+| `dao/src/main/java/org/thingsboard/server/dao/notification/DefaultNotificationSettingsService.java` | Phase 4: tenants get no Edge notification templates and rules |
 
 ## Added files
 
@@ -129,6 +133,8 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 |---|
 | `application/src/main/java/org/tanuvintech/server/config/DeploymentGuard.java` (+ test) |
 | `application/src/main/java/org/tanuvintech/server/config/TvtLinkBaseUrl.java` (+ test) (Phase 4) |
+| `application/src/main/java/org/tanuvintech/server/apidocs/ApiDocsBranding.java` (+ test) (Phase 4) |
+| `application/src/test/java/org/tanuvintech/server/it/TvtVerificationFixesIT.java`, `../tests/e2e/specs/verification-fixes.spec.ts`, `../tests/deploy/windows-clone.sh`, `../.gitattributes` (Phase 4) |
 | `application/src/main/java/org/tanuvintech/server/seed/SysAdminSeed.java` (+ test) |
 | `tools/src/main/python/license-headers/templates/tanuvintech-header.txt` |
 | `common/data/src/main/java/org/tanuvintech/common/security/TokenHashes.java` (M2) |

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech 2026: the API key sign-in is not offered (docs/SECURITY.md section 7).
+// Modified by Tanuvintech 2026: the API key sign-in is not offered (docs/SECURITY.md section 7); the group is named
+// "tanuvintech" (upstream names inside the document: org.tanuvintech.server.apidocs.ApiDocsBranding).
 package org.thingsboard.server.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -134,7 +135,7 @@ public class SwaggerConfiguration {
     private String version;
     @Value("${app.version:unknown}")
     private String appVersion;
-    @Value("${swagger.group_name:thingsboard}")
+    @Value("${swagger.group_name:tanuvintech}")
     private String groupName;
     @Value("${swagger.doc_expansion:list}")
     private String docExpansion;

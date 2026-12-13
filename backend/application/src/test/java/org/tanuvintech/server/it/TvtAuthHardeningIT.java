@@ -246,7 +246,8 @@ public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
             JsonNode err = body(loginFrom("10.4.4." + i, TENANT_ADMIN_EMAIL, "wrong-password-" + i).andExpect(status().isUnauthorized()));
             assertThat(err.get("message").asText()).isEqualTo("Invalid username or password");
         }
-        JsonNode locked = body(loginFrom("10.4.4.6", TENANT_ADMIN_EMAIL, TENANT_ADMIN_PASSWORD).andExpect(status().isUnauthorized()));
+        JsonNode locked = body(loginFrom("10.4.4.6", TENANT_ADMIN_EMAIL, TENANT_ADMIN_PASSWORD).andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER)));
         assertThat(locked.get("message").asText()).contains("locked");
 
         Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> jdbcTemplate.queryForObject(
@@ -262,7 +263,8 @@ public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
         for (int i = 1; i <= 5; i++) {
             loginFrom("10.5.5." + i, "nobody-" + tenantId.getId() + "@example.com", "x").andExpect(status().isUnauthorized());
         }
-        JsonNode locked = body(loginFrom("10.5.5.6", "nobody-" + tenantId.getId() + "@example.com", "x").andExpect(status().isUnauthorized()));
+        JsonNode locked = body(loginFrom("10.5.5.6", "nobody-" + tenantId.getId() + "@example.com", "x").andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER)));
         assertThat(locked.get("message").asText()).contains("locked");
     }
 
@@ -403,6 +405,10 @@ public class TvtAuthHardeningIT extends TvtIntegrationTestBase {
 
         ApiKey stored = apiKeyService.saveApiKey(tenantId, info);
         assertThat(stored.getValue()).isNotBlank();
+        String keyUrl = "/api/apiKey/" + stored.getId().getId();
+        send(HttpMethod.PUT, keyUrl + "/enabled/true", null, token, null).andExpect(status().isNotFound());
+        send(HttpMethod.PUT, keyUrl + "/description", "changed", token, null).andExpect(status().isNotFound());
+        send(HttpMethod.DELETE, keyUrl, null, token, null).andExpect(status().isNotFound());
         for (String headerName : List.of("X-Authorization", "Authorization")) {
             // Not signed in: like any unknown scheme, the request is sent to the login page (302).
             var answer = mockMvc.perform(get("/api/auth/user").header(headerName, "ApiKey " + stored.getValue())).andReturn().getResponse();

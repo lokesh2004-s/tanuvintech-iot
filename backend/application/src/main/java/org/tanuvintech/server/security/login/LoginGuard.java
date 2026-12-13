@@ -8,7 +8,6 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -97,7 +96,7 @@ public class LoginGuard {
         }
         Failures uf = userFailures.getIfPresent(user);
         if (uf != null && uf.lockedUntil(now) > now) {
-            throw new LockedException("Authentication Failed. Username was locked due to security policy.");
+            throw new LoginThrottledException("User account is locked due to security policy", seconds(uf.lockedUntil(now) - now));
         }
         if (exempt) {
             return; // exempt addresses skip the rate limits, never the user lockout

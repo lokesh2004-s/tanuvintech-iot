@@ -451,6 +451,21 @@ dc logs -f tvt-server
 Read the CHANGELOG entry first: a release may call for a one-off upgrade step. To roll back, check out the previous
 release, rebuild, and restore the dump taken before the upgrade (§5.1). Database migrations are not reversible.
 
+#### Coming from a build before the Phase 4 fixes (2026-12-13)
+
+- **API keys stop working** (SECURITY.md §7). The upgrade does not delete the stored keys: rows in the table `api_key`
+  stay as they are, in clear text and unusable. Only expired ones are removed, once a day. Programs that signed in with a
+  key need a user's email and password (`POST /api/auth/login`) instead. Look at the rows, then delete them:
+
+  ```sh
+  dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, tenant_id, user_id, description FROM api_key"'
+  dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM api_key"'
+  ```
+
+  Going back to the old build brings undeleted keys back to life. Dumps taken before the delete still contain them.
+- **The two Edge notification rules** that every tenant got stay in existing tenants. They never fire, because Edge is
+  off. A tenant administrator can delete them under Notification center. New tenants do not get them.
+
 ### 7.2 TimescaleDB minor version
 
 1. Change the image tag in `deploy/docker-compose.prod.yml` (the `postgres` service) and in

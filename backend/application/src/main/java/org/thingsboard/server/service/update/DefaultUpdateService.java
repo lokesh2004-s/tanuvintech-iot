@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the release-notes links stay on this site.
 package org.thingsboard.server.service.update;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -75,8 +76,8 @@ public class DefaultUpdateService implements UpdateService {
     public void init() {
         version = buildProperties != null ? buildProperties.getVersion() : "unknown";
         updateMessage = new UpdateMessage(false, version, "", "",
-                "https://thingsboard.io/docs/reference/releases",
-                "https://thingsboard.io/docs/reference/releases");
+                "/docs/",
+                "/docs/");
         if (updatesEnabled) {
             try {
                 platform = System.getProperty("platform", "unknown");

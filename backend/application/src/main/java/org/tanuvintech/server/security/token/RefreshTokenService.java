@@ -26,8 +26,9 @@ import java.util.concurrent.TimeUnit;
  *   <li>Every refresh token the server issues is registered here by its SHA-256 hash.</li>
  *   <li>A refresh token can be exchanged once. The new pair stays in the same family (login session).</li>
  *   <li>Presenting an already-used token again is reuse: the whole family is revoked and the session's access
- *       tokens are outdated. A short grace period ({@code tvt.security.refresh.reuse-grace-seconds}) tolerates
- *       two browser tabs refreshing with the same token at the same moment.</li>
+ *       tokens are outdated. Within a short grace period ({@code tvt.security.refresh.reuse-grace-seconds}) the token
+ *       is refused too, but the session is kept: two browser tabs may refresh with the same token at the same
+ *       moment, and the second one then uses the pair of the first.</li>
  *   <li>Logout revokes the family; a password change or reset revokes every family of the user.</li>
  *   <li>Tokens not found here (forged, or issued before M2) are rejected.</li>
  * </ul>
@@ -66,7 +67,7 @@ public class RefreshTokenService {
 
     /**
      * Exchanges a refresh token whose signature and expiry were already checked. Throws if the token is unknown,
-     * revoked, expired, or reused; on reuse the family is revoked first.
+     * revoked, expired, or already used; on reuse after the grace period the family is revoked first.
      */
     public void consume(String token, UserId userId, String familyId) {
         String hash = TokenHashes.hash(token);
@@ -89,7 +90,7 @@ public class RefreshTokenService {
             long usedAt = r.usedTime() != null ? r.usedTime() : now;
             if (now - usedAt <= reuseGraceMs) {
                 log.debug("[{}] Refresh token reused within the grace period; family {} kept", userId, r.familyId());
-                return;
+                throw new CredentialsExpiredException("Refresh token was already used");
             }
             revokeFamily(r.familyId(), REASON_REUSE);
             log.warn("[{}] Refresh token reuse detected; session {} revoked", userId, r.familyId());

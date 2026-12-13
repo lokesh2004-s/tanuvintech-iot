@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the tabs of a browser refresh the shared tokens one at a time (docs/SECURITY.md section 2).
 import { Injectable, NgZone } from '@angular/core';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { HttpClient } from '@angular/common/http';
 
-import { Observable, of, ReplaySubject, throwError } from 'rxjs';
+import { firstValueFrom, Observable, of, ReplaySubject, throwError } from 'rxjs';
 import { catchError, map, mergeMap, tap } from 'rxjs/operators';
 import { setEdqsEnabled, setNullsOrderStrategy } from '@shared/models/page/page-link';
 
@@ -33,6 +34,7 @@ import { OAuth2ClientLoginInfo, PlatformType } from '@shared/models/oauth2.model
 import { isMobileApp } from '@core/utils';
 import { TwoFactorAuthProviderType, TwoFaProviderInfo } from '@shared/models/two-factor-auth.models';
 import { UserPasswordPolicy } from '@shared/models/settings.models';
+import { refreshInTurn } from '@app/tvt/auth/refresh-turn';
 
 @Injectable({
     providedIn: 'root'
@@ -71,6 +73,13 @@ export class AuthService {
 
   public static isJwtTokenValid() {
     return AuthService.isTokenValid('jwt_token');
+  }
+
+  /** The stored pair, if both tokens are valid and the refresh token is not {@code seen}. */
+  private static storedPairNewerThan(seen: string): LoginResponse | null {
+    const refreshToken = AuthService._storeGet('refresh_token');
+    return refreshToken && refreshToken !== seen && AuthService.isTokenValid('jwt_token') && AuthService.isTokenValid('refresh_token')
+      ? { token: AuthService._storeGet('jwt_token'), refreshToken } : null;
   }
 
   private static clearTokenData() {
@@ -458,8 +467,8 @@ export class AuthService {
         response = this.refreshTokenSubject;
         const refreshToken = AuthService._storeGet('refresh_token');
         const refreshTokenValid = AuthService.isTokenValid('refresh_token');
-        this.setUserFromJwtToken(null, null, false);
         if (!refreshTokenValid) {
+          this.setUserFromJwtToken(null, null, false);
           this.translate.get('access.refresh-token-expired').subscribe(
             (translation) => {
               this.refreshTokenSubject.error(new Error(translation));
@@ -467,25 +476,26 @@ export class AuthService {
             }
           );
         } else {
-          const refreshTokenRequest = {
-            refreshToken
-          };
-          const refreshObservable = this.http.post<LoginResponse>('/api/auth/token', refreshTokenRequest, defaultHttpOptions());
-          refreshObservable.subscribe((loginResponse: LoginResponse) => {
+          // The stored tokens stay in place until the new pair replaces them: the other tabs use them too.
+          refreshInTurn<LoginResponse>(refreshToken, {
+            newerPair: (seen) => AuthService.storedPairNewerThan(seen),
+            exchange: (token) => firstValueFrom(
+              this.http.post<LoginResponse>('/api/auth/token', {refreshToken: token}, defaultHttpOptions()).pipe(
+                tap((pair) => this.updateAndValidateTokens(pair.token, pair.refreshToken, true)))),
+            locks: navigator.locks
+          }).then((loginResponse) => this.zone.run(() => {
             if (loadUserElseStoreJwtToken) {
-              this.setUserFromJwtToken(loginResponse.token, loginResponse.refreshToken, false);
-            } else {
-              this.updateAndValidateTokens(loginResponse.token, loginResponse.refreshToken, true);
+              this.loadUser(false).subscribe({error: () => {}});
             }
             this.updatedAuthUserFromToken(loginResponse.token);
             this.refreshTokenSubject.next(loginResponse);
             this.refreshTokenSubject.complete();
             this.refreshTokenSubject = null;
-          }, () => {
+          }), () => this.zone.run(() => {
             this.clearJwtToken();
             this.refreshTokenSubject.error(new Error(this.translate.instant('access.refresh-token-failed')));
             this.refreshTokenSubject = null;
-          });
+          }));
         }
     }
     return response;

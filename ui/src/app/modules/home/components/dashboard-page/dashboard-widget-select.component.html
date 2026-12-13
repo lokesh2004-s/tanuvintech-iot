@@ -4,10 +4,13 @@
     SPDX-License-Identifier: Apache-2.0
 
 -->
+<!-- Modified by Tanuvintech 2026: no IoT Hub tab and no link to it, IoT Hub is OUT (LEDGER L003). -->
 <div class="tb-dashboard-widget-select">
   <mat-toolbar color="primary" class="tb-widget-select-header flex flex-col">
     <div class="tb-widget-select-title-row flex flex-row items-center">
-      @if (showTopLevelWidgetModeToggle()) {
+      @if (!iotHubEnabled && showTopLevelWidgetModeToggle()) {
+        <span class="tb-widget-select-title">{{ 'widget.select-widgets-bundle' | translate }}</span>
+      } @else if (showTopLevelWidgetModeToggle()) {
         <tb-toggle-select class="tb-top-level-widget-mode-toggle"
                           appearance="fill-invert"
                           [disablePagination]="true"
@@ -344,7 +347,7 @@
           </button>
         }
       </div>
-      @if (selectWidgetMode === 'installed' && installedSubMode === 'allWidgets') {
+      @if (iotHubEnabled && selectWidgetMode === 'installed' && installedSubMode === 'allWidgets') {
         <div class="tb-widget-select-browse-tip" role="button" tabindex="0"
              (click)="navigateToIotHubAllWidgets()"
              (keyup.enter)="navigateToIotHubAllWidgets()">

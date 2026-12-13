@@ -117,8 +117,10 @@ with `{"method":"getState","params":{...},"timeout":10000}`):
 | Receive requests | subscribe `v1/devices/me/rpc/request/+`; a request arrives on `.../request/{id}` as `{"method":"getState","params":{"n":42}}` | long poll `GET /api/v1/{token}/rpc?timeout=20000`; the answer is `{"id":12,"method":"...","params":{...}}` |
 | Reply (two-way only) | publish any JSON to `v1/devices/me/rpc/response/{id}` | `POST /api/v1/{token}/rpc/{id}` with any JSON |
 
-The REST caller of `/twoway` gets the device's reply as the response body. With no reply within `timeout` it gets
-408, and with the device offline 409 (CE behaviour, not in the IT).
+The REST caller of `/twoway` gets the device's reply as the response body. With no reply within `timeout`, or with the
+device offline, it gets 504. The older path `/api/plugins/rpc/twoway/{deviceId}` tells the two apart: 408 for no reply,
+409 for an offline device. The server waits at least 5 s, also when `timeout` is shorter. Both are CE behaviour
+(`TvtDeviceApiIT.mqttServerSideRpc`, `TvtVerificationFixesIT.twoWayRpcToAnOfflineDevice`).
 
 **Device → server** (client-side RPC): publish `{"method":"getTime","params":{}}` to `v1/devices/me/rpc/request/{id}`
 (HTTP: `POST /api/v1/{token}/rpc`). The message goes to the tenant's rule chain; a reply comes back on
@@ -158,7 +160,7 @@ Messages in the queue are lost if the server crashes (at-most-once, D12).
 | HTTP 400 | Malformed JSON, a payload that is not an object or array of the shapes in §3, attributes that are not an object (D: CE answered 500) |
 | HTTP 401 | Unknown, replaced or deleted token; the stored hash used as a token |
 | HTTP 413 | Body over `HTTP_TRANSPORT_MAX_PAYLOAD_SIZE_LIMIT_CONFIGURATION` (64 KB for `/rpc`, 50 MB otherwise) (R, not in the IT) |
-| HTTP 429 | Ingest queue full (§6); or the tenant profile's transport rate limits (R, not in the IT) |
+| HTTP 429 | Ingest queue full (§6); or the tenant profile's transport rate limits (`TvtOpsSecurityIT.restAndDeviceApiLimitsFromTheEnvironmentAnswer429`) |
 | MQTT CONNACK 5 / 2 | Not authorized / no user name (§2) |
 | MQTT disconnect | Malformed packet, payload over `NETTY_MAX_PAYLOAD_SIZE` (64 KB), invalid topic, per-session queue limit (R) |
 | MQTT PUBACK with no error | MQTT 3.1.1 has no negative PUBACK: a payload the server cannot parse is logged and the connection is closed (R) |

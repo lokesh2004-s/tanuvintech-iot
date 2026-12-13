@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: no IoT Hub widgets, IoT Hub is OUT (LEDGER L003).
 import { ChangeDetectorRef, Component, EventEmitter, Input, Output, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { WidgetsBundle } from '@shared/models/widgets-bundle.model';
 import { IAliasController } from '@core/api/widget-api.models';
@@ -20,6 +21,7 @@ import { GridEntitiesFetchFunction, ScrollGridColumns } from '@shared/components
 import { ItemSizeStrategy } from '@shared/components/grid/scroll-grid.component';
 import { coerceBoolean } from '@shared/decorators/coercion';
 import { TranslateService } from '@ngx-translate/core';
+import { isTvtMenuItemEnabled } from '@app/tvt/features';
 import { MpItemVersionQuery, MpItemVersionView, widgetTypeTranslations } from '@shared/models/iot-hub/iot-hub-version.models';
 import {
   FilterParamInfo,
@@ -114,13 +116,15 @@ export class DashboardWidgetSelectComponent {
     this.filterWidgetTypes$.next(widgetTypes);
   }
 
+  readonly iotHubEnabled = isTvtMenuItemEnabled('iot_hub');
+
   get filterWidgetTypes(): Array<widgetType> {
     return this.filterWidgetTypes$.value;
   }
 
   @Input()
   set selectWidgetMode(mode: selectWidgetMode) {
-    if (this.selectWidgetMode$.value !== mode) {
+    if (this.selectWidgetMode$.value !== mode && (mode !== 'iotHub' || this.iotHubEnabled)) {
       this.resetSubModes();
       this.filterWidgetTypes$.next(null);
       this.deprecatedFilter$.next(DeprecatedFilter.ACTUAL);

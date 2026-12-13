@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026 (docs/WEBSOCKET.md): authentication only by the first-frame authCmd (no token in the URL),
 // auth failure closes with 1008, sessions-per-user limit (error 4), expired token on a later command answers error 2
-// and closes with 4401, the update-rate frame uses cmdId and error 4.
+// and closes with 4401, the update-rate frame uses cmdId and error 4, a session that does not authenticate in time is closed.
 package org.thingsboard.server.controller.plugin;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.RemovalCause;
+import com.github.benmanes.caffeine.cache.Scheduler;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.websocket.RemoteEndpoint;
@@ -125,10 +126,13 @@ public class TbWebSocketHandler extends TextWebSocketHandler implements WebSocke
     private void init() {
         pendingSessions = Caffeine.newBuilder()
                 .expireAfterWrite(authTimeoutMs, TimeUnit.MILLISECONDS)
+                .scheduler(Scheduler.systemScheduler()) // Tanuvintech: else it expires only when another session connects
                 .<String, SessionMetaData>removalListener((sessionId, sessionMd, removalCause) -> {
-                    if (removalCause == RemovalCause.EXPIRED && sessionMd != null) {
+                    if (removalCause == RemovalCause.EXPIRED && sessionMd != null && sessionMd.sessionRef.getSecurityCtx() == null) {
                         try {
-                            close(sessionMd.sessionRef, CloseStatus.POLICY_VIOLATION);
+                            // Tanuvintech: close(sessionRef, ...) no longer finds the session, it has left pendingSessions
+                            externalSessionMap.remove(sessionMd.sessionRef.getSessionId());
+                            sessionMd.session.close(CloseStatus.POLICY_VIOLATION.withReason("Authentication timeout"));
                         } catch (IOException e) {
                             log.warn("IO error", e);
                         }

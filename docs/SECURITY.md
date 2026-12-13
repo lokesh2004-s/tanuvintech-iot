@@ -52,6 +52,8 @@ carry a `Modified by Tanuvintech 2026` line and are listed in PROVENANCE.md.
     of that session stops working, and an audit entry is written.
   - One exception: a token reused within `TVT_SECURITY_REFRESH_REUSE_GRACE_SECONDS` (default 10) is refused but does
     not revoke the session, so two tabs refreshing at once don't log each other out (`tvt_m2_refresh_reuse_grace`).
+    The tabs of a browser take turns and share the new pair, and a refused tab uses the pair the other one got. If the
+    answer to a refresh is lost on the network, the user has to sign in again.
   - Unknown, expired, revoked or wrong-session tokens are refused with 401.
   - Expired rows are deleted one day after they expire.
 - If the token store is missing, refresh **fails closed**.
@@ -125,6 +127,10 @@ against TimescaleDB in Testcontainers. It covers:
 - API keys being off;
 - the full TOTP enrolment and login, with SMS refused;
 - impersonation being off.
+
+[`TvtVerificationFixesIT`](../backend/application/src/test/java/org/tanuvintech/server/it/TvtVerificationFixesIT.java)
+runs with the default 10 s and covers a replayed refresh token and four simultaneous refreshes. Two browser tabs are
+covered by [`verification-fixes.spec.ts`](../tests/e2e/specs/verification-fixes.spec.ts).
 
 The unit tests are `LoginGuardTest`, `RefreshTokenServiceTest` and `SecurityPolicyTest`.
 
@@ -470,7 +476,7 @@ the entry), `RPC_CALL`, `DELETED` and the settings entries, and reads them back 
 | OAuth 2.0 / SSO | OUT (N30) |
 | Self registration and sign-up | OUT (D6) |
 | Secrets storage screen | OUT (D7) |
-| API keys and personal access tokens | Not provided. CE's endpoints are removed and the `ApiKey` sign-in is not registered, so a key left in the `api_key` table by an older build no longer works. Delete such rows: CE stored them in clear text |
+| API keys and personal access tokens | Not provided. CE's endpoints are removed and the `ApiKey` sign-in is not registered, so a key left in the `api_key` table by an older build no longer works. Delete such rows: CE stored them in clear text (OPERATIONS.md §7.1) |
 | Custom roles and entity groups | OUT (D11) |
 | SMS, email and backup-code 2FA | OUT (D5: TOTP only) |
 | Shared login state for several servers | Not needed for one server (`tvt_m2_login_state_in_memory`) |

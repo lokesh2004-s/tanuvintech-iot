@@ -2,6 +2,29 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## Phase 4 fixes — V4, V6 to V13 of docs/VERIFICATION.md (2026-12-13)
+
+### Security
+
+- A used refresh token is always refused (V4). Within 10 s it used to be accepted, which started a second session. The
+  tabs of a browser now take turns, so refreshing at the same moment does not sign anyone out.
+- A login to a locked account answers 429 with `Retry-After`, as SECURITY.md says, no longer 401 (V9), and the login
+  page shows the reason.
+- A WebSocket that does not authenticate within 10 s is closed with 1008 (V11).
+
+### Fixed
+
+- A Windows clone with `core.autocrlf=true` starts: `.gitattributes` keeps LF in the files the containers use (V6).
+- The widget picker no longer offers the IoT Hub (V7).
+- The upstream name is gone from `/api/system/info` and the public API documentation, whose group is now
+  `tanuvintech` (V8). Schemas were renamed with it (`ThingsboardErrorResponse` is `TanuvintechErrorResponse`): the API
+  did not change, but a client generated from the document gets new class names. New tenants get no Edge notification
+  rules.
+- No console error on the login page, "0 of 0" under an empty table, and the alarm and inactive-device numbers on Home
+  follow changes within about 10 s (V12).
+- Documents: RPC status codes in DEVICE_API.md (V10), counts and test references (V13), what happens to stored API keys
+  (OPERATIONS.md §7.1), and the README gaps the verification found.
+
 ## Phase 4 fixes — V1, V2, V3, V5 of docs/VERIFICATION.md (2026-12-13)
 
 ### Security
@@ -14,7 +37,8 @@ All notable changes to the Tanuvintech IoT Platform. One entry per milestone (do
 
 ### Fixed
 
-- The integration tests run from a clean clone (V3): they no longer need LwM2M keystores that are not in the repository.
+- The Tanuvintech integration tests and CI run from a clean clone (V3): they no longer need LwM2M keystores that are not
+  in the repository. CE's own certificate and LwM2M tests still do (docs/VERIFICATION.md lists them).
 
 ## M10 — Ledger closure, performance re-run, complete documentation (2026-12-12)
 

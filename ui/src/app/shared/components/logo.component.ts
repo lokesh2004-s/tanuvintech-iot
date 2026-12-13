@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech: Tanuvintech logo.
+// Modified by Tanuvintech: Tanuvintech logo; on the login page the logo links to the login page (there is no user yet).
 import { TVT_BRAND } from '@app/tvt/brand';
 import { Component, Input, OnInit } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
@@ -36,7 +36,7 @@ export class LogoComponent implements OnInit {
   ngOnInit() {
     if (!this.link) {
       const authState = getCurrentAuthState(this.store);
-      this.link = this.authService.defaultUrl(true, authState);
+      this.link = this.authService.defaultUrl(!!authState?.authUser, authState);
     }
     if (typeof this.link === 'string' && this.link.startsWith('http')) {
       this.isExternal = true;

@@ -18,16 +18,69 @@ in every probe, and backup, restore, TLS and upgrade tests pass. It should **not
 
 The other defects are for the owner to schedule.
 
-### Fixed after the verification (2026-12-13)
-
-V1, V2, V3 and V5 were fixed by the session that found them, so this part is not independent. The rest of this report
+The fixes made since then are listed under [Fixes (2026-12-13)](#fixes-2026-12-13). Everything else in this report
 describes `0b15799` as it was tested.
 
-| # | Fix | Retest |
-|---|---|---|
-| V1, V5 | Links use `TVT_BASE_URL`, never the request | Forged `Host` and `X-Forwarded-*` headers on a running stack: the mail links to the configured address. The activation link opens as mailed, port included |
-| V2 | API keys removed: endpoints, sign-in, API documentation and UI | Endpoints answer 404; a key put straight into the database is not accepted |
-| V3 | The Tanuvintech integration tests no longer load the LwM2M test keystores, which stay out of the repository | Clean export without any `.pem` or `.jks` file: every suite starts. CE tests that read those files still cannot run from a clean clone |
+## Fixes (2026-12-13)
+
+All 13 defects were worked on in two steps. V1, V2, V3 and V5 were fixed in `16ed92a` by the session that found them. The
+others were fixed, and those four reviewed, by another session, which also wrote this section. So this part is not
+independent verification. The findings under [Defects](#defects) are unchanged.
+
+"Seen failing" means that the new test was run against the unfixed code first and failed there.
+
+| # | Status | What changed | Regression test |
+|---|---|---|---|
+| V1 | Fixed | Links use `TVT_BASE_URL`, never the request. Both compose files set it and the server refuses a malformed value at start | `TvtAuthHardeningIT`, `TvtLinkBaseUrlTest` |
+| V2 | Fixed: removed | Endpoints, sign-in, API documentation and UI of API keys. Rows from an older build stay in the table, unusable (OPERATIONS.md §7.1) | `TvtAuthHardeningIT.apiKeysAreNotProvided` (old key refused, no endpoint left for anyone) |
+| V3 | **Fixed for our suites and CI; CE security tests limited** (below) | The test base class switches off the LwM2M test credentials, which are off in the product too | All `Tvt*IT` suites from a clean clone |
+| V4 | Fixed | The server refuses a used refresh token at any time. The tabs of a browser take turns and share the new pair | `TvtVerificationFixesIT`, `RefreshTokenServiceTest`, `verification-fixes.spec.ts` (two tabs), `refresh-turn.test.mjs`. Seen failing |
+| V5 | Fixed with V1 | The address in the links includes the port | `f6-customer-user.spec.ts` opens the link as mailed |
+| V6 | Fixed | `.gitattributes` keeps LF in the files the containers use | `tests/deploy/windows-clone.sh`, also in CI. Seen failing |
+| V7 | Fixed | No IoT Hub tab, card or link in the widget picker | `verification-fixes.spec.ts`. Seen failing |
+| V8 | Fixed | `/api/system/info`, the whole API documentation, and no Edge rules for new tenants. Existing tenants keep theirs; they never fire. Java class names and the service types `TB-CORE` and so on stay, because the API accepts them as values | `m8-brand-runtime.spec.ts`, `ApiDocsBrandingTest`, `TvtVerificationFixesIT` |
+| V9 | Fixed in the code | 429 with `Retry-After`, as documented. Devices never call the login, and unknown users get the same answer. The login page shows the reason | `LoginGuardTest`, `TvtAuthHardeningIT`, `verification-fixes.spec.ts`. Seen failing |
+| V10 | Fixed in the document | The codes are CE's, and existing applications may rely on them: `/api/rpc` 504, the older `/api/plugins/rpc` 408 and 409 | `TvtDeviceApiIT.mqttServerSideRpc`, `TvtVerificationFixesIT.twoWayRpcToAnOfflineDevice` |
+| V11 | Fixed | A socket that does not sign in within 10 s is closed with 1008, also when nothing else happens on the server | `TvtVerificationFixesIT.silentWebSocketIsClosedAfterTheAuthTimeout`. Seen failing |
+| V12 | Fixed | No console error, "0 of 0", and the Home numbers are read again every 10 s while the page is visible | `verification-fixes.spec.ts`. Seen failing |
+| V13 | Fixed | The three documents, and the README gaps under "Fresh install" | `gen-ledger.js` and `docs-check` run in CI |
+
+### V4: is a tolerance needed for several tabs?
+
+No token is accepted twice any more. One tolerance stays, and SECURITY.md §2 already described it: a token used again
+within 10 s is refused, but the session is not revoked. Without it, two tabs that refresh at the same moment would sign
+the user out. On `https` and on `localhost` the tabs take turns, so only one request is sent. Over plain `http` on another host name
+browsers offer no lock; there the second tab is refused and uses the pair of the first. What remains: a thief who replays
+a token within those 10 s gets nothing, but is not detected either. If the answer to a refresh is lost on the network,
+the user has to sign in again.
+
+### V3: CE tests that still need upstream's fixtures
+
+The repository never commits certificates or keystores, so these upstream tests fail from a clean clone. Neither CI nor
+the commands in the README run them.
+
+| Tests | Missing file |
+|---|---|
+| `CertPemCredentialsTest` (rule-engine-components) | `src/test/resources/pem/*.pem` |
+| `DeviceProvisionServiceTest`, `DefaultTransportApiServiceTest` | `provision/x509ChainProvisionTest.pem` |
+| CoAP security: `CoapClientX509SecurityJksIntegrationTest`, `CoapClientX509SecurityPemIntegrationTest` | `coap/credentials/` |
+| LwM2M: every test based on `AbstractSecurityLwM2MIntegrationTest` (no-security, PSK, RPK and X.509) | `lwm2m/credentials/*.jks` |
+| Every other CE test that starts the whole server | `application-test.properties` names the LwM2M keystores |
+
+To run them, fetch the files from the public Apache-2.0 release and do not commit them (`.gitignore` covers them):
+
+```sh
+git clone --depth 1 --branch v4.3.1.9 https://github.com/thingsboard/thingsboard.git ../tb-fixtures
+for d in application/src/test/resources/coap application/src/test/resources/lwm2m \
+         application/src/test/resources/provision \
+         rule-engine/rule-engine-components/src/test/resources/pem; do
+  cp -r "../tb-fixtures/$d/." "backend/$d/"
+done
+```
+
+`ApiKeyEdgeTest` and `ClientDocsExampleTest` fail in any case: they call the API-key endpoints that V2 removed. The
+DigiCert root under `backend/application/src/main/data/certs/azure/` is not needed: only the Azure IoT Hub rule node reads
+it, and that node is out of scope and refused by the server.
 
 ## Results per area
 

@@ -4,7 +4,6 @@
 package org.tanuvintech.server.security.login;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.LockedException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -63,9 +62,11 @@ class LoginGuardTest {
         assertThat(g.recordFailure("alice@example.com", "10.0.0.5")).as("5th failure locks").isTrue();
 
         // Locked even from a fresh address and with any case of the username.
-        assertThatThrownBy(() -> g.checkAllowed("ALICE@example.com", "10.9.9.9")).isInstanceOf(LockedException.class);
+        assertThatThrownBy(() -> g.checkAllowed("ALICE@example.com", "10.9.9.9")).hasMessageContaining("locked")
+                .isInstanceOfSatisfying(LoginThrottledException.class, e -> assertThat(e.getRetryAfterSeconds()).isEqualTo(900));
         clock.advance(Duration.ofMinutes(14));
-        assertThatThrownBy(() -> g.checkAllowed("alice@example.com", "10.9.9.9")).isInstanceOf(LockedException.class);
+        assertThatThrownBy(() -> g.checkAllowed("alice@example.com", "10.9.9.9"))
+                .isInstanceOfSatisfying(LoginThrottledException.class, e -> assertThat(e.getRetryAfterSeconds()).isEqualTo(60));
         clock.advance(Duration.ofMinutes(1).plusSeconds(1));
         assertThatCode(() -> g.checkAllowed("alice@example.com", "10.9.9.9")).as("lock ends by itself").doesNotThrowAnyException();
     }
@@ -97,7 +98,8 @@ class LoginGuardTest {
         for (int i = 0; i < 5; i++) {
             g.recordFailure("nobody@example.com", null);
         }
-        assertThatThrownBy(() -> g.checkAllowed("nobody@example.com", null)).isInstanceOf(LockedException.class);
+        assertThatThrownBy(() -> g.checkAllowed("nobody@example.com", null)).isInstanceOf(LoginThrottledException.class)
+                .hasMessageContaining("locked");
     }
 
     @Test
@@ -140,7 +142,8 @@ class LoginGuardTest {
         for (int i = 0; i < 5; i++) {
             g.recordFailure("probe", "127.0.0.1");
         }
-        assertThatThrownBy(() -> g.checkAllowed("probe", "127.0.0.1")).isInstanceOf(LockedException.class);
+        assertThatThrownBy(() -> g.checkAllowed("probe", "127.0.0.1")).isInstanceOf(LoginThrottledException.class)
+                .hasMessageContaining("locked");
     }
 
     @Test

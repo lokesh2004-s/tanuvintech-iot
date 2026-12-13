@@ -4,7 +4,7 @@
 
 **Inputs:**
 
-- [LEDGER.md](LEDGER.md) (263 obligations)
+- [LEDGER.md](LEDGER.md) (241 obligations)
 - [discovery/PHASE1-SUMMARY.md](discovery/PHASE1-SUMMARY.md)
 - [discovery/FLOWS.md](discovery/FLOWS.md)
 - [WEBSOCKET.md](WEBSOCKET.md)

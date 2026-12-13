@@ -309,6 +309,13 @@ public class TvtDeviceApiIT extends TvtIntegrationTestBase {
         String[] got = oneway.poll(WAIT_S, TimeUnit.SECONDS);
         assertThat(got).as("one-way RPC delivered").isNotNull();
         assertThat(JacksonUtil.toJsonNode(got[1]).get("params").get("on").asBoolean()).isTrue();
+
+        // connected, but it never replies (docs/DEVICE_API.md section 5)
+        String unanswered = "{\"method\":\"ignored\",\"params\":{},\"timeout\":500}";
+        assertThat(send(HttpMethod.POST, "/api/rpc/twoway/" + d.getUuidId(), unanswered, token, null)
+                .andReturn().getResponse().getStatus()).as("/api/rpc, no reply").isEqualTo(504);
+        assertThat(send(HttpMethod.POST, "/api/plugins/rpc/twoway/" + d.getUuidId(), unanswered, token, null)
+                .andReturn().getResponse().getStatus()).as("/api/plugins/rpc, no reply").isEqualTo(408);
     }
 
     /** L235: bad, missing, hash-as-token and revoked tokens are refused; revoking closes open sessions. */

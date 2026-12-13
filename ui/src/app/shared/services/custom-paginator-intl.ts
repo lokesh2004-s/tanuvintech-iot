@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: an empty table shows "0 of 0".
 import { Injectable } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { Subject } from 'rxjs';
@@ -19,6 +20,9 @@ export class CustomPaginatorIntl implements MatPaginatorIntl {
   separator = this.translate.instant('paginator.items-per-page-separator');
 
   getRangeLabel(page: number, pageSize: number, length: number): string {
+    if (!length) {
+      return `0 ${this.separator} 0`;
+    }
     const startNumber = page * pageSize + 1;
     const endNumber = pageSize * (page + 1);
     return `${startNumber} – ${endNumber > length ? length : endNumber}  ${this.separator} ${length}`;

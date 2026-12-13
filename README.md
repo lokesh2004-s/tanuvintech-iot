@@ -49,10 +49,11 @@ say `Tanuvintech code, not derived from ThingsBoard CE`.
 
 ## Local development
 
-Requirements: Docker with Compose v2, JDK 17, Maven 3.9, Node.js 20.19+/22/24 and Yarn 1.x.
+Requirements: Git (`yarn install` needs it too), Docker with Compose v2, JDK 17, Maven 3.9, Node.js 20.19+/22/24 and
+Yarn 1.x. On Windows, any `core.autocrlf` setting works (`.gitattributes`).
 The server and the UI are built on the host; the images only copy the results.
 
-1. Build the server jar (about 15 minutes the first time):
+1. Build the server jar (15 to 25 minutes the first time):
 
    ```sh
    mvn -B -f backend/pom.xml -pl application -am package -Dtest='org/tanuvintech/**/*Test' -Dsurefire.failIfNoSpecifiedTests=false
@@ -87,6 +88,9 @@ The server and the UI are built on the host; the images only copy the results.
 The first system administrator comes from the seed config, [deploy/seed/demo.env](deploy/seed/demo.env). Those are demo
 credentials for local development only; change the password after the first login.
 
+To get a first tenant: sign in as the system administrator, add a tenant under **Tenants**, open its administrators
+(**Manage tenant admins**) and add a user. The activation mail is in Mailpit; its link sets the password.
+
 To start again from an empty database: `docker compose down -v`.
 
 ## Checks
@@ -97,7 +101,8 @@ To start again from an empty database: `docker compose down -v`.
 | License headers | `mvn -f backend/pom.xml com.mycila:license-maven-plugin:check` |
 | Brand check and its tests | `node tools/brand-check/tb-brand-check.mjs ui/target/generated-resources/public`, `node tools/brand-check/tb-brand-check.mjs --sources` and `node --test tools/brand-check/tb-brand-check.test.mjs` |
 | Documentation check (links, paths, variables, tests) and ledger | `node tools/docs-check/docs-check.mjs` and `node tools/discovery/gen-ledger.js` |
-| Tamil missing-key check and UI logic tests | `node tools/i18n/ta-in-check.mjs` and `node --test tools/i18n/ta-in-check.test.mjs ui/src/app/tvt/i18n/tvt-locale-core.test.mjs ui/src/app/tvt/home/tvt-home-core.test.mjs` (Node.js 24) |
+| Tamil missing-key check and UI logic tests | `node tools/i18n/ta-in-check.mjs` and `node --test tools/i18n/ta-in-check.test.mjs ui/src/app/tvt/i18n/tvt-locale-core.test.mjs ui/src/app/tvt/home/tvt-home-core.test.mjs ui/src/app/tvt/auth/refresh-turn.test.mjs` (Node.js 24) |
+| LF line ends in a Windows clone of the last commit | `sh tests/deploy/windows-clone.sh` |
 | Secret scan | `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact` |
 | Integration tests (TimescaleDB in Testcontainers): all `Tvt*IT` suites | `mvn -B -f backend/pom.xml -pl application -am test -Dtest='org/tanuvintech/**/*IT' -Dsurefire.failIfNoSpecifiedTests=false -Dlicense.skip=true` (one suite: `-Dtest=TvtDeviceApiIT`) |
 | Restore, TLS smoke and TimescaleDB upgrade tests (Docker, Linux shell) | `tests/deploy/restore-test.sh`, `tests/deploy/smoke-tls.sh`, `tests/deploy/timescale-upgrade-test.sh` (docs/OPERATIONS.md §8) |

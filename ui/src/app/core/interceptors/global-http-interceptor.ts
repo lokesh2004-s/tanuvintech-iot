@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the login page shows why a login was throttled or locked (429).
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 import { Observable } from 'rxjs/internal/Observable';
 import { Injectable } from '@angular/core';
@@ -103,6 +104,7 @@ export class GlobalHttpInterceptor implements HttpInterceptor {
       if (resendRequest) {
         return this.retryRequest(req, next);
       }
+      unhandled = req.url.startsWith(Constants.entryPoints.login);
     } else if (errorResponse.status === 403) {
       if (!ignoreErrors) {
         this.dialogService.forbidden();

@@ -14,13 +14,11 @@ const UPSTREAM = /Things ?[Bb]oard|THINGS ?BOARD|thingsboard\.(io|cloud)/;
 
 /**
  * Upstream identifiers that are not branding and stay (LEDGER tvt_m8_api_identifiers): Java class names in rule-node
- * "clazz" fields, OpenAPI schema names, the SCADA XML namespace and lower-case API identifiers.
+ * "clazz" fields and the SCADA XML namespace.
  */
 function strip(text: string): string {
   return text
     .replace(/org\.thingsboard\.[\w.$]+/g, '')
-    .replace(/"Thingsboard[A-Z]\w*"/g, '""')
-    .replace(/#\/components\/schemas\/Thingsboard\w*/g, '')
     .replace(/https?:\/\/thingsboard\.io\/svg/g, '');
 }
 
@@ -72,10 +70,15 @@ test('API responses: no upstream name in what the server returns to users', asyn
   };
   await scan(anon, 'anon', '/api/noauth/userPasswordPolicy');
   await scan(ten.ctx, 'tenant', '/api/auth/user');
+  await scan(ten.ctx, 'tenant', '/api/system/info');
+  expect((await ten.get('/api/system/info')).name).toBe('Tanuvintech Server');
   await scan(ten.ctx, 'tenant', '/api/widgetsBundles?pageSize=200&page=0');
   await scan(ten.ctx, 'tenant', '/api/widgetTypes?pageSize=1000&page=0&tenantOnly=false&fullSearch=false&scadaFirst=false&deprecatedFilter=ALL');
   await scan(ten.ctx, 'tenant', '/api/notification/templates?pageSize=200&page=0');
   await scan(ten.ctx, 'tenant', '/api/notification/rules?pageSize=200&page=0');
+  const rules = (await ten.get('/api/notification/rules?pageSize=200&page=0')).data;
+  expect(rules.length).toBeGreaterThan(0);
+  expect(rules.map((r: any) => r.triggerType).filter((t: string) => t.startsWith('EDGE'))).toEqual([]); // Edge is OUT
   await scan(ten.ctx, 'tenant', '/api/ruleChains?pageSize=50&page=0');
   await scan(ten.ctx, 'tenant', '/api/components?componentTypes=ENRICHMENT,FILTER,TRANSFORMATION,ACTION,EXTERNAL,FLOW&ruleChainType=CORE');
   await scan(ten.ctx, 'tenant', '/api/deviceProfiles?pageSize=50&page=0');
@@ -85,13 +88,20 @@ test('API responses: no upstream name in what the server returns to users', asyn
   // error responses
   await scan(ten.ctx, 'tenant', '/api/device/00000000-0000-0000-0000-000000000001', false);
   await scan(anon, 'anon', '/api/device/00000000-0000-0000-0000-000000000001', false);
-  // API docs: title, description and contact (schema names are identifiers, see strip())
-  // the first request builds the whole OpenAPI document (slow on a fresh server)
-  const docs = await ten.ctx.get('/v3/api-docs', { timeout: 120_000 });
-  if (docs.ok()) {
-    const info = (await docs.json()).info;
-    expect(info.title).toBe('Tanuvintech REST API');
-    all.push(...findings('api-docs info', JSON.stringify(info)));
+  // API docs, open without login: the whole document, also lower case ("thingsboard.org" in examples) and "TB"
+  for (const url of ['/v3/api-docs', '/v3/api-docs/tanuvintech', '/v3/api-docs/swagger-config']) {
+    // the first request builds the whole OpenAPI document (slow on a fresh server)
+    const docs = await anon.get(url, { timeout: 120_000 });
+    expect(docs.status(), url).toBe(200);
+    const text = strip(await docs.text());
+    for (const m of [...text.matchAll(/.{0,50}(?:thingsboard|\bTB\b(?!-)).{0,50}/gi)].slice(0, 6)) all.push(`${url}: …${m[0]}…`);
+    if (url.endsWith('swagger-config')) continue;
+    const doc = JSON.parse(text);
+    expect(doc.info.title).toBe('Tanuvintech REST API');
+    const schemas = Object.keys(doc.components.schemas);
+    expect(schemas).toContain('TanuvintechErrorResponse');
+    const missing = [...text.matchAll(/"#\/components\/schemas\/([^"]+)"/g)].map((m) => m[1]).filter((n) => !schemas.includes(n));
+    expect(missing, 'references to schemas that do not exist').toEqual([]);
   }
   await Promise.all([sys.dispose(), ten.dispose(), anon.dispose()]);
   expect(all, all.join('\n')).toEqual([]);

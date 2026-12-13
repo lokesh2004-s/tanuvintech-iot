@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the build info names this product.
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -190,11 +191,11 @@ public class SystemInfoController extends BaseController {
         ObjectNode infoObject = JacksonUtil.newObjectNode();
         if (buildProperties != null) {
             infoObject.put("version", buildProperties.getVersion());
-            infoObject.put("artifact", buildProperties.getArtifact());
-            infoObject.put("name", buildProperties.getName());
         } else {
             infoObject.put("version", "unknown");
         }
+        infoObject.put("artifact", "tanuvintech-server");
+        infoObject.put("name", "Tanuvintech Server");
         infoObject.put("type", "CE");
         return infoObject;
     }
