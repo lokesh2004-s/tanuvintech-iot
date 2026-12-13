@@ -55,8 +55,8 @@ const slug = (h) => h.trim().toLowerCase().replace(/[`*]/g, '').replace(/\[([^\]
 const headings = (f) => new Set([...fs.readFileSync(f, 'utf8').matchAll(/^#{1,6}\s+(.*)$/gm)].map((m) => slug(m[1])));
 
 const problems = [];
-// written by a command or by the operator, never committed
-const CREATED = /^deploy\/(certs(\/|$)|docker-compose\.pitr\.yml$)|\.env$|\/(target|dist|out|evidence|local|screenshots|backups|\.tokens|node_modules)(\/|$)/;
+// written by a command or by the operator, or upstream certificates (PROVENANCE.md "Not committed"): never committed
+const CREATED = /^backend\/application\/src\/main\/data\/certs(\/|$)|^deploy\/(certs(\/|$)|docker-compose\.pitr\.yml$)|\.env$|\/(target|dist|out|evidence|local|screenshots|backups|\.tokens|node_modules)(\/|$)/;
 const ROOTS = /^(backend|ui|deploy|docs|simulator|tests|tools|\.github)\//;
 let checked = { links: 0, paths: 0, vars: 0, tests: 0 };
 for (const f of docs) {

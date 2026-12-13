@@ -82,6 +82,40 @@ done
 DigiCert root under `backend/application/src/main/data/certs/azure/` is not needed: only the Azure IoT Hub rule node reads
 it, and that node is out of scope and refused by the server.
 
+### Results from a clean clone (2026-12-13)
+
+Commit `42d6539` was cloned with `core.autocrlf=true`, as Git for Windows does, into an empty folder, and everything
+below was built and run there. The Maven, yarn and Docker caches of the PC were used. The commit after it changes only
+this file and `tools/docs-check/docs-check.mjs`; for that one the docs, ledger, brand-source, Windows-clone and gitleaks
+checks were repeated, not the test suites.
+
+| Check | Result |
+|---|---|
+| Unit tests and server jar (CI command) | 80 of 80 passed |
+| Integration tests (CI command) | 121 of 121 passed, none skipped: the 113 from before and 8 new |
+| Licence headers, brand check (sources and built UI), gitleaks (whole history) | Passed, 0 findings |
+| Missing Tamil keys | 0 of 4505 |
+| Node unit tests; simulator | 9 and 23 passed; 8 passed |
+| UI install and production build | Passed |
+| `tests/deploy/windows-clone.sh` | Passed; the dev and production stacks also started from this clone |
+| Full E2E suite, one uninterrupted run | 47 of 47 passed in 8.6 minutes |
+| `tests/deploy/smoke-tls.sh` (production compose, self-signed certificate) | Passed, 104 checks |
+| `docs-check` | **Failed at `42d6539`**: it looked for the folder of the DigiCert root, which a clone does not have. Corrected in the next commit |
+
+Checked by hand on the dev stack and again through the production nginx over HTTPS:
+
+- V1: three password-reset requests with forged `Host`, `X-Forwarded-*` and `Forwarded` headers. All links in the mails
+  had the configured address.
+- V2: a key written straight into `api_key` gave no access. The answer is the one for any unknown sign-in scheme, a
+  redirect (302) to the login page, not 401. The create, list, change and delete addresses answer 404.
+- V4: a replay within 10 s got 401 and the session went on; of four requests at once, one succeeded; a replay after 10 s
+  revoked the session.
+- V5: on the dev stack the links kept the port (18180). The README's own address, port 8080, was only checked in the resolved
+  compose file (`http://localhost:8080`), because another stack was using that port.
+
+Not tested: a public domain with a Let's Encrypt certificate, GitHub Actions itself (its commands were run on a Windows PC),
+browsers other than Chromium, and the CE tests listed above.
+
 ## Results per area
 
 | Area | Result | Evidence |
