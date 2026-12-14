@@ -126,6 +126,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `application/src/main/java/org/thingsboard/server/controller/SystemInfoController.java` | Phase 4: `/api/system/info` names this product |
 | `application/src/main/java/org/thingsboard/server/service/update/DefaultUpdateService.java` | Phase 4: release-notes links stay on this site |
 | `dao/src/main/java/org/thingsboard/server/dao/notification/DefaultNotificationSettingsService.java` | Phase 4: tenants get no Edge notification templates and rules |
+| `application/src/main/data/json/system/widget_bundles/{gateway_widgets,html_widgets}.json`, `widget_types/{markdown_html_card,rpc_debug_terminal,rpc_remote_shell,mobile_app_qr_code,html_value_card}.json` | Phase 4: embedded pictures with the upstream name, logo or link replaced (JSON has no comment; recorded here) |
 
 ## Added files
 

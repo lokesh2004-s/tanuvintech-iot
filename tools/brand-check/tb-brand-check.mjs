@@ -14,6 +14,7 @@
 //   - upstream marketing / documentation domains: thingsboard.io, thingsboard.cloud
 //   - a "Powered by" credit (except "powered by Tanuvintech")
 //   - the upstream logo and favicon files, matched by SHA-256 or by file name
+//   - known upstream pictures with the name or logo in them, also when embedded as base64 (widget previews)
 // What is only reported: the lower-case identifier "thingsboard" inside code (API paths, CSS classes,
 // internal names). It is not visible branding; M8 keeps it: Java class names, upstream source links in code-editor completions (LEDGER tvt_m8_api_identifiers).
 // Legal notices (LICENSE, NOTICE, 3rdpartylicenses.txt, and upstream "SPDX-FileCopyrightText" header lines)
@@ -38,6 +39,40 @@ export const UPSTREAM_LOGO_SHA256 = new Map([
   ['e5515fccae077f9a29dcc1eec5c240643c6164addee27c32d1ab65b664a74e6d', 'assets/logo_title_white.svg'],
   ['87cbebcf6810a73851927af646bda8af26d6cee5d28b4a44398c016c45e6858b', 'assets/logo_white.svg'],
 ]);
+// SHA-256 of upstream pictures that show the product name, logo or a link. Most are base64 inside widget JSON, where the
+// text patterns cannot see them. A new picture with the name in its pixels still needs a look by eye.
+export const UPSTREAM_PICTURE_SHA256 = new Map([
+  ['9c866db1a1fefd06ac529bb00c6db0fac744c841a0b3cad433cf9f5d44b8e6fe', 'gateway_widgets bundle preview'],
+  ['a88a9c4244caa76249f6b1411e650b6dce3841f370405c0c3a9a25b8a1fbd374', 'html_widgets bundle preview'],
+  ['fbad49fd3732decf7d60812a386441e4007d43a5b97de763ea2c6e3a398ba08c', 'markdown_html_card preview'],
+  ['4dc543d38e6a36cd4aff889ede0badc44f0d6212def1ed159aa43797bd89cf57', 'rpc_debug_terminal preview'],
+  ['22715613fdd4430fa8dccb237963cf6b4b44c21eed2d7571cabd2515087667ad', 'rpc_remote_shell preview'],
+  ['f7f6c4996fff6b8eadf70c90b629f64daa155ca992d4c56143621b5ce08149fd', 'mobile_app_qr_code preview (upstream short link)'],
+  ['9e3ff0851cad6d794db7afcfb8218371a2e89eb9cb79923f2468482df088f454', 'logo in html_value_card'],
+  ['6f60e6b34e6e857900a3ca2af73137c65b46eb0591dfdf6ab1142b13cce405e8', 'assets/ce-grant/key-visual-apps.svg'],
+  ['797525d8005f138f2fd72ad37130d7597925d6ec6d7c020a7486b788dbe008e0', 'assets/ce-grant/key-visual-apps.svg (LF)'],
+]);
+const EMBEDDED_BASE64 = /[A-Za-z0-9+/]{400,}={0,2}/g;
+
+/** Name rules that also apply to SVG text inside base64, and the known upstream pictures. */
+export function embeddedFindings(text) {
+  const out = [];
+  for (const [b64] of text.matchAll(EMBEDDED_BASE64)) {
+    const buf = Buffer.from(b64, 'base64');
+    const known = UPSTREAM_PICTURE_SHA256.get(createHash('sha256').update(buf).digest('hex'));
+    if (known) out.push(`upstream picture: ${known}`);
+    const head = buf.subarray(0, 200).toString('utf8');
+    if (!/<svg|<\?xml/.test(head)) continue;
+    const svg = buf.toString('utf8');
+    for (const { re } of NAME_PATTERNS) {
+      re.lastIndex = 0;
+      const m = re.exec(svg);
+      if (m) out.push(`"${m[0]}" in an embedded SVG`);
+    }
+  }
+  return out;
+}
+
 export const LOGO_NAME_PATTERN = /thingsboard.*\.(?:ico|svg|png|jpe?g|gif|webp)$/i;
 
 export const LEGAL_FILES = /^(?:LICENSE|NOTICE|COPYING)(?:\..*)?$|^3rdpartylicenses\.txt$/i;
@@ -100,6 +135,8 @@ export function scan(distDir, allowRules = [], { extraText = null, prefix = '' }
     const sha = createHash('sha256').update(buf).digest('hex');
     if (UPSTREAM_LOGO_SHA256.has(sha)) {
       findings.push({ file: rel, rule: 'logo', match: `upstream ${UPSTREAM_LOGO_SHA256.get(sha)}`, context: '' });
+    } else if (UPSTREAM_PICTURE_SHA256.has(sha)) {
+      findings.push({ file: rel, rule: 'logo', match: `upstream ${UPSTREAM_PICTURE_SHA256.get(sha)}`, context: '' });
     } else if (LOGO_NAME_PATTERN.test(name)) {
       findings.push({ file: rel, rule: 'logo', match: name, context: 'file name' });
     }
@@ -115,6 +152,7 @@ export function scan(distDir, allowRules = [], { extraText = null, prefix = '' }
         if (!allowed) findings.push({ file: rel, rule: id, match: m[0], context });
       }
     }
+    for (const match of embeddedFindings(text)) findings.push({ file: rel, rule: 'picture', match, context: 'base64' });
     const ids = text.match(IDENTIFIER_PATTERN);
     if (ids) identifiers.set(rel, ids.length);
   }

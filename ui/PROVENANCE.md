@@ -79,6 +79,7 @@ brand assets in `src/assets/tvt/`. The lists below come from
 | `src/app/shared/models/calculated-field.models.ts` | the offered calculated-field types are Simple and Script only (tvtCalculatedFieldTypes, M7). |
 | `src/app/shared/models/constants.ts` | help links point at Tanuvintech documentation, never upstream docs. |
 | `src/app/shared/models/widget/maps/map.models.ts` | upstream shared Google/HERE keys removed from the layer defaults (M5). |
+| `src/assets/ce-grant/key-visual-apps.svg` | Upstream logo replaced by Tanuvintech artwork (the dialog is switched off). |
 | `src/assets/dashboard/customer_user_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
 | `src/assets/dashboard/sys_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |
 | `src/assets/dashboard/tenant_admin_home_page.json` | Upstream documentation and marketing links point at the local /docs placeholder. |

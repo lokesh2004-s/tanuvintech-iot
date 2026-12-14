@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseAllowlist, scan, scanSources, SOURCE_DIRS } from './tb-brand-check.mjs';
+import { createHash } from 'node:crypto';
+import { parseAllowlist, scan, scanSources, SOURCE_DIRS, UPSTREAM_PICTURE_SHA256 } from './tb-brand-check.mjs';
 
 const script = fileURLToPath(new URL('./tb-brand-check.mjs', import.meta.url));
 const dist = (files) => {
@@ -84,4 +85,23 @@ test('shipped email templates, server data and nginx pages are clean (M8)', () =
   const rules = parseAllowlist(readFileSync(new URL('./allowlist.txt', import.meta.url), 'utf8'));
   const { findings } = scanSources(root, rules);
   assert.deepEqual(findings, []);
+});
+
+test('pictures embedded as base64: known upstream ones and SVG text with the name are caught', () => {
+  const picture = Buffer.from('not a real picture '.repeat(40));
+  const sha = createHash('sha256').update(picture).digest('hex');
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><text>ThingsBoard</text>' + '<g/>'.repeat(100) + '</svg>');
+  const clean = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><text>Tanuvintech</text>' + '<g/>'.repeat(100) + '</svg>');
+  UPSTREAM_PICTURE_SHA256.set(sha, 'test picture');
+  try {
+    const { findings } = scan(dist({
+      'bundle.json': JSON.stringify({ image: 'data:image/png;base64,' + picture.toString('base64') }),
+      'type.json': JSON.stringify({ config: JSON.stringify({ html: '<img src="data:image/svg+xml;base64,' + svg.toString('base64') + '">' }) }),
+      'clean.json': JSON.stringify({ data: clean.toString('base64') }),
+      'advert.svg': picture,
+    }));
+    assert.deepEqual(findings.map((f) => f.file + ' ' + f.rule).sort(), ['advert.svg logo', 'bundle.json picture', 'type.json picture']);
+  } finally {
+    UPSTREAM_PICTURE_SHA256.delete(sha);
+  }
 });

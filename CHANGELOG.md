@@ -2,6 +2,21 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## Upstream name and logo in pictures (2026-12-13)
+
+### Fixed
+
+- Every picture that ships (widget and bundle previews, UI assets, SCADA symbols) was looked at by eye. Eight showed the
+  upstream name, logo or a link and were replaced: the previews of the Gateway widgets and HTML widgets bundles and of the
+  Markdown/HTML card, RPC debug terminal, RPC remote shell and Mobile app QR code widgets, the logo in the default content
+  of the HTML value card, and the picture of the community-grant dialog (switched off, but the file shipped).
+- `tb-brand-check` now finds these pictures by hash, also inside base64, and the name in embedded SVG text. It cannot read
+  text in the pixels of a new picture: look at those by eye.
+
+A stack installed before this change keeps the old pictures in its database, because system widgets are only loaded at the
+first start. To replace them, sign in as the system administrator and upload the new pictures over the old ones (Resources,
+Images), and correct the HTML value card in the widget editor. Dashboards that already use the card keep their own copy.
+
 ## Phase 4 fixes — V4, V6 to V13 of docs/VERIFICATION.md (2026-12-13)
 
 ### Security
