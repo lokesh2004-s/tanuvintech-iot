@@ -332,7 +332,7 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         d = doPost("/api/device", d, Device.class);
         JsonNode info = body(send(HttpMethod.GET, "/api/device/info/" + d.getId().getId(), null, token, null).andExpect(status().isOk()));
         assertThat(info.get("deviceProfileName").asText()).isEqualTo("dp-" + tag);
-        assertThat(body(send(HttpMethod.GET, "/api/deviceInfos/all?pageSize=50&page=0&textSearch=dev-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
+        assertThat(body(send(HttpMethod.GET, "/api/tenant/deviceInfos?pageSize=50&page=0&textSearch=dev-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
         assertThat(postStatus("/api/device", JacksonUtil.newObjectNode().put("name", ""))).isEqualTo(400);
 
         AssetProfile ap = doPost("/api/assetProfile", createAssetProfile("ap-" + tag), AssetProfile.class);
@@ -343,7 +343,7 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         a.setAssetProfileId(ap.getId());
         a = doPost("/api/asset", a, Asset.class);
         assertThat(body(send(HttpMethod.GET, "/api/asset/info/" + a.getId().getId(), null, token, null).andExpect(status().isOk())).get("assetProfileName").asText()).isEqualTo("ap-" + tag);
-        assertThat(body(send(HttpMethod.GET, "/api/assetInfos/all?pageSize=50&page=0&textSearch=asset-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
+        assertThat(body(send(HttpMethod.GET, "/api/tenant/assetInfos?pageSize=50&page=0&textSearch=asset-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
         assertThat(postStatus("/api/asset", JacksonUtil.newObjectNode().put("name", ""))).isEqualTo(400);
     }
 
@@ -354,8 +354,8 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         c.setTitle("cust-" + tag);
         c.setEmail("cust-" + tag + "@example.com");
         c = doPost("/api/customer", c, Customer.class);
-        assertThat(body(send(HttpMethod.GET, "/api/customer/info/" + c.getId().getId(), null, token, null).andExpect(status().isOk())).get("title").asText()).isEqualTo("cust-" + tag);
-        assertThat(body(send(HttpMethod.GET, "/api/customerInfos/all?pageSize=50&page=0&textSearch=cust-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
+        assertThat(body(send(HttpMethod.GET, "/api/customer/" + c.getId().getId(), null, token, null).andExpect(status().isOk())).get("title").asText()).isEqualTo("cust-" + tag);
+        assertThat(body(send(HttpMethod.GET, "/api/customers?pageSize=50&page=0&textSearch=cust-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
         assertThat(postStatus("/api/customer", JacksonUtil.newObjectNode().put("title", ""))).isEqualTo(400);
         assertThat(postStatus("/api/customer", JacksonUtil.newObjectNode().put("title", "bad-mail-" + tag).put("email", "not-an-email"))).isEqualTo(400);
 
@@ -368,8 +368,8 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         u.setLastName("Last");
         u = doPost("/api/user?sendActivationMail=false", u, User.class);
         assertThat(doGet("/api/user/" + u.getId().getId(), User.class).getEmail()).isEqualTo("user-" + tag + "@example.com");
-        assertThat(body(send(HttpMethod.GET, "/api/user/info/" + u.getId().getId(), null, token, null).andExpect(status().isOk())).get("customerId").get("id").asText()).isEqualTo(c.getId().getId().toString());
-        assertThat(body(send(HttpMethod.GET, "/api/userInfos/all?pageSize=50&page=0&textSearch=user-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
+        assertThat(body(send(HttpMethod.GET, "/api/user/" + u.getId().getId(), null, token, null).andExpect(status().isOk())).get("customerId").get("id").asText()).isEqualTo(c.getId().getId().toString());
+        assertThat(body(send(HttpMethod.GET, "/api/users?pageSize=50&page=0&textSearch=user-" + tag, null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(1);
         JsonNode link = body(send(HttpMethod.GET, "/api/user/" + u.getId().getId() + "/activationLinkInfo", null, token, null).andExpect(status().isOk()));
         assertThat(link.get("value").asText()).contains("/api/noauth/activate?activateToken=");
         assertThat(link.get("ttlMs").asLong()).isPositive();
@@ -381,7 +381,7 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         dupUser.set("customerId", JacksonUtil.valueToTree(c.getId()));
         assertThat(postStatus("/api/user?sendActivationMail=false", dupUser)).isEqualTo(400);
 
-        // a customer user sees only its own customer's devices through the "all" lists (D11)
+        // a customer user sees only its own customer's devices, and not the tenant's customers (D11)
         Device mine = newDevice("dev-mine-" + tag, null);
         newDevice("dev-other-" + tag, null);
         send(HttpMethod.POST, "/api/customer/" + c.getId().getId() + "/device/" + mine.getId().getId(), null, token, null).andExpect(status().isOk());
@@ -391,11 +391,11 @@ public class TvtEntitiesParityIT extends TvtIntegrationTestBase {
         cu.setCustomerId(c.getId());
         cu.setEmail("cu-" + tag + "@example.com");
         createUserAndLogin(cu, "Customer-pass-" + tag);
-        JsonNode visible = body(send(HttpMethod.GET, "/api/deviceInfos/all?pageSize=50&page=0&textSearch=dev-", null, token, null).andExpect(status().isOk()));
+        JsonNode visible = body(send(HttpMethod.GET, "/api/customer/" + c.getId().getId() + "/deviceInfos?pageSize=50&page=0&textSearch=dev-", null, token, null).andExpect(status().isOk()));
         assertThat(visible.get("totalElements").asInt()).isEqualTo(1);
         assertThat(visible.get("data").get(0).get("name").asText()).isEqualTo("dev-mine-" + tag);
-        assertThat(send(HttpMethod.GET, "/api/customerInfos/all?pageSize=50&page=0", null, token, null).andReturn().getResponse().getStatus()).isEqualTo(403);
-        assertThat(body(send(HttpMethod.GET, "/api/userInfos/all?pageSize=50&page=0", null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(2);
+        assertThat(send(HttpMethod.GET, "/api/customers?pageSize=50&page=0", null, token, null).andReturn().getResponse().getStatus()).isEqualTo(403);
+        assertThat(body(send(HttpMethod.GET, "/api/users?pageSize=50&page=0", null, token, null).andExpect(status().isOk())).get("totalElements").asInt()).isEqualTo(2);
         loginTenantAdmin();
     }
 

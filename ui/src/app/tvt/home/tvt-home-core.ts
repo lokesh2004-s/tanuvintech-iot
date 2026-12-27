@@ -2,111 +2,128 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tanuvintech code, not derived from ThingsBoard CE.
 //
-// Pure logic of the Tanuvintech Home page (M8): greeting, card state and Get-started progress.
+// Pure logic of the Tanuvintech Home page, the "attention board": one ranked queue of what needs a look,
+// the share of devices that send data, and the four-stage setup path.
 // No Angular imports, so `node --test` can run it (only erasable TypeScript syntax here).
 
-export type CardStatus = 'loading' | 'ready' | 'error';
-
-export interface CardState<T> {
-  status: CardStatus;
+export interface Section<T> {
+  status: 'loading' | 'ready' | 'error';
   data?: T;
 }
 
-export const loadingState = <T>(): CardState<T> => ({ status: 'loading' });
-export const readyState = <T>(data: T): CardState<T> => ({ status: 'ready', data });
-export const errorState = <T>(): CardState<T> => ({ status: 'error' });
+export const loadingSection = <T>(): Section<T> => ({ status: 'loading' });
+export const readySection = <T>(data: T): Section<T> => ({ status: 'ready', data });
+export const errorSection = <T>(): Section<T> => ({ status: 'error' });
 
-/** Translation key of the greeting for the given hour (0-23). */
-export function greetingKey(hour: number): string {
-  if (hour >= 5 && hour < 12) {
-    return 'tvt-home.greeting-morning';
-  }
-  if (hour >= 12 && hour < 17) {
-    return 'tvt-home.greeting-afternoon';
-  }
-  return 'tvt-home.greeting-evening';
-}
+// ---- attention queue --------------------------------------------------------------------------
 
-/** Name used in the greeting: first name, else the part of the e-mail before '@'. */
-export function displayName(firstName: string | null | undefined, email: string | null | undefined): string {
-  const first = (firstName || '').trim();
-  if (first) {
-    return first;
-  }
-  return (email || '').split('@')[0];
-}
+/** Kinds of queue rows, most urgent first. A device that sends no data ranks between MAJOR and MINOR alarms. */
+export const URGENCY = ['CRITICAL', 'MAJOR', 'QUIET', 'MINOR', 'WARNING', 'INDETERMINATE'] as const;
+export type Urgency = typeof URGENCY[number];
 
-export type GettingStartedStepId = 'device' | 'telemetry' | 'dashboard' | 'alarm-rule' | 'alarm' | 'customer';
-
-export interface GettingStartedFacts {
-  devices: number;
-  activeDevices: number;
-  dashboards: number;
-  alarmRules: number;
-  alarms: number;
-  customers: number;
-}
-
-export interface GettingStartedStep {
-  id: GettingStartedStepId;
-  /** Route that opens the page where the step is done. */
+export interface QueueRow {
+  id: string;
+  urgency: Urgency;
+  /** What happened: the alarm type. Null for a quiet device, whose text is translated in the template. */
+  what: string | null;
+  /** Where: the device or other entity. */
+  where: string;
+  /** When the alarm was raised. Null for a quiet device: the platform's device list has no last-seen time. */
+  since: number | null;
   link: string;
-  /** Done because the data shows it (for example a device exists). */
-  detected: boolean;
-  /** Marked done by the user. */
-  marked: boolean;
-  done: boolean;
 }
 
-export const GETTING_STARTED_LINKS: Record<GettingStartedStepId, string> = {
-  device: '/entities/devices',
-  telemetry: '/entities/devices',
-  dashboard: '/dashboards',
-  'alarm-rule': '/alarms/alarm-rules',
-  alarm: '/alarms/alarms',
-  customer: '/customers'
-};
+/** One queue out of alarms and quiet devices: by urgency, then newest first, then by name; at most `limit` rows. */
+export function rankQueue(rows: QueueRow[], limit: number): QueueRow[] {
+  return [...rows].sort((a, b) =>
+    URGENCY.indexOf(a.urgency) - URGENCY.indexOf(b.urgency)
+    || (b.since ?? 0) - (a.since ?? 0)
+    || a.where.localeCompare(b.where)
+  ).slice(0, limit);
+}
 
-const STEP_ORDER: GettingStartedStepId[] = ['device', 'telemetry', 'dashboard', 'alarm-rule', 'alarm', 'customer'];
+export interface SeverityLevel {
+  severity: string;
+  count: number;
+  /** Bar length in percent of the largest level. */
+  share: number;
+}
 
-/** Build the six steps from what the data shows and what the user marked done. */
-export function gettingStartedSteps(facts: GettingStartedFacts | null, marked: string[]): GettingStartedStep[] {
-  const f = facts || { devices: 0, activeDevices: 0, dashboards: 0, alarmRules: 0, alarms: 0, customers: 0 };
-  const detected: Record<GettingStartedStepId, boolean> = {
-    device: f.devices > 0,
-    telemetry: f.activeDevices > 0,
-    dashboard: f.dashboards > 0,
-    'alarm-rule': f.alarmRules > 0,
-    alarm: f.alarms > 0,
-    customer: f.customers > 0
-  };
-  return STEP_ORDER.map((id) => {
-    const isMarked = marked.includes(id);
-    return { id, link: GETTING_STARTED_LINKS[id], detected: detected[id], marked: isMarked, done: detected[id] || isMarked };
+/** Bars of the severity ladder; a level with alarms always gets a visible bar. */
+export function severityLadder(counts: Record<string, number>): SeverityLevel[] {
+  const max = Math.max(0, ...Object.values(counts));
+  return URGENCY.filter((u) => u !== 'QUIET').map((severity) => {
+    const count = counts[severity] || 0;
+    return { severity, count, share: count ? Math.max(6, Math.round(100 * count / max)) : 0 };
   });
 }
 
-export function doneCount(steps: GettingStartedStep[]): number {
-  return steps.filter((s) => s.done).length;
+/** Whole percent of devices that send data. Shows 100 only when every device does, and 0 only when none does. */
+export function reportingShare(total: number, quiet: number): number {
+  const reporting = Math.max(0, total - quiet);
+  if (total <= 0 || reporting === 0) {
+    return 0;
+  }
+  return reporting === total ? 100 : Math.min(99, Math.max(1, Math.round(100 * reporting / total)));
 }
 
-/** localStorage key holding the steps a user marked done (per user, per browser). */
-export function gettingStartedStorageKey(userId: string): string {
-  return `tvt.home.gettingStarted.${userId}`;
+export type Mood = 'new' | 'clear' | 'attention';
+
+export function boardMood(devices: number, waiting: number): Mood {
+  if (waiting > 0) {
+    return 'attention';
+  }
+  return devices > 0 ? 'clear' : 'new';
 }
 
-export function parseMarked(raw: string | null): string[] {
-  if (!raw) {
+// ---- setup path -------------------------------------------------------------------------------
+
+export type StageId = 'connect' | 'show' | 'guard' | 'share';
+export type StageState = 'done' | 'next' | 'later';
+
+export interface SetupFacts {
+  reportingDevices: number;
+  dashboards: number;
+  alarmRules: number;
+  customers: number;
+}
+
+export interface Stage {
+  id: StageId;
+  state: StageState;
+  link: string;
+  /** Opens the add dialog of the target page. */
+  add: boolean;
+}
+
+/** The four stages with the first unfinished one marked as next. Empty once all are done: the path then goes away. */
+export function setupPath(f: SetupFacts): Stage[] {
+  const stages: { id: StageId; done: boolean; link: string; add: boolean }[] = [
+    { id: 'connect', done: f.reportingDevices > 0, link: '/entities/devices', add: true },
+    { id: 'show', done: f.dashboards > 0, link: '/dashboards', add: true },
+    { id: 'guard', done: f.alarmRules > 0, link: '/alarms/alarm-rules', add: false },
+    { id: 'share', done: f.customers > 0, link: '/customers', add: false }
+  ];
+  const next = stages.find((s) => !s.done);
+  if (!next) {
     return [];
   }
-  try {
-    const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && (STEP_ORDER as string[]).includes(x)) : [];
-  } catch {
-    return [];
-  }
+  return stages.map(({ id, done, link, add }) => ({ id, link, add, state: done ? 'done' : id === next.id ? 'next' : 'later' }));
 }
 
-export function toggleMarked(marked: string[], id: GettingStartedStepId): string[] {
-  return marked.includes(id) ? marked.filter((m) => m !== id) : [...marked, id];
+// ---- screens ----------------------------------------------------------------------------------
+
+export interface Screen {
+  id: string;
+  title: string;
+  pinned: boolean;
+}
+
+/** One list of dashboards to open: the starred ones, then the ones opened recently, each once. */
+export function screenList(starred: { id: string; title: string }[] | null | undefined,
+                           recent: { id: string; title: string }[] | null | undefined, limit: number): Screen[] {
+  const out = new Map<string, Screen>();
+  (starred || []).forEach((d) => out.set(d.id, { id: d.id, title: d.title, pinned: true }));
+  (recent || []).filter((d) => !out.has(d.id)).forEach((d) => out.set(d.id, { id: d.id, title: d.title, pinned: false }));
+  return [...out.values()].slice(0, limit);
 }

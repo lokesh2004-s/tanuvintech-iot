@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech: lists of entities can be shown as cards (tvt/cards/tvt-cards.ts).
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -55,6 +56,7 @@ import { hidePageSizePixelValue } from '@shared/models/constants';
 import { EntitiesTableAction, IEntitiesTableComponent } from '@home/models/entity/entity-table-component.models';
 import { EntityDetailsPanelComponent } from '@home/components/entity/entity-details-panel.component';
 import { FormBuilder } from '@angular/forms';
+import { cardsPreferred, preferCards } from '@app/tvt/cards/tvt-cards';
 
 @Component({
     selector: 'tb-entities-table',
@@ -111,6 +113,9 @@ export class EntitiesTableComponent extends PageComponent implements IEntitiesTa
   @ViewChild(MatSort) sort: MatSort;
 
   @ViewChild('entityDetailsPanel') entityDetailsPanel: EntityDetailsPanelComponent;
+
+  cardsPossible = false;
+  cardView = false;
 
   textSearch = this.fb.control('', {nonNullable: true});
 
@@ -180,6 +185,9 @@ export class EntitiesTableComponent extends PageComponent implements IEntitiesTa
     this.isDetailsOpen = false;
     this.entitiesTableConfig = entitiesTableConfig;
     this.pageMode = this.entitiesTableConfig.pageMode;
+    // Lists whose rows open details; logs and other plain tables stay tables
+    this.cardsPossible = entitiesTableConfig.detailsPanelEnabled;
+    this.cardView = this.cardsPossible && cardsPreferred();
     if (this.entitiesTableConfig.headerComponent) {
       const viewContainerRef = this.entityTableHeaderAnchor.viewContainerRef;
       viewContainerRef.clear();
@@ -449,6 +457,11 @@ export class EntitiesTableComponent extends PageComponent implements IEntitiesTa
       this.isDetailsOpen = !this.isDetailsOpen;
     }
     this.detailsPanelOpened.emit(this.isDetailsOpen);
+  }
+
+  switchView() {
+    this.cardView = !this.cardView;
+    preferCards(this.cardView);
   }
 
   addEntity($event: Event) {

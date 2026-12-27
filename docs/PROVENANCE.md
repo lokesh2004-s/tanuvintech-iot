@@ -144,7 +144,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `common/data/src/main/java/org/tanuvintech/common/security/DeviceAccessTokens.java` (M3, + test) |
 | `dao/src/main/java/org/tanuvintech/server/dao/device/` (M3: `DeviceTokenRevealStore`, `CurrentUserIdSupplier`; test in `application/src/test`) |
 | `dao/src/main/java/org/tanuvintech/server/dao/timeseries/` (M10: `TvtTelemetryAggregates`; test in `application/src/test`) |
-| `application/src/main/java/org/tanuvintech/server/device/` (M3: `DeviceTokenPresenter`, `DeviceTokenHashMigration`, `TvtDeviceTokenController`, `SecurityContextCurrentUserIdSupplier`) and `application/src/main/java/org/tanuvintech/server/entity/TvtEntityInfoController.java` (M3) |
+| `application/src/main/java/org/tanuvintech/server/device/` (M3: `DeviceTokenPresenter`, `DeviceTokenHashMigration`, `TvtDeviceTokenController`, `SecurityContextCurrentUserIdSupplier`) |
 | `application/src/test/java/org/tanuvintech/server/it/TvtEntitiesParityIT.java` (M3) |
 | `common/transport/transport-api/src/main/java/org/tanuvintech/server/transport/IngestGate.java` (M4; test `application/src/test/.../transport/IngestGateTest.java`) |
 | `application/src/main/java/org/tanuvintech/server/ingest/DeviceApiBackPressure.java` (M4) |
@@ -152,7 +152,7 @@ the community-grant licence client, the IoT Hub client (contacted only from its 
 | `../simulator/` (M4: device simulator and load-test driver, Node.js, no third-party dependencies; M5: `loadtest/ws-latency.mjs`, `loadtest/ws-probe.mjs`) |
 | `application/src/main/java/org/tanuvintech/server/ws/` (M5: `TvtWsLimits`, `TvtWsScopeGuard`, `JwtExpiry`) |
 | `application/src/main/java/org/tanuvintech/server/publicshare/` (M5: `PublicAccessGuard`, `PublicAccessInterceptor`, `RateBuckets`) |
-| `application/src/main/java/org/tanuvintech/server/widget/` (M5: `TvtWidgetScope`, `TvtMapKeysController`) |
+| `application/src/main/java/org/tanuvintech/server/widget/` (M5: `TvtWidgetScope`, `TvtMapKeysController`; licence review: tile server settings, test `widget/TvtMapKeysControllerTest`) |
 | `application/src/test/java/org/tanuvintech/server/it/` (M5: `TvtWebSocketIT`, `TvtPublicShareIT`, `TvtWidgetsIT`, `TvtWsClient`) |
 | `../tests/e2e/specs/` (M5: `f5-dashboard-share.spec.ts`, `widget-bundles.spec.ts`; M6: `f3-alarm-notification.spec.ts`) |
 | `common/data/src/main/java/org/tanuvintech/common/rule/TvtRuleNodeScope.java` (M6; test `application/src/test/.../rule/TvtRuleNodeScopeTest.java`) |

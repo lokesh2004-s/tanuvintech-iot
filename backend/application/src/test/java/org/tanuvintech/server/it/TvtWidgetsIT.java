@@ -34,7 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @TestPropertySource(properties = {
         "tvt.map.google-api-key=it-google-key",
-        "tvt.map.here-api-key="
+        "tvt.map.here-api-key=",
+        "tvt.map.tile-url=https://tiles.example.com/{z}/{x}/{y}.png",
+        "tvt.map.tile-attribution="
 })
 public class TvtWidgetsIT extends TvtIntegrationTestBase {
 
@@ -106,6 +108,9 @@ public class TvtWidgetsIT extends TvtIntegrationTestBase {
         JsonNode keys = body(send(HttpMethod.GET, "/api/noauth/tvt/map-keys", null, null, null).andExpect(status().isOk()));
         assertThat(keys.path("google").asText()).isEqualTo("it-google-key");
         assertThat(keys.path("here").asText()).isEmpty();
+        assertThat(keys.path("tileUrl").asText()).isEqualTo("https://tiles.example.com/{z}/{x}/{y}.png");
+        assertThat(keys.path("tileAttribution").asText()).isEqualTo("© OpenStreetMap contributors");
+        assertThat(keys.path("extraProviders").asText()).isEmpty();
     }
 
     /** The upstream public Google/HERE keys are gone from the shipped widget definitions (OpenStreetMap needs none). */

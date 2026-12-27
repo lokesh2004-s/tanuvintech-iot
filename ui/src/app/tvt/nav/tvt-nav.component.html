@@ -1,0 +1,55 @@
+<!--
+
+    SPDX-FileCopyrightText: Copyright Tanuvintech
+    SPDX-License-Identifier: Apache-2.0
+    Tanuvintech code, not derived from ThingsBoard CE.
+
+-->
+<ng-template #label let-item>{{ item.customTranslate ? (item.name | customTranslate) : (item.name | translate) }}</ng-template>
+<ng-template #panel let-area>
+  <div class="tvt-panel" [id]="'tvt-area-' + area.id">
+    @for (group of area.groups; track $index) {
+      <div class="tvt-group">
+        @if (group.heading) { <p class="tvt-heading"><ng-container *ngTemplateOutlet="label; context: { $implicit: group.heading }"></ng-container></p> }
+        <ul>
+          @for (page of group.pages; track page.id) {
+            <li><a class="tvt-page" [routerLink]="page.path" [class.active]="page.id === (view$ | async)?.pageId"
+                   [attr.aria-current]="page.id === (view$ | async)?.pageId ? 'page' : null">
+              @if (page.icon) { <tb-icon>{{ page.icon }}</tb-icon> }
+              <span class="tvt-nav-text"><ng-container *ngTemplateOutlet="label; context: { $implicit: page }"></ng-container></span></a></li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</ng-template>
+
+@if (view$ | async; as view) {
+  <nav [class]="stacked ? 'tvt-stacked' : 'tvt-bar'">
+    <a class="tvt-mark" routerLink="/home" [attr.aria-label]="brand.name">
+      <img [src]="brand.favicon" alt="" width="34" height="34"><span>{{ brand.name }}</span>
+    </a>
+    <ul class="tvt-areas">
+      @for (area of view.areas; track area.id) {
+        <li>
+          @if (area.link) {
+            <a class="tvt-area" [routerLink]="area.link.path" [class.active]="area.id === view.areaId"
+               [attr.aria-current]="area.id === view.areaId ? 'page' : null">
+              <span class="tvt-nav-text"><ng-container *ngTemplateOutlet="label; context: { $implicit: area.link }"></ng-container></span></a>
+          } @else if (stacked) {
+            <p class="tvt-area-title">{{ 'tvt-nav.' + area.id | translate }}</p>
+            <ng-container *ngTemplateOutlet="panel; context: { $implicit: area }"></ng-container>
+          } @else {
+            <button type="button" class="tvt-area" [class.active]="area.id === view.areaId" [class.open]="area.id === view.openId"
+                    [attr.aria-expanded]="area.id === view.openId" [attr.aria-controls]="area.id === view.openId ? 'tvt-area-' + area.id : null"
+                    (click)="toggle(area.id, area.id === view.openId)">
+              <span class="tvt-nav-text">{{ 'tvt-nav.' + area.id | translate }}</span>
+              <mat-icon aria-hidden="true">expand_more</mat-icon></button>
+            @if (area.id === view.openId) { <ng-container *ngTemplateOutlet="panel; context: { $implicit: area }"></ng-container> }
+          }
+        </li>
+      }
+    </ul>
+    <div class="tvt-account"><ng-content></ng-content></div>
+  </nav>
+}

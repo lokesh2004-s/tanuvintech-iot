@@ -66,6 +66,48 @@ models. They are removed. Map layers resolve keys in this order:
 Keys for Google/HERE are browser keys by design. They are visible to anyone who can open a dashboard that uses them,
 so restrict them to your domain (HTTP referrer) in the provider's console.
 
+## Map tiles
+
+OpenStreetMap layers (the default layer of every map widget, and the fallback for Google and HERE layers without a
+key) load their tiles from the volunteer-run `tile.openstreetmap.org` unless you set your own tile server. The
+[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow heavy use, and the
+[OSMF licence FAQ](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ) says those tiles are not meant for commercial
+use; a busy site can be blocked without notice. The public server is fine for development and trials.
+
+For production set, in `deploy/.env`:
+
+- `TVT_MAP_TILE_URL`: a Leaflet tile URL from your own tile server or a paid provider, for example
+  `https://tiles.example.com/{z}/{x}/{y}.png`. It must start with `https://` and contain `{z}`, `{x}` and `{y}`; a
+  provider key goes in the URL (it is a browser key, so restrict it to your domain). A URL that breaks these rules is
+  ignored with an error in the server log, and maps keep the public server.
+- `TVT_MAP_TILE_ATTRIBUTION`: the credit shown in the corner of every map, as plain text. Use the wording your
+  provider requires; maps built from OpenStreetMap data must credit OpenStreetMap (ODbL). Empty means
+  `© OpenStreetMap contributors`.
+
+The setting replaces the tiles of every `OpenStreetMap.*` layer (Mapnik and HOT) in the current and the legacy map
+widgets, including the Google/HERE fallback. Google, HERE and "custom" layers keep the server they name; a custom layer
+starts with the public OpenStreetMap address, so type your provider's. The values reach the browser through `GET /api/noauth/tvt/map-keys` (cached 5 minutes), so reload open
+dashboards after a change. While `TVT_MAP_TILE_URL` is empty the server logs a warning at start.
+
+The credit is always shown: the default OpenStreetMap layer carries `© OpenStreetMap contributors`, an operator tile
+server carries `TVT_MAP_TILE_ATTRIBUTION`. Only the small layer-picker previews hide it, as upstream does.
+
+### Layers that need an agreement with the provider
+
+Esri (satellite, street, topographic and the hybrid labels), CARTO and Tencent layers work without a key, but their
+commercial use needs an agreement or a paid plan with the provider. They are **off** by default:
+
+- new map widgets offer the street map only (upstream also added Esri Satellite and Hybrid layers);
+- a widget that already lists such a layer leaves it out; a map with no other layer shows the default OpenStreetMap layer;
+- the widget settings show these layers greyed out. A CARTO layer with its own API key works.
+
+After you have an agreement, list the provider in `deploy/.env`, for example `TVT_MAP_EXTRA_PROVIDERS=esri` (comma-separated:
+`esri`, `carto`, `tencent`). Satellite maps are also available from Google or HERE with your own key (above).
+
+Tests: `TvtMapKeysControllerTest` (URL rules, default credit), `TvtWidgetsIT#mapKeysComeFromTheEnvironment` and the
+E2E spec `map-tiles.spec.ts` (tiles come from the operator's server and the credit is visible; without one the
+OpenStreetMap credit is visible; no request goes to Esri, CARTO or Tencent unless the provider is enabled).
+
 ## Content-Security-Policy
 
 The production CSP is in `deploy/nginx/snippets/tvt-security-headers.conf`. The M5 browser check is

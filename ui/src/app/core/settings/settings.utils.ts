@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech: dates and numbers follow the UI language (Tamil locale, M8).
+// Modified by Tanuvintech: dates and numbers follow the UI language (Tamil locale, M8);
+// English unless the user has chosen a language in the profile (the browser language is not used).
 import { environment as env } from '@env/environment';
 import { applyTvtLocale } from '@app/tvt/i18n/tvt-locale';
 import { TranslateService } from '@ngx-translate/core';
@@ -16,10 +17,7 @@ export function updateUserLang(translate: TranslateService, document: Document, 
     console.log(`User lang: ${targetLang}`);
   }
   if (!targetLang) {
-    targetLang = translate.getBrowserCultureLang();
-    if (!env.production) {
-      console.log(`Fallback to browser lang: ${targetLang}`);
-    }
+    targetLang = env.defaultLang;
   }
   const detectedSupportedLang = detectSupportedLang(targetLang, translations);
   if (!env.production) {

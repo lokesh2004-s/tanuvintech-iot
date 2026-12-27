@@ -138,12 +138,12 @@ test('V12: the alarms on Home change without a reload', async ({ page }) => {
   const api = await Api.login(admin.email, admin.password);
   const device = await api.post('/api/device', { name: `e2e-live-${tag}`, type: 'default' });
   await uiLogin(page, admin.email, admin.password);
-  const card = page.getByTestId('card-alarms');
-  const count = page.locator('.tvt-summary-item').first();
-  await expect(count).toContainText('No active alarms');
+  const queue = page.getByTestId('board-queue');
+  const critical = page.locator('[data-testid="board-ladder"] [data-urgency="CRITICAL"] b');
+  await expect(critical).toHaveText('0');
   const type = `Live alarm ${tag}`;
   await api.post('/api/alarm', { originator: device.id, type, severity: 'CRITICAL', acknowledged: false, cleared: false });
-  await expect(card.getByText(type)).toBeVisible({ timeout: 25_000 });
-  await expect(count).toContainText('1 active alarm');
+  await expect(queue.getByText(type)).toBeVisible({ timeout: 25_000 });
+  await expect(critical).toHaveText('1');
   await api.dispose();
 });

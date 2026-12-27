@@ -13,5 +13,13 @@ original SPDX header. Files changed by Tanuvintech carry a "Modified by Tanuvint
 listed in docs/PROVENANCE.md (server) and ui/PROVENANCE.md (UI). New Tanuvintech files carry a
 Tanuvintech SPDX header and live under org.tanuvintech.* (server) and ui/src/app/tvt/ (UI).
 
+The web UI also includes open source libraries and fonts. Their notices are served with the UI: /3rdpartylicenses.txt,
+and /assets/fonts/inter-OFL.txt and /assets/fonts/archivo-OFL.txt (Inter and Archivo, SIL Open Font License 1.1).
+ngx-flowchart (The ThingsBoard Authors, https://github.com/thingsboard/ngx-flowchart) is licensed under Apache-2.0.
+
+The service stores its data in TimescaleDB. Your use of the TimescaleDB software as part of this service is subject to the
+Timescale License Agreement: https://github.com/timescale/timescaledb/blob/main/tsl/LICENSE-TIMESCALE
+Customers may not define, redefine or modify the database schema or other structural database objects.
+
 "ThingsBoard" is a trademark of its owner. Tanuvintech is not affiliated with or endorsed by
 ThingsBoard, Inc.; the name is used here only to identify the origin of the code.

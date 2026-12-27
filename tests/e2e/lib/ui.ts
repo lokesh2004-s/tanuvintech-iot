@@ -53,22 +53,26 @@ export function tableRow(page: Page, text: string): Locator {
   return page.locator('tb-entities-table mat-row', { hasText: text });
 }
 
-/** Opens a side-menu link by its visible label. */
+/** Opens a page from the top menu by its visible label, whichever area holds it. */
 export async function openMenu(page: Page, label: string | RegExp): Promise<void> {
-  const link = page.locator('tb-side-menu a, tb-side-menu button').filter({ hasText: label }).first();
-  await link.click();
+  const entry = page.locator('tvt-nav a').filter({ hasText: label }).first();
+  const areas = page.locator('tvt-nav button.tvt-area');
+  for (let i = 0; i < await areas.count() && !(await entry.isVisible()); i++) {
+    await areas.nth(i).click();
+  }
+  await entry.click();
 }
 
-/** Visible text of every side-menu entry, groups expanded. */
+/** Visible text of every navigation entry: the bar, then the pages of each area (one area is open at a time). */
 export async function menuLabels(page: Page): Promise<string[]> {
-  const toggles = page.locator('tb-side-menu .tb-menu-toggle-list, tb-side-menu tb-menu-toggle button');
-  const n = await toggles.count();
-  for (let i = 0; i < n; i++) {
-    const t = toggles.nth(i);
-    if (await t.isVisible() && (await t.getAttribute('aria-expanded')) === 'false') {
-      await t.click().catch(() => undefined);
-    }
+  const lines = async (selector: string) => (await page.locator(selector).innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+  const labels = new Set(await lines('tvt-nav .tvt-areas'));
+  const areas = page.locator('tvt-nav button.tvt-area');
+  for (let i = 0; i < await areas.count(); i++) {
+    await areas.nth(i).click();
+    await expect(areas.nth(i)).toHaveAttribute('aria-expanded', 'true');
+    (await lines('tvt-nav .tvt-panel')).forEach(label => labels.add(label));
   }
-  const texts = await page.locator('tb-side-menu').innerText();
-  return texts.split('\n').map(s => s.trim()).filter(Boolean);
+  await page.keyboard.press('Escape');
+  return [...labels];
 }

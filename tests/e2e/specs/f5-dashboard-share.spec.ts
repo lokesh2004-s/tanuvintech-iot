@@ -175,7 +175,7 @@ test('view: anonymous viewer sees live data and cannot write (F5)', async ({ bro
   await expect(widget).toBeVisible({ timeout: 60_000 });
   await expect(widget.locator('canvas, svg').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => updates.count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('tb-side-menu')).toHaveCount(0); // no navigation for public viewers
+  await expect(page.locator('tvt-nav')).toHaveCount(0); // no navigation for public viewers
   expect(writes, 'anonymous viewer made no successful writes').toEqual([]);
 
   // the public token is read-only on the API too

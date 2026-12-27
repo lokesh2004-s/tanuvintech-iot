@@ -1224,17 +1224,6 @@ export const defaultMapLayers: MapLayerSettings[] = [
     label: '{i18n:widgets.maps.layer.roadmap}',
     provider: MapProvider.openstreet,
     layerType: OpenStreetLayerType.openStreetMapnik,
-  } as OpenStreetMapLayerSettings,
-  {
-    label: '{i18n:widgets.maps.layer.satellite}',
-    provider: MapProvider.openstreet,
-    layerType: OpenStreetLayerType.esriWorldImagery,
-  } as OpenStreetMapLayerSettings,
-  {
-    label: '{i18n:widgets.maps.layer.hybrid}',
-    provider: MapProvider.openstreet,
-    layerType: OpenStreetLayerType.esriWorldImagery,
-    referenceLayer: ReferenceLayerType.openstreetmap_hybrid
   } as OpenStreetMapLayerSettings
 ];
 

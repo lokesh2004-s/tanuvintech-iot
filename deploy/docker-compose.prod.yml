@@ -227,6 +227,9 @@ services:
       TVT_PUBLIC_LOGIN_RATE_PER_IP: ${TVT_PUBLIC_LOGIN_RATE_PER_IP:-60:60}
       TVT_MAP_GOOGLE_API_KEY: ${TVT_MAP_GOOGLE_API_KEY:-}
       TVT_MAP_HERE_API_KEY: ${TVT_MAP_HERE_API_KEY:-}
+      TVT_MAP_TILE_URL: ${TVT_MAP_TILE_URL:-}
+      TVT_MAP_TILE_ATTRIBUTION: ${TVT_MAP_TILE_ATTRIBUTION:-}
+      TVT_MAP_EXTRA_PROVIDERS: ${TVT_MAP_EXTRA_PROVIDERS:-}
       # M6: outgoing mail (environment only; empty host = no email), scripts, notification channels.
       TVT_MAIL_HOST: ${TVT_MAIL_HOST:-}
       TVT_MAIL_PORT: ${TVT_MAIL_PORT:-587}

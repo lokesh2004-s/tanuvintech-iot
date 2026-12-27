@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: layers of providers the operator has not enabled cannot be picked (tvt/map-keys.ts).
 import {
   ChangeDetectorRef,
   Component,
@@ -24,6 +25,8 @@ import { MatIconButton } from '@angular/material/button';
 import { TbPopoverService } from '@shared/components/popover.service';
 import { TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { tvtLayerAllowed, TvtMapKeys, tvtMapKeys } from '@app/tvt/map-keys';
 import {
   cartoLayerTranslationMap,
   cartoLayerTypes,
@@ -99,6 +102,8 @@ export class MapLayerRowComponent implements ControlValueAccessor, OnInit {
 
   layerFormGroup: UntypedFormGroup;
 
+  private mapKeys: TvtMapKeys;
+
   modelValue: MapLayerSettings;
 
   private propagateChange = (_val: any) => {};
@@ -109,7 +114,13 @@ export class MapLayerRowComponent implements ControlValueAccessor, OnInit {
               private renderer: Renderer2,
               private viewContainerRef: ViewContainerRef,
               private cd: ChangeDetectorRef,
-              private destroyRef: DestroyRef) {
+              private destroyRef: DestroyRef,
+              private http: HttpClient) {
+    tvtMapKeys(this.http).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(keys => this.mapKeys = keys);
+  }
+
+  layerAllowed(layerType: string): boolean {
+    return tvtLayerAllowed(this.mapKeys, layerType);
   }
 
   ngOnInit() {

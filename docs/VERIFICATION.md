@@ -42,7 +42,7 @@ independent verification. The findings under [Defects](#defects) are unchanged.
 | V9 | Fixed in the code | 429 with `Retry-After`, as documented. Devices never call the login, and unknown users get the same answer. The login page shows the reason | `LoginGuardTest`, `TvtAuthHardeningIT`, `verification-fixes.spec.ts`. Seen failing |
 | V10 | Fixed in the document | The codes are CE's, and existing applications may rely on them: `/api/rpc` 504, the older `/api/plugins/rpc` 408 and 409 | `TvtDeviceApiIT.mqttServerSideRpc`, `TvtVerificationFixesIT.twoWayRpcToAnOfflineDevice` |
 | V11 | Fixed | A socket that does not sign in within 10 s is closed with 1008, also when nothing else happens on the server | `TvtVerificationFixesIT.silentWebSocketIsClosedAfterTheAuthTimeout`. Seen failing |
-| V12 | Fixed | No console error, "0 of 0", and the Home numbers are read again every 10 s while the page is visible | `verification-fixes.spec.ts`. Seen failing |
+| V12 | Fixed | No console error, "0 of 0", and the Home numbers are read again every 10 s (15 s since the new Home page of 2026-12-24) while the page is visible | `verification-fixes.spec.ts`. Seen failing |
 | V13 | Fixed | The three documents, and the README gaps under "Fresh install" | `gen-ledger.js` and `docs-check` run in CI |
 
 ### V4: is a tolerance needed for several tabs?

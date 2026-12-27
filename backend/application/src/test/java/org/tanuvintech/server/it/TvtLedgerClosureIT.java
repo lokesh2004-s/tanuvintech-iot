@@ -44,11 +44,11 @@ public class TvtLedgerClosureIT extends TvtIntegrationTestBase {
         loginTenantAdmin();
     }
 
-    /** L084 GET /api/dashboards/all, L123 VISIT, L116 home dashboard info. */
+    /** Dashboard lists, L123 VISIT, L116 home dashboard info. */
     @Test
     public void dashboardListVisitsAndHomeDashboard() throws Exception {
         String id = ok(HttpMethod.POST, "/api/dashboard", JacksonUtil.newObjectNode().put("title", "dash-" + tag)).path("id").path("id").asText();
-        assertThat(titles(ok(HttpMethod.GET, "/api/dashboards/all?pageSize=50&page=0&textSearch=dash-" + tag, null))).containsExactly("dash-" + tag);
+        assertThat(titles(ok(HttpMethod.GET, "/api/tenant/dashboards?pageSize=50&page=0&textSearch=dash-" + tag, null))).containsExactly("dash-" + tag);
 
         JsonNode visited = ok(HttpMethod.GET, "/api/user/dashboards/" + id + "/VISIT", null);
         assertThat(visited.path("last").path(0).path("id").asText()).isEqualTo(id);
@@ -66,12 +66,12 @@ public class TvtLedgerClosureIT extends TvtIntegrationTestBase {
 
         // A customer user sees only dashboards assigned to the customer, and no tenant home settings.
         loginCustomerUser();
-        assertThat(ok(HttpMethod.GET, "/api/dashboards/all?pageSize=50&page=0", null).path("totalElements").asInt()).isZero();
+        assertThat(ok(HttpMethod.GET, "/api/customer/" + customerId.getId() + "/dashboards?pageSize=50&page=0", null).path("totalElements").asInt()).isZero();
         assertThat(code(HttpMethod.GET, "/api/tenant/dashboard/home/info", null)).isEqualTo(403);
         loginTenantAdmin();
         ok(HttpMethod.POST, "/api/customer/" + customerId.getId() + "/dashboard/" + id, null);
         loginCustomerUser();
-        assertThat(titles(ok(HttpMethod.GET, "/api/dashboards/all?pageSize=50&page=0", null))).containsExactly("dash-" + tag);
+        assertThat(titles(ok(HttpMethod.GET, "/api/customer/" + customerId.getId() + "/dashboards?pageSize=50&page=0", null))).containsExactly("dash-" + tag);
     }
 
     /** L098 POST /api/events/{entityType}/{id}, L197 events: lifecycle and debug events, filter, clear. */

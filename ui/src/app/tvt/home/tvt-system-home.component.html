@@ -1,0 +1,102 @@
+<!--
+  SPDX-FileCopyrightText: Copyright Tanuvintech
+  SPDX-License-Identifier: Apache-2.0
+  Tanuvintech code, not derived from ThingsBoard CE.
+-->
+<ng-template #sectionState let-state="state" let-retry="retry">
+  @if (state.status === 'loading') {
+    <div class="tvt-section-state" data-testid="section-loading"><mat-spinner diameter="22"></mat-spinner>
+      <span>{{ 'tvt-home.loading' | translate }}</span></div>
+  } @else if (state.status === 'error') {
+    <div class="tvt-section-state" role="alert" data-testid="section-error"><mat-icon>cloud_off</mat-icon>
+      <span>{{ 'tvt-home.load-error' | translate }}</span>
+      <button mat-stroked-button type="button" (click)="retry()">{{ 'tvt-home.retry' | translate }}</button></div>
+  }
+</ng-template>
+
+<div class="tvt-board" data-testid="tvt-system-home">
+  <!-- Server: one sentence, then CPU, memory and disk with their last hour -->
+  <section class="tvt-pulse" data-testid="system-server">
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: server, retry: loadServer.bind(this) }"></ng-container>
+    @if (server.status === 'ready') {
+      <h1 [attr.data-mood]="server.data.health === 'busy' ? 'attention' : null" data-testid="system-headline">
+        @switch (server.data.health) {
+          @case ('busy') { {{ 'tvt-system.headline-busy' | translate }} }
+          @case ('fine') { {{ 'tvt-system.headline-fine' | translate }} }
+          @default { {{ 'tvt-system.headline-unknown' | translate }} }
+        }
+      </h1>
+      @for (gauge of server.data.gauges; track gauge.label) {
+        <div class="tvt-gauge" [class.tvt-busy]="gauge.busy">
+          <span>{{ gauge.label | translate }}</span>
+          <b>{{ gauge.value === null ? '–' : gauge.value + '%' }}</b>
+          <svg viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><polyline [attr.points]="gauge.line"></polyline></svg>
+        </div>
+      }
+      <p class="tvt-read-at">{{ 'tvt-system.last-hour' | translate }} · {{ 'tvt-home.read-at' | translate:{ time: (server.data.readAt | date:'mediumTime') } }}</p>
+    }
+  </section>
+
+  <section class="tvt-queue" data-testid="system-counts">
+    <h2>{{ 'tvt-system.on-server' | translate }}</h2>
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: counts, retry: loadCounts.bind(this) }"></ng-container>
+    @if (counts.status === 'ready') {
+      <dl class="tvt-counts">
+        @for (item of counts.data; track item.label) {
+          <div><dt>@if (item.link) { <a [routerLink]="item.link">{{ item.label | translate }}</a> } @else { {{ item.label | translate }} }</dt>
+            <dd>{{ item.count | number }}</dd></div>
+        }
+      </dl>
+    }
+  </section>
+
+  <section class="tvt-setup" data-testid="system-messages">
+    <h2>{{ 'tvt-system.messages' | translate }}</h2>
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: messages, retry: loadMessages.bind(this) }"></ng-container>
+    @if (messages.status === 'ready') {
+      @if (messages.data.total) {
+        <div class="tvt-days" role="img" [attr.aria-label]="'tvt-system.messages-total' | translate:{ total: (messages.data.total | number) }">
+          @for (bar of messages.data.bars; track bar.ts) {
+            <span [matTooltip]="(bar.ts | date:'mediumDate') + ': ' + (bar.count | number)" matTooltipPosition="above"><i [style.height.%]="bar.share"></i></span>
+          }
+        </div>
+        <p class="tvt-days-axis"><span>{{ messages.data.bars[0].ts | date:'mediumDate' }}</span>
+          <span>{{ 'tvt-system.messages-total' | translate:{ total: (messages.data.total | number) } }}</span>
+          <span>{{ 'tvt-system.today' | translate }}</span></p>
+      } @else {
+        <p class="tvt-none">{{ 'tvt-system.messages-none' | translate }}</p>
+      }
+    }
+  </section>
+
+  <section class="tvt-screens tvt-split">
+    <div data-testid="system-tenants">
+      <h2>{{ 'tvt-system.newest' | translate }}</h2>
+      <ng-container *ngTemplateOutlet="sectionState; context: { state: tenants, retry: loadTenants.bind(this) }"></ng-container>
+      @if (tenants.status === 'ready') {
+        <ul>
+          @for (tenant of tenants.data; track tenant.id.id) {
+            <li><a [routerLink]="'/tenants/' + tenant.id.id">{{ tenant.title }}</a><span>{{ tenant.createdTime | date:'mediumDate' }}</span></li>
+          } @empty {
+            <li class="tvt-none">{{ 'tvt-system.newest-none' | translate }}</li>
+          }
+        </ul>
+        <p class="tvt-exits"><a routerLink="/tenants">{{ 'tvt-system.all-tenants' | translate }}</a>
+          <a routerLink="/tenants" [queryParams]="{ action: 'add' }">{{ 'tvt-system.add-tenant' | translate }}</a></p>
+      }
+    </div>
+    <div data-testid="system-features">
+      <h2>{{ 'tvt-system.features' | translate }}</h2>
+      <ng-container *ngTemplateOutlet="sectionState; context: { state: features, retry: loadFeatures.bind(this) }"></ng-container>
+      @if (features.status === 'ready') {
+        <ul>
+          @for (feature of features.data; track feature.label) {
+            <li><span>{{ feature.label | translate }}</span>
+              <span class="tvt-tag" [class.tvt-off]="!feature.on">{{ (feature.on ? 'tvt-system.on' : 'tvt-system.off') | translate }}</span></li>
+          }
+        </ul>
+        <p class="tvt-exits"><a routerLink="/security-settings/2fa">{{ 'tvt-system.two-factor-open' | translate }}</a></p>
+      }
+    </div>
+  </section>
+</div>

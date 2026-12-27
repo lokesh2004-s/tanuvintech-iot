@@ -21,13 +21,25 @@ $mat-md-lg: "screen and (min-width: 960px) and (max-width: 1819px)";
 
 $primary-hue-3: rgb(207, 216, 220) !default;
 
-// Modified by Tanuvintech: brand colours (branding pass 2, M8). Deep teal primary; the saffron
-// accent of the logo is $tvt-accent-color. White text on the primary and secondary meets WCAG AA.
-$tb-primary-color: #0f5c63;
-$tb-secondary-color: #16808a;
-$tb-hue3-color: #a9d8db;
+// Modified by Tanuvintech: brand colours. Navy primary, amber accent, white page, paper cards (see tvt-design.scss).
+// White text on navy and navy text on amber meet WCAG AA; amber is never used as text on linen or paper.
+$tb-primary-color: #1b2543;
+$tb-secondary-color: #2a3558;
+$tb-hue3-color: #e8dcc8;
 
-$tb-dark-primary-color: #7cc4c9;
-$tb-primary-color-light: #4fa3a9;
+$tb-dark-primary-color: #ffc65c;
+$tb-primary-color-light: #5b678c;
 
-$tvt-accent-color: #e8833a;
+$tvt-accent-color: #ffb020;
+$tvt-accent-color-light: #ffc65c;
+$tvt-linen: #ffffff;
+$tvt-linen-2: #f6efe2;
+$tvt-paper: #fbf8f2;
+$tvt-cream: #fff3da; // summary cards on Home
+$tvt-nav-text: #d9d3c6; // menu text on navy
+$tvt-line: #e8dcc8;
+$tvt-muted-color: #62667a;
+
+// Tamil has no glyphs in Inter or Archivo; the browser takes them from the fonts at the end of the list.
+$tvt-font-body: Inter, Roboto, "Helvetica Neue", "Noto Sans Tamil", "Nirmala UI", sans-serif;
+$tvt-font-display: Archivo, Inter, Roboto, "Helvetica Neue", "Noto Sans Tamil", "Nirmala UI", sans-serif;

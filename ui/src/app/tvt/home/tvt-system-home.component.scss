@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright Tanuvintech
+// SPDX-License-Identifier: Apache-2.0
+// Tanuvintech code, not derived from ThingsBoard CE.
+@import '../../../scss/constants';
+
+ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+
+[data-testid="system-headline"], .tvt-pulse .tvt-read-at { grid-column: 1 / -1; }
+
+.tvt-gauge {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; font-size: 15px;
+  b { font-family: $tvt-font-display; font-size: 26px; font-weight: 800; }
+  svg { grid-column: 1 / -1; width: 100%; height: 36px; margin-top: 6px; border-bottom: 1px solid rgba(27, 37, 67, .2); }
+  polyline { fill: none; stroke: $tb-primary-color; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  &.tvt-busy { b { color: #c62828; } polyline { stroke: #c62828; } }
+}
+
+.tvt-counts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px;
+  > div { padding: 14px 18px; border-radius: 14px; background: $tvt-paper; border: 1px solid $tvt-line; }
+  dt { color: $tvt-muted-color; }
+  dt a { text-decoration: underline; text-underline-offset: 3px; }
+  dd { font-family: $tvt-font-display; font-size: 34px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
+}
+
+.tvt-days {
+  display: flex; align-items: stretch; gap: 3px; height: 120px; border-bottom: 2px solid $tb-primary-color;
+  span { flex: 1; display: flex; align-items: flex-end; min-width: 0; &:hover i { background: $tvt-accent-color; } }
+  i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: $tb-primary-color; }
+}
+.tvt-board .tvt-days-axis { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; color: $tvt-muted-color; font-size: 13px; }
+
+.tvt-split {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px;
+  @media #{$mat-lt-lg} { grid-template-columns: minmax(0, 1fr); }
+  ul { border: 1px solid $tvt-line; border-radius: 18px; overflow: hidden; }
+  li {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 12px 18px; background: $tvt-paper; overflow-wrap: anywhere;
+    & + li { border-top: 1px solid $tvt-line; }
+    a { font-weight: 600; &:hover { text-decoration: underline; } }
+  }
+  .tvt-tag { --urgency: #1b2543; &.tvt-off { --urgency: #62667a; } }
+}

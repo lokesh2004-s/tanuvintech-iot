@@ -141,8 +141,11 @@ jobs:
   e2e:
     name: E2E F1, F3, F5, F6, widget bundles (docker compose with Mailpit, Playwright)
     needs: [backend, ui]
-    runs-on: ubuntu-latest
+    # Playwright 1.57.0 has no browser build for Ubuntu 26.04, which ubuntu-latest now is.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      TVT_DB_PASSWORD: ci-only-not-a-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -154,8 +157,6 @@ jobs:
           name: ui-dist
           path: ui/target/generated-resources/public
       - name: Start the stack (demo seed, CI-only database password)
-        env:
-          TVT_DB_PASSWORD: ci-only-not-a-secret
         run: |
           docker compose -p tanuvintech -f deploy/docker-compose.yml up --build -d
           for i in $(seq 1 90); do

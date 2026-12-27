@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Tanuvintech 2026: no shared upstream Google/HERE keys; the widget's key, then the operator's key
-// (tvt/map-keys.ts), else an OpenStreetMap layer.
+// (tvt/map-keys.ts), else an OpenStreetMap layer; OpenStreetMap layers use the operator's tile server when set;
+// Esri, CARTO and Tencent layers only when the operator enables them (a CARTO layer also with its own key).
 import {
   CartoMapLayerSettings,
   CustomMapLayerSettings,
@@ -31,12 +32,19 @@ import L, { LeafletEvent } from 'leaflet';
 import { catchError, map } from 'rxjs/operators';
 import { ResourcesService } from '@core/services/resources.service';
 import { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { tvtMapKey } from '@app/tvt/map-keys';
+import { tvtLayerAllowed, tvtMapKey, tvtMapKeys, tvtTileLayer } from '@app/tvt/map-keys';
 
 /** Tanuvintech: OpenStreetMap layer used when a Google or HERE layer has no key. */
-function tvtKeylessFallbackLayer(provider: string): L.Layer {
+function tvtKeylessFallbackLayer(ctx: WidgetContext, provider: string): Observable<L.Layer> {
   console.warn(`No ${provider} map key configured; showing OpenStreetMap instead (docs/WIDGETS.md).`);
-  return L.tileLayer.provider(defaultOpenStreetMapLayerSettings.layerType);
+  return tvtTileLayer(ctx.http, defaultOpenStreetMapLayerSettings.layerType);
+}
+
+/** Tanuvintech: null (the map leaves the layer out) unless the operator enabled the layer's provider. */
+function tvtEnabledLayer(ctx: WidgetContext, layerType: string, create: () => Observable<L.Layer>): Observable<L.Layer> {
+  return tvtMapKeys(ctx.http).pipe(
+    switchMap(keys => tvtLayerAllowed(keys, layerType) ? create() : of(null as L.Layer))
+  );
 }
 
 const referenceLayerStyleUrlMap = new Map<ReferenceLayerType, string>(
@@ -177,13 +185,14 @@ export abstract class TbMapLayer<S extends MapLayerSettings> {
       );
       referenceLayerCache.set(referenceLayer, spec$);
     }
-    return spec$.pipe(
+    // Tanuvintech: the reference styles load Esri vector tiles
+    return tvtEnabledLayer(this.ctx, 'Esri.', () => spec$.pipe(
       map(spec => {
         return L.TB.MapLibreGL.mapLibreGLLayer({
           style: spec,
         });
       })
-    );
+    ));
   }
 
   private title(): string {
@@ -222,8 +231,9 @@ class TbOpenStreetMapLayer extends TbMapLayer<OpenStreetMapLayerSettings> {
   }
 
   protected createLayer(): Observable<L.Layer> {
-    const layer = L.tileLayer.provider(this.settings.layerType);
-    return of(layer);
+    // Tanuvintech: the operator's tile server replaces tile.openstreetmap.org (docs/WIDGETS.md "Map tiles")
+    return tvtEnabledLayer(this.ctx, this.settings.layerType,
+      () => tvtTileLayer(this.ctx.http, this.settings.layerType));
   }
 
 }
@@ -240,8 +250,8 @@ class TbCartoMapLayer extends TbMapLayer<CartoMapLayerSettings> {
   }
 
   protected createLayer(): Observable<L.Layer> {
-    const layer = L.tileLayer.provider(this.settings.layerType, {apikey: this.settings.apiKey || ''});
-    return of(layer);
+    const create = () => of(L.tileLayer.provider(this.settings.layerType, {apikey: this.settings.apiKey || ''}) as L.Layer);
+    return this.settings.apiKey ? create() : tvtEnabledLayer(this.ctx, this.settings.layerType, create);
   }
 
 }
@@ -263,7 +273,7 @@ class TbGoogleMapLayer extends TbMapLayer<GoogleMapLayerSettings> {
     return tvtMapKey(this.ctx.http, 'google', this.settings.apiKey).pipe(
       switchMap((apiKey) => {
         if (!apiKey) {
-          return of(tvtKeylessFallbackLayer('Google'));
+          return tvtKeylessFallbackLayer(this.ctx, 'Google');
         }
         return this.loadGoogle(apiKey).pipe(
           map((loaded) => {
@@ -315,7 +325,7 @@ class TbTencentMapLayer extends TbMapLayer<TencentMapLayerSettings> {
     const layer = L.TB.tileLayer.chinaProvider(this.settings.layerType, {
       attribution: '&copy;2024 Tencent - GS(2023)1171号'
     });
-    return of(layer);
+    return tvtEnabledLayer(this.ctx, 'Tencent.Normal', () => of(layer));
   }
 
 }
@@ -333,9 +343,9 @@ class TbHereMapLayer extends TbMapLayer<HereMapLayerSettings> {
 
   protected createLayer(): Observable<L.Layer> {
     return tvtMapKey(this.ctx.http, 'here', this.settings.apiKey).pipe(
-      map((apiKey) => apiKey
-        ? L.tileLayer.provider(hereV3Provider(this.settings.layerType), {apiKey})
-        : tvtKeylessFallbackLayer('HERE'))
+      switchMap((apiKey): Observable<L.Layer> => apiKey
+        ? of(L.tileLayer.provider(hereV3Provider(this.settings.layerType), {apiKey}))
+        : tvtKeylessFallbackLayer(this.ctx, 'HERE'))
     );
   }
 

@@ -9,7 +9,7 @@ professionally translated until this file says so.
 
 ## What is covered
 
-- Reference: `en_US`. Scope: `ui/i18n/ta_IN.scope.json` (4,505 in-scope keys: 4,437 CE keys plus 68 `tvt-home.*` keys of the Tanuvintech Home page).
+- Reference: `en_US`. Scope: `ui/i18n/ta_IN.scope.json` (4,500 in-scope keys: 4,437 CE keys plus 63 `tvt-home.*` and `tvt-system.*` keys of the Tanuvintech Home pages).
 - Out of scope, falling back to English at run time: OUT features (SCADA, IoT Hub, mobile
   apps, Edge, AI models, version control, OTA) and the phase-2 namespaces (tenant profiles,
   queues, the widget settings forms, rule-node configuration forms, units, dynamic forms).

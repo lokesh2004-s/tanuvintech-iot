@@ -1,282 +1,122 @@
-<!-- SPDX-FileCopyrightText: Copyright Tanuvintech -->
-<!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- Tanuvintech code, not derived from ThingsBoard CE. -->
-<ng-template #cardState let-state="state" let-retry="retry" let-empty="empty">
+<!--
+  SPDX-FileCopyrightText: Copyright Tanuvintech
+  SPDX-License-Identifier: Apache-2.0
+  Tanuvintech code, not derived from ThingsBoard CE.
+-->
+<ng-template #sectionState let-state="state" let-retry="retry">
   @if (state.status === 'loading') {
-    <div class="tvt-card-state" data-testid="card-loading">
-      <mat-spinner diameter="28"></mat-spinner>
-      <span>{{ 'tvt-home.loading' | translate }}</span>
-    </div>
+    <div class="tvt-section-state" data-testid="section-loading"><mat-spinner diameter="22"></mat-spinner>
+      <span>{{ 'tvt-home.loading' | translate }}</span></div>
   } @else if (state.status === 'error') {
-    <div class="tvt-card-state tvt-card-error" data-testid="card-error" role="alert">
-      <mat-icon>error_outline</mat-icon>
+    <div class="tvt-section-state" role="alert" data-testid="section-error"><mat-icon>cloud_off</mat-icon>
       <span>{{ 'tvt-home.load-error' | translate }}</span>
-      <button mat-button color="primary" type="button" (click)="retry()">{{ 'tvt-home.retry' | translate }}</button>
-    </div>
-  } @else if (empty) {
-    <div class="tvt-card-state tvt-card-empty" data-testid="card-empty">{{ empty | translate }}</div>
+      <button mat-stroked-button type="button" (click)="retry()">{{ 'tvt-home.retry' | translate }}</button></div>
   }
 </ng-template>
 
-<div class="tvt-home" data-testid="tvt-home">
-  <header class="tvt-home-header">
-    <div class="tvt-home-date">{{ today | date:'fullDate' }}</div>
-    <h1 class="tvt-home-greeting">{{ greeting | translate:{ name: name } }}</h1>
-    <div class="tvt-home-summary">
-      @if (summary.status === 'ready') {
-        <a routerLink="/alarms/alarms" class="tvt-summary-item" [class.tvt-has-alarms]="summary.data.activeAlarms > 0">
-          <mat-icon>notifications_active</mat-icon>
-          {{ 'tvt-home.active-alarms' | translate:{ count: summary.data.activeAlarms } }}
-        </a>
-        <a routerLink="/entities/devices" class="tvt-summary-item">
-          <mat-icon>wifi_off</mat-icon>
-          {{ 'tvt-home.inactive-devices' | translate:{ count: summary.data.inactiveDevices } }}
-        </a>
+<div class="tvt-board" data-testid="tvt-home">
+  <!-- Pulse: one sentence, the share of devices that send data, alarms by severity -->
+  <section class="tvt-pulse" data-testid="board-pulse">
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: board, retry: loadBoard.bind(this) }"></ng-container>
+    @if (board.status === 'ready') {
+      <h1 [attr.data-mood]="board.data.mood" data-testid="board-headline">
+        @switch (board.data.mood) {
+          @case ('attention') { {{ 'tvt-home.headline-attention' | translate:{ count: board.data.waiting } }} }
+          @case ('clear') { {{ 'tvt-home.headline-clear' | translate }} }
+          @default { {{ 'tvt-home.headline-new' | translate }} }
+        }
+      </h1>
+      <div class="tvt-ring-row">
+        <svg class="tvt-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50"></circle>
+          @if (board.data.share > 0) {
+            <circle class="tvt-ring-on" cx="60" cy="60" r="50" pathLength="100" [attr.stroke-dasharray]="board.data.share + ' 100'"></circle>
+          }
+          <text x="60" y="69">{{ board.data.devices ? board.data.share + '%' : '–' }}</text>
+        </svg>
+        <a routerLink="/entities/devices" data-testid="board-reporting">
+          {{ 'tvt-home.reporting' | translate:{ reporting: board.data.reporting, total: board.data.devices } }}</a>
+      </div>
+      <a class="tvt-ladder" routerLink="/alarms/alarms" data-testid="board-ladder" [attr.aria-label]="'tvt-home.all-alarms' | translate">
+        @for (level of board.data.ladder; track level.severity) {
+          <span class="tvt-ladder-row" [attr.data-urgency]="level.severity">
+            <span>{{ urgencyKey(level.severity) | translate }}</span>
+            <span class="tvt-ladder-track"><i [style.width.%]="level.share"></i></span>
+            <b>{{ level.count | number }}</b>
+          </span>
+        }
+      </a>
+      <p class="tvt-read-at">{{ 'tvt-home.read-at' | translate:{ time: (board.data.readAt | date:'mediumTime') } }}</p>
+    }
+  </section>
+
+  <!-- Queue: alarms and quiet devices in one list, most urgent first -->
+  <section class="tvt-queue" data-testid="board-queue">
+    <h2>{{ 'tvt-home.queue' | translate }}</h2>
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: board, retry: loadBoard.bind(this) }"></ng-container>
+    @if (board.status === 'ready') {
+      @if (board.data.queue.length) {
+        <ol>
+          @for (row of board.data.queue; track row.id) {
+            <li [attr.data-urgency]="row.urgency">
+              <a [routerLink]="row.link">
+                <span class="tvt-where">{{ row.where }}</span>
+                <span class="tvt-what">{{ row.what || ('tvt-home.quiet-text' | translate) }}</span>
+                <span class="tvt-tag">{{ urgencyKey(row.urgency) | translate }}</span>
+                <span class="tvt-since">{{ row.since ? (row.since | date:'short') : '' }}</span>
+              </a>
+            </li>
+          }
+        </ol>
+        @if (board.data.waiting > board.data.queue.length) {
+          <p class="tvt-more">{{ 'tvt-home.queue-more' | translate:{ count: board.data.waiting - board.data.queue.length } }}</p>
+        }
       } @else {
-        <ng-container *ngTemplateOutlet="cardState; context: { state: summary, retry: loadSummary.bind(this) }"></ng-container>
+        <p class="tvt-none">{{ (board.data.mood === 'new' ? 'tvt-home.queue-new' : 'tvt-home.queue-empty') | translate }}</p>
       }
-    </div>
-  </header>
+      <p class="tvt-exits">
+        <a routerLink="/alarms/alarms">{{ 'tvt-home.all-alarms' | translate }}</a>
+        <a routerLink="/entities/devices">{{ 'tvt-home.all-devices' | translate }}</a>
+      </p>
+    }
+  </section>
 
-  <div class="tvt-home-grid">
-    <div class="tvt-home-col tvt-home-main">
-
-      <!-- Alarms -->
-      <mat-card appearance="outlined" class="tvt-card" data-testid="card-alarms">
-        <div class="tvt-card-head">
-          <a routerLink="/alarms/alarms" class="tvt-card-title">{{ 'tvt-home.alarms' | translate }}</a>
-          @if (isTenantAdmin) {
-            <a mat-stroked-button color="primary" routerLink="/alarms/alarm-rules">
-              <mat-icon>add</mat-icon>{{ 'tvt-home.add-alarm-rule' | translate }}</a>
-          }
-        </div>
-        <ng-container *ngTemplateOutlet="cardState; context: { state: alarms, retry: loadAlarms.bind(this),
-            empty: alarms.status === 'ready' && alarms.data.alarmRules === 0 && alarms.data.total === 0 ? 'tvt-home.no-alarm-rules'
-                 : alarms.status === 'ready' && alarms.data.total === 0 ? 'tvt-home.no-active-alarms' : null }"></ng-container>
-        @if (alarms.status === 'ready' && alarms.data.total > 0) {
-          <ul class="tvt-list">
-            @for (alarm of alarms.data.alarms; track alarm.id.id) {
-              <li>
-                <span class="tvt-severity" [attr.data-severity]="alarm.severity">{{ severityKey(alarm.severity) | translate }}</span>
-                <span class="tvt-ellipsis tvt-grow">{{ alarm.type }} · {{ alarm.originatorLabel || alarm.originatorName }}</span>
-                <span class="tvt-muted">{{ alarm.createdTime | date:'short' }}</span>
-              </li>
-            }
-          </ul>
-          <a mat-button color="primary" routerLink="/alarms/alarms">{{ 'tvt-home.view-all' | translate }}</a>
-        }
-      </mat-card>
-
-      <!-- Dashboards -->
-      <mat-card appearance="outlined" class="tvt-card" data-testid="card-dashboards">
-        <div class="tvt-card-head">
-          <a routerLink="/dashboards" class="tvt-card-title">{{ 'tvt-home.dashboards' | translate }}
-            @if (dashboardCount !== null) { <span class="tvt-count">{{ dashboardCount | number }}</span> }</a>
-          @if (isTenantAdmin) {
-            <a mat-stroked-button color="primary" routerLink="/dashboards/all" [queryParams]="{ action: 'add' }">
-              <mat-icon>add</mat-icon>{{ 'tvt-home.add-dashboard' | translate }}</a>
-          }
-        </div>
-        <mat-button-toggle-group class="tvt-toggle" [value]="dashboardsView" (change)="dashboardsView = $event.value">
-          <mat-button-toggle value="last">{{ 'tvt-home.last-viewed' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="starred">{{ 'tvt-home.starred' | translate }}</mat-button-toggle>
-        </mat-button-toggle-group>
-        <ng-container *ngTemplateOutlet="cardState; context: { state: dashboards, retry: loadDashboards.bind(this),
-            empty: dashboards.status === 'ready' && dashboardsView === 'last' && !dashboards.data.last?.length ? 'tvt-home.no-last-viewed'
-                 : dashboards.status === 'ready' && dashboardsView === 'starred' && !dashboards.data.starred?.length ? 'tvt-home.no-starred' : null }"></ng-container>
-        @if (dashboards.status === 'ready') {
-          @if (dashboardsView === 'last' && dashboards.data.last?.length) {
-            <ul class="tvt-list">
-              @for (d of dashboards.data.last.slice(0, 5); track d.id) {
-                <li>
-                  <mat-icon class="tvt-star">{{ d.starred ? 'star' : 'star_border' }}</mat-icon>
-                  <a class="tvt-ellipsis tvt-grow" [routerLink]="dashboardUrl(d.id)">{{ d.title }}</a>
-                  <span class="tvt-muted">{{ d.lastVisited | date:'short' }}</span>
-                </li>
+  <!-- Setup path: tenant administrators, until all four stages are done -->
+  @if (isTenantAdmin && !(setup.status === 'ready' && !setup.data.length)) {
+    <section class="tvt-setup" data-testid="board-setup">
+      <h2>{{ 'tvt-home.setup' | translate }}</h2>
+      <ng-container *ngTemplateOutlet="sectionState; context: { state: setup, retry: loadSetup.bind(this) }"></ng-container>
+      @if (setup.status === 'ready') {
+        <ol>
+          @for (stage of setup.data; track stage.id) {
+            <li [attr.data-stage]="stage.id" [attr.data-state]="stage.state">
+              <span class="tvt-stage-state">{{ 'tvt-home.state-' + stage.state | translate }}</span>
+              <strong>{{ 'tvt-home.stage-' + stage.id | translate }}</strong>
+              @if (stage.state !== 'done') { <span>{{ 'tvt-home.stage-' + stage.id + '-text' | translate }}</span> }
+              @if (stage.state === 'next') {
+                <a mat-flat-button color="primary" [routerLink]="stage.link" [queryParams]="stage.add ? { action: 'add' } : null">
+                  {{ 'tvt-home.stage-' + stage.id + '-go' | translate }}</a>
               }
-            </ul>
+            </li>
           }
-          @if (dashboardsView === 'starred' && dashboards.data.starred?.length) {
-            <ul class="tvt-list">
-              @for (d of dashboards.data.starred.slice(0, 5); track d.id) {
-                <li>
-                  <mat-icon class="tvt-star">star</mat-icon>
-                  <a class="tvt-ellipsis tvt-grow" [routerLink]="dashboardUrl(d.id)">{{ d.title }}</a>
-                </li>
-              }
-            </ul>
-          }
-          <a mat-button color="primary" routerLink="/dashboards">{{ 'tvt-home.view-all' | translate }}</a>
-        }
-      </mat-card>
-
-      <!-- Devices -->
-      <mat-card appearance="outlined" class="tvt-card" data-testid="card-devices">
-        <div class="tvt-card-head">
-          <a routerLink="/entities/devices" class="tvt-card-title">{{ 'tvt-home.devices' | translate }}
-            @if (devices.status === 'ready') { <span class="tvt-count">{{ devices.data.total | number }}</span> }</a>
-          @if (isTenantAdmin) {
-            <a mat-stroked-button color="primary" routerLink="/entities/devices/all" [queryParams]="{ action: 'add' }">
-              <mat-icon>add</mat-icon>{{ 'tvt-home.add-device' | translate }}</a>
-          }
-        </div>
-        @if (devices.status === 'ready' && devices.data.total > 0) {
-          <div class="tvt-chips">
-            <button mat-stroked-button type="button" [class.tvt-chip-on]="deviceFilter === 'inactive'" (click)="setDeviceFilter('inactive')">
-              {{ 'tvt-home.inactive' | translate }} <b>{{ devices.data.inactive | number }}</b></button>
-            <button mat-stroked-button type="button" [class.tvt-chip-on]="deviceFilter === 'active'" (click)="setDeviceFilter('active')">
-              {{ 'tvt-home.active' | translate }} <b>{{ devices.data.active | number }}</b></button>
-          </div>
-        }
-        <ng-container *ngTemplateOutlet="cardState; context: { state: devices, retry: loadDevices.bind(this),
-            empty: devices.status === 'ready' && devices.data.total === 0 ? 'tvt-home.no-devices'
-                 : devices.status === 'ready' && !devices.data.rows.length ? 'tvt-home.no-devices-filter' : null }"></ng-container>
-        @if (devices.status === 'ready' && devices.data.rows.length) {
-          <div class="tvt-table-wrap">
-            <table mat-table [dataSource]="devices.data.rows" class="tvt-table">
-              <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef>{{ 'tvt-home.name' | translate }}</th>
-                <td mat-cell *matCellDef="let d"><a class="tvt-ellipsis" [routerLink]="'/entities/devices/' + d.id.id">{{ d.label || d.name }}</a></td>
-              </ng-container>
-              <ng-container matColumnDef="deviceProfileName">
-                <th mat-header-cell *matHeaderCellDef>{{ 'tvt-home.device-profile' | translate }}</th>
-                <td mat-cell *matCellDef="let d" class="tvt-ellipsis">{{ d.deviceProfileName }}</td>
-              </ng-container>
-              <ng-container matColumnDef="active">
-                <th mat-header-cell *matHeaderCellDef>{{ 'tvt-home.state' | translate }}</th>
-                <td mat-cell *matCellDef="let d">
-                  <span class="tvt-state" [class.tvt-state-on]="d.active">{{ (d.active ? 'tvt-home.active' : 'tvt-home.inactive') | translate }}</span>
-                </td>
-              </ng-container>
-              <ng-container matColumnDef="createdTime">
-                <th mat-header-cell *matHeaderCellDef>{{ 'tvt-home.added' | translate }}</th>
-                <td mat-cell *matCellDef="let d" class="tvt-muted">{{ d.createdTime | date:'mediumDate' }}</td>
-              </ng-container>
-              <tr mat-header-row *matHeaderRowDef="deviceColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: deviceColumns"></tr>
-            </table>
-          </div>
-          <a mat-button color="primary" routerLink="/entities/devices">{{ 'tvt-home.view-all' | translate }}</a>
-        }
-      </mat-card>
-
-      <!-- Activity (tenant administrators: audit log of the last 30 days) -->
-      @if (isTenantAdmin) {
-        <mat-card appearance="outlined" class="tvt-card" data-testid="card-activity">
-          <div class="tvt-card-head">
-            <span class="tvt-card-title">{{ 'tvt-home.activity' | translate }}</span>
-            <span class="tvt-muted">{{ 'tvt-home.last-30-days' | translate }}</span>
-          </div>
-          <ng-container *ngTemplateOutlet="cardState; context: { state: activity, retry: loadActivity.bind(this),
-              empty: activity.status === 'ready' && !activity.data.length ? 'tvt-home.no-activity' : null }"></ng-container>
-          @if (activity.status === 'ready' && activity.data.length) {
-            <ul class="tvt-list">
-              @for (a of activity.data; track a.id.id) {
-                <li>
-                  <span class="tvt-ellipsis tvt-grow">{{ (actionTranslations.get(a.actionType) || a.actionType) | translate }} · {{ a.entityName }}</span>
-                  <span class="tvt-muted">{{ a.createdTime | date:'short' }}</span>
-                </li>
-              }
-            </ul>
-            <a mat-button color="primary" routerLink="/security-settings/auditLogs">{{ 'tvt-home.view-all' | translate }}</a>
-          }
-        </mat-card>
+        </ol>
       }
-    </div>
+    </section>
+  }
 
-    <div class="tvt-home-col tvt-home-side">
-      <!-- Get started (tenant administrators) -->
-      @if (isTenantAdmin) {
-        <mat-card appearance="outlined" class="tvt-card" data-testid="card-get-started">
-          <div class="tvt-card-head">
-            <span class="tvt-card-title">{{ 'tvt-home.get-started' | translate }}</span>
-            @if (steps.status === 'ready') {
-              <span class="tvt-muted">{{ 'tvt-home.progress' | translate:{ done: stepsDone(steps.data), total: steps.data.length } }}</span>
-            }
-          </div>
-          <ng-container *ngTemplateOutlet="cardState; context: { state: steps, retry: loadSteps.bind(this) }"></ng-container>
-          @if (steps.status === 'ready') {
-            <ol class="tvt-steps">
-              @for (step of steps.data; track step.id) {
-                <li [class.tvt-step-done]="step.done" [attr.data-step]="step.id">
-                  <mat-checkbox color="primary" [checked]="step.done" [disabled]="step.detected"
-                                (change)="toggleStep(step.id)"
-                                [attr.aria-label]="'tvt-home.mark-done' | translate">
-                  </mat-checkbox>
-                  <div class="tvt-step-body">
-                    <div class="tvt-step-title">{{ 'tvt-home.step-' + step.id | translate }}</div>
-                    <div class="tvt-muted">{{ 'tvt-home.step-' + step.id + '-text' | translate }}</div>
-                  </div>
-                  <a mat-icon-button color="primary" [routerLink]="step.link" [attr.aria-label]="'tvt-home.open' | translate"
-                     [matTooltip]="'tvt-home.open' | translate"><mat-icon>arrow_forward</mat-icon></a>
-                </li>
-              }
-            </ol>
-          }
-        </mat-card>
-      }
-
-      <!-- Notifications -->
-      <mat-card appearance="outlined" class="tvt-card" data-testid="card-notifications">
-        <div class="tvt-card-head">
-          <a routerLink="/notification/inbox" class="tvt-card-title">{{ 'tvt-home.notifications' | translate }}
-            @if (notifications.status === 'ready') { <span class="tvt-count">{{ notifications.data.totalElements | number }}</span> }</a>
-          @if (notifications.status === 'ready' && notifications.data.totalElements > 0) {
-            <button mat-button color="primary" type="button" (click)="markAllRead()">{{ 'tvt-home.mark-all-read' | translate }}</button>
-          }
-        </div>
-        <ng-container *ngTemplateOutlet="cardState; context: { state: notifications, retry: loadNotifications.bind(this),
-            empty: notifications.status === 'ready' && !notifications.data.data.length ? 'tvt-home.no-notifications' : null }"></ng-container>
-        @if (notifications.status === 'ready' && notifications.data.data.length) {
-          <ul class="tvt-list">
-            @for (n of notifications.data.data; track n.id.id) {
-              <li>
-                <div class="tvt-grow tvt-min0">
-                  <div class="tvt-ellipsis tvt-strong">{{ n.subject }}</div>
-                  <div class="tvt-ellipsis tvt-muted">{{ n.text }}</div>
-                </div>
-                <button mat-icon-button type="button" (click)="markRead(n)" [attr.aria-label]="'tvt-home.mark-read' | translate"
-                        [matTooltip]="'tvt-home.mark-read' | translate"><mat-icon>done</mat-icon></button>
-              </li>
-            }
-          </ul>
+  <!-- Screens: dashboards to open -->
+  <section class="tvt-screens" data-testid="board-screens">
+    <h2>{{ 'tvt-home.screens' | translate }}</h2>
+    <ng-container *ngTemplateOutlet="sectionState; context: { state: screens, retry: loadScreens.bind(this) }"></ng-container>
+    @if (screens.status === 'ready') {
+      <div class="tvt-screen-row">
+        @for (screen of screens.data; track screen.id) {
+          <a [routerLink]="'/dashboards/' + screen.id">@if (screen.pinned) { <mat-icon>push_pin</mat-icon> }<span>{{ screen.title }}</span></a>
+        } @empty {
+          <span class="tvt-none">{{ 'tvt-home.screens-empty' | translate }}</span>
         }
-        <a mat-button color="primary" routerLink="/notification/inbox">{{ 'tvt-home.view-all' | translate }}</a>
-      </mat-card>
-
-      <!-- Quick links -->
-      <mat-card appearance="outlined" class="tvt-card" data-testid="card-quick-links">
-        <div class="tvt-card-head"><span class="tvt-card-title">{{ 'tvt-home.quick-links' | translate }}</span></div>
-        <div class="tvt-links">
-          @for (l of quickLinks; track l.link) {
-            @if (l.external) {
-              <a class="tvt-link" [href]="l.link" target="_blank" rel="noopener"><tb-icon>{{ l.icon }}</tb-icon><span>{{ l.name | translate }}</span></a>
-            } @else {
-              <a class="tvt-link" [routerLink]="l.link"><tb-icon>{{ l.icon }}</tb-icon><span>{{ l.name | translate }}</span></a>
-            }
-          }
-        </div>
-      </mat-card>
-
-      <!-- Usage (tenant administrators: entity counts) -->
-      @if (isTenantAdmin) {
-        <mat-card appearance="outlined" class="tvt-card" data-testid="card-usage">
-          <div class="tvt-card-head">
-            <span class="tvt-card-title">{{ 'tvt-home.usage' | translate }}</span>
-            <span class="tvt-muted">{{ 'tvt-home.entities' | translate }}</span>
-          </div>
-          <ng-container *ngTemplateOutlet="cardState; context: { state: usage, retry: loadUsage.bind(this) }"></ng-container>
-          @if (usage.status === 'ready') {
-            <dl class="tvt-usage">
-              <dt>{{ 'tvt-home.usage-devices' | translate }}</dt><dd>{{ usage.data.devices | number }}</dd>
-              <dt>{{ 'tvt-home.usage-assets' | translate }}</dt><dd>{{ usage.data.assets | number }}</dd>
-              <dt>{{ 'tvt-home.usage-users' | translate }}</dt><dd>{{ usage.data.users | number }}</dd>
-              <dt>{{ 'tvt-home.usage-dashboards' | translate }}</dt><dd>{{ usage.data.dashboards | number }}</dd>
-              <dt>{{ 'tvt-home.usage-customers' | translate }}</dt><dd>{{ usage.data.customers | number }}</dd>
-            </dl>
-          }
-        </mat-card>
-      }
-    </div>
-  </div>
+        <a class="tvt-all" routerLink="/dashboards">{{ 'tvt-home.all-screens' | translate }}</a>
+      </div>
+    }
+  </section>
 </div>

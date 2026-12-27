@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech: product name in the startup console line.
+// Modified by Tanuvintech: product name in the startup console line; the last used language is loaded first.
 import { TVT_BRAND } from '@app/tvt/brand';
 import 'hammerjs';
 
@@ -15,7 +15,8 @@ import { LocalStorageService } from '@core/local-storage/local-storage.service';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MatIconRegistry } from '@angular/material/icon';
 import { getCurrentAuthState, selectUserReady } from '@core/auth/auth.selectors';
-import { filter, skip, tap } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
+import { filter, skip, tap, catchError, finalize, timeout } from 'rxjs/operators';
 import { AuthService } from '@core/auth/auth.service';
 import { svgIcons, svgIconsUrl } from '@shared/models/icon.models';
 import { ActionSettingsChangeLanguage } from '@core/settings/settings.actions';
@@ -94,7 +95,13 @@ export class AppComponent {
     ).subscribe((data) => {
       this.authService.gotoDefaultPlace(data.isAuthenticated);
     });
-    this.authService.reloadUser();
+    // Tanuvintech: the language last used in this browser is loaded first; pages read some labels only once
+    const lang = this.storageService.getItem(SETTINGS_KEY)?.userLang;
+    (lang && lang !== env.defaultLang && env.supportedLangs.includes(lang) ? this.translate.reloadLang(lang) : EMPTY).pipe(
+      timeout(5000),
+      catchError(() => EMPTY),
+      finalize(() => this.authService.reloadUser())
+    ).subscribe();
   }
 
   onActivateComponent(_$event: any) {

@@ -18,6 +18,13 @@ const NOT_SERVED = {
   '/api/ownerInfo/{entityType}/{id}': 'D11: no entity groups or owners', '/api/ownerInfos': 'D11: no entity groups or owners',
   '/api/permissions/allowedPermissions': 'roles and group permissions are OUT (D11)', '/api/reportTemplateInfos/all': 'reports are OUT',
   '/api/resources/{id}/preview': 'CE 4.3 uses /api/images/{type}/{key}/preview', '/api/translation/full/en_US': 'translations are static files of the UI',
+  '/api/assetInfos/all': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/customer/info/{id}': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/customerInfos/all': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/dashboards/all': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/deviceInfos/all': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/user/info/{id}': 'not provided: use the CE lists of the caller\'s own scope',
+  '/api/userInfos/all': 'not provided: use the CE lists of the caller\'s own scope',
   '/api/versions/published': 'IoT Hub is OUT', '/api/whiteLabel/whiteLabelParams': 'D10: white labeling is OUT',
 };
 const q = s => (/^[\w.\/{}-]+$/.test(s) ? s : JSON.stringify(s));

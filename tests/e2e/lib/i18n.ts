@@ -63,8 +63,8 @@ async function visibleLines(page: Page): Promise<string[]> {
 async function clippedControls(page: Page): Promise<LocaleFinding[]> {
   return page.evaluate(() => {
     const sel = [
-      '.mdc-button__label', '.mat-mdc-menu-item-text', '.mdc-tab__text-label', 'tb-menu-link .tb-menu-text',
-      'tb-menu-toggle .tb-menu-text', '.mat-mdc-dialog-title', 'mat-toolbar h2', '.mat-mdc-button-toggle-label-content',
+      '.mdc-button__label', '.mat-mdc-menu-item-text', '.mdc-tab__text-label', 'tvt-nav .tvt-nav-text',
+      '.mat-mdc-dialog-title', 'mat-toolbar h2', '.mat-mdc-button-toggle-label-content',
       '.mdc-list-item__primary-text', '.mat-mdc-option .mdc-list-item__primary-text'
     ].join(',');
     const found: { kind: 'clipped'; text: string; where: string }[] = [];

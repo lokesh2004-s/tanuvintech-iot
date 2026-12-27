@@ -16,3 +16,8 @@ COPY --chmod=0755 deploy/nginx/tvt-mode.sh /docker-entrypoint.d/05-tvt-mode.sh
 COPY deploy/nginx/docs /usr/share/nginx/docs
 COPY deploy/nginx/errors /usr/share/nginx/tvt-errors
 COPY ui/target/generated-resources/public /usr/share/nginx/html
+# Compressed copies for gzip_static (snippets/tvt-static.conf)
+RUN find /usr/share/nginx/html -type f -size +1k \( -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' -o -name '*.html' \) -exec gzip -9 -k {} +
+# Licence and origin of the code served to browsers (library notices: /3rdpartylicenses.txt, fonts: /assets/fonts/*-OFL.txt)
+COPY LICENSE /usr/share/nginx/html/LICENSE.txt
+COPY NOTICE /usr/share/nginx/html/NOTICE.txt

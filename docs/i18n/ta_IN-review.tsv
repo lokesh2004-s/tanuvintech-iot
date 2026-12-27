@@ -4437,70 +4437,72 @@ language.locales.uk_UA	українська (Україна)	українськ�
 language.locales.zh_CN	中文 (中国)	中文 (中国)	machine-draft
 language.locales.zh_TW	中文 (台灣)	中文 (台灣)	machine-draft
 tvt-home.loading	Loading…	ஏற்றப்படுகிறது…	machine-draft
-tvt-home.load-error	This card could not be loaded.	இந்த அட்டையை ஏற்ற முடியவில்லை.	machine-draft
-tvt-home.retry	Retry	மீண்டும் முயல்	machine-draft
-tvt-home.greeting-morning	Good morning, {{name}}	காலை வணக்கம், {{name}}	machine-draft
-tvt-home.greeting-afternoon	Good afternoon, {{name}}	மதிய வணக்கம், {{name}}	machine-draft
-tvt-home.greeting-evening	Good evening, {{name}}	மாலை வணக்கம், {{name}}	machine-draft
-tvt-home.active-alarms	{ count, plural, =0 {No active alarms} =1 {1 active alarm} other {# active alarms} }	{ count, plural, =0 {செயலில் அலாரம் இல்லை} =1 {செயலில் 1 அலாரம்} other {செயலில் # அலாரங்கள்} }	machine-draft
-tvt-home.inactive-devices	{ count, plural, =0 {All devices active} =1 {1 device inactive} other {# devices inactive} }	{ count, plural, =0 {எல்லா சாதனங்களும் செயலில்} =1 {1 சாதனம் செயலில் இல்லை} other {# சாதனங்கள் செயலில் இல்லை} }	machine-draft
-tvt-home.alarms	Alarms	அலாரங்கள்	machine-draft
-tvt-home.add-alarm-rule	Add alarm rule	அலாரம் விதியைச் சேர்	machine-draft
-tvt-home.no-alarm-rules	No alarm rules yet. Add a rule to see its alarms here.	இன்னும் அலாரம் விதிகள் இல்லை. அதன் அலாரங்களை இங்கே பார்க்க ஒரு விதியைச் சேர்க்கவும்.	machine-draft
-tvt-home.no-active-alarms	No active alarms	செயலில் அலாரம் இல்லை	machine-draft
-tvt-home.view-all	View all	அனைத்தையும் காண்	machine-draft
-tvt-home.dashboards	Dashboards	டாஷ்போர்டுகள்	machine-draft
-tvt-home.add-dashboard	Add dashboard	டாஷ்போர்டைச் சேர்	machine-draft
-tvt-home.last-viewed	Last viewed	கடைசியாகப் பார்த்தவை	machine-draft
-tvt-home.starred	Starred	நட்சத்திரமிட்டவை	machine-draft
-tvt-home.no-last-viewed	You have not opened a dashboard yet.	நீங்கள் இன்னும் எந்த டாஷ்போர்டையும் திறக்கவில்லை.	machine-draft
-tvt-home.no-starred	No starred dashboards. Star a dashboard to keep it here.	நட்சத்திரமிட்ட டாஷ்போர்டுகள் இல்லை. ஒரு டாஷ்போர்டை இங்கே வைத்திருக்க அதற்கு நட்சத்திரமிடவும்.	machine-draft
-tvt-home.devices	Devices	சாதனங்கள்	machine-draft
-tvt-home.add-device	Add device	சாதனத்தைச் சேர்	machine-draft
-tvt-home.active	Active	செயலில்	machine-draft
-tvt-home.inactive	Inactive	செயலில் இல்லை	machine-draft
-tvt-home.name	Name	பெயர்	machine-draft
-tvt-home.device-profile	Device profile	சாதனச் சுயவிவரம்	machine-draft
-tvt-home.state	State	நிலை	machine-draft
-tvt-home.added	Added	சேர்த்த தேதி	machine-draft
-tvt-home.no-devices	No devices yet. Add a device to start collecting data.	இன்னும் சாதனங்கள் இல்லை. தரவைச் சேகரிக்கத் தொடங்க ஒரு சாதனத்தைச் சேர்க்கவும்.	machine-draft
-tvt-home.no-devices-filter	No devices in this state.	இந்த நிலையில் சாதனங்கள் இல்லை.	machine-draft
-tvt-home.activity	Activity	செயல்பாடு	machine-draft
-tvt-home.last-30-days	Last 30 days	கடந்த 30 நாட்கள்	machine-draft
-tvt-home.no-activity	No activity yet	இன்னும் செயல்பாடு இல்லை	machine-draft
-tvt-home.get-started	Get started	தொடங்குங்கள்	machine-draft
-tvt-home.progress	{{done}} of {{total}} done	{{total}}-இல் {{done}} முடிந்தது	machine-draft
-tvt-home.mark-done	Mark as done	முடிந்ததாகக் குறி	machine-draft
-tvt-home.open	Open	திற	machine-draft
-tvt-home.step-device	Add a device	ஒரு சாதனத்தைச் சேர்க்கவும்	machine-draft
-tvt-home.step-device-text	Create a device and copy its access token.	ஒரு சாதனத்தை உருவாக்கி அதன் அணுகல் டோக்கனை நகலெடுக்கவும்.	machine-draft
-tvt-home.step-telemetry	Send the first value	முதல் மதிப்பை அனுப்பவும்	machine-draft
-tvt-home.step-telemetry-text	Publish telemetry from the device or the simulator.	சாதனம் அல்லது சிமுலேட்டரிலிருந்து டெலிமெட்ரியை அனுப்பவும்.	machine-draft
-tvt-home.step-dashboard	Add a dashboard	ஒரு டாஷ்போர்டைச் சேர்க்கவும்	machine-draft
-tvt-home.step-dashboard-text	Show the device data on a dashboard.	சாதனத் தரவை ஒரு டாஷ்போர்டில் காட்டவும்.	machine-draft
-tvt-home.step-alarm-rule	Add an alarm rule	ஒரு அலாரம் விதியைச் சேர்க்கவும்	machine-draft
-tvt-home.step-alarm-rule-text	Raise an alarm when a value crosses a limit.	ஒரு மதிப்பு வரம்பைத் தாண்டும்போது அலாரம் எழுப்பவும்.	machine-draft
-tvt-home.step-alarm	Raise the alarm	அலாரத்தை எழுப்பவும்	machine-draft
-tvt-home.step-alarm-text	Send a value that triggers the rule.	விதியைத் தூண்டும் ஒரு மதிப்பை அனுப்பவும்.	machine-draft
-tvt-home.step-customer	Share with a customer	வாடிக்கையாளருடன் பகிரவும்	machine-draft
-tvt-home.step-customer-text	Create a customer and assign devices and dashboards to it.	ஒரு வாடிக்கையாளரை உருவாக்கி, சாதனங்களையும் டாஷ்போர்டுகளையும் ஒதுக்கவும்.	machine-draft
-tvt-home.notifications	Notifications	அறிவிப்புகள்	machine-draft
-tvt-home.mark-all-read	Mark all as read	அனைத்தையும் படித்ததாகக் குறி	machine-draft
-tvt-home.mark-read	Mark as read	படித்ததாகக் குறி	machine-draft
-tvt-home.no-notifications	No new notifications	புதிய அறிவிப்புகள் இல்லை	machine-draft
-tvt-home.quick-links	Quick links	விரைவு இணைப்புகள்	machine-draft
-tvt-home.link-assets	Assets	சொத்துகள்	machine-draft
-tvt-home.link-devices	Devices	சாதனங்கள்	machine-draft
-tvt-home.link-dashboards	Dashboards	டாஷ்போர்டுகள்	machine-draft
-tvt-home.link-device-profiles	Device profiles	சாதனச் சுயவிவரங்கள்	machine-draft
-tvt-home.link-rule-chains	Rule chains	விதி சங்கிலிகள்	machine-draft
-tvt-home.link-gateways	Gateways	நுழைவாயில்கள்	machine-draft
-tvt-home.link-customers	Customers	வாடிக்கையாளர்கள்	machine-draft
-tvt-home.link-docs	Documentation	ஆவணங்கள்	machine-draft
-tvt-home.usage	Usage	பயன்பாடு	machine-draft
-tvt-home.entities	Entities	உருப்படிகள்	machine-draft
-tvt-home.usage-devices	Devices	சாதனங்கள்	machine-draft
-tvt-home.usage-assets	Assets	சொத்துகள்	machine-draft
-tvt-home.usage-users	Users	பயனர்கள்	machine-draft
-tvt-home.usage-dashboards	Dashboards	டாஷ்போர்டுகள்	machine-draft
-tvt-home.usage-customers	Customers	வாடிக்கையாளர்கள்	machine-draft
+tvt-home.load-error	This part could not be loaded.	இந்தப் பகுதியை ஏற்ற முடியவில்லை.	machine-draft
+tvt-home.retry	Try again	மீண்டும் முயல்	machine-draft
+tvt-home.headline-attention	{ count, plural, =1 {1 thing needs a look} other {# things need a look} }	{ count, plural, =1 {1 விஷயத்தைக் கவனிக்க வேண்டும்} other {# விஷயங்களைக் கவனிக்க வேண்டும்} }	machine-draft
+tvt-home.headline-clear	Everything is running	எல்லாம் சரியாக இயங்குகிறது	machine-draft
+tvt-home.headline-new	Ready for your first device	உங்கள் முதல் சாதனத்திற்குத் தயார்	machine-draft
+tvt-home.reporting	{{reporting}} of {{total}} devices are sending data	{{total}} சாதனங்களில் {{reporting}} தரவை அனுப்புகின்றன	machine-draft
+tvt-home.read-at	Checked at {{time}}	சரிபார்த்த நேரம்: {{time}}	machine-draft
+tvt-home.quiet	No data	தரவு இல்லை	machine-draft
+tvt-home.quiet-text	Not sending data	தரவை அனுப்பவில்லை	machine-draft
+tvt-home.queue	Look at these first	முதலில் இவற்றைப் பாருங்கள்	machine-draft
+tvt-home.queue-more	{ count, plural, =1 {1 more is waiting} other {# more are waiting} }	{ count, plural, =1 {இன்னும் 1 காத்திருக்கிறது} other {இன்னும் # காத்திருக்கின்றன} }	machine-draft
+tvt-home.queue-empty	Nothing is waiting for you.	உங்களுக்காக எதுவும் காத்திருக்கவில்லை.	machine-draft
+tvt-home.queue-new	Alarms and devices that stop sending data will show up here.	அலாரங்களும் தரவு அனுப்புவதை நிறுத்தும் சாதனங்களும் இங்கே தோன்றும்.	machine-draft
+tvt-home.all-alarms	All alarms	எல்லா அலாரங்கள்	machine-draft
+tvt-home.all-devices	All devices	எல்லா சாதனங்கள்	machine-draft
+tvt-home.setup	Set up your site	உங்கள் தளத்தை அமைக்கவும்	machine-draft
+tvt-home.state-done	Done	முடிந்தது	machine-draft
+tvt-home.state-next	Do this next	அடுத்து இதைச் செய்யவும்	machine-draft
+tvt-home.state-later	Later	பிறகு	machine-draft
+tvt-home.stage-connect	Connect	இணை	machine-draft
+tvt-home.stage-connect-text	Register a device and let it send its first reading.	ஒரு சாதனத்தைப் பதிவு செய்து, அதன் முதல் அளவீட்டை அனுப்பச் செய்யவும்.	machine-draft
+tvt-home.stage-connect-go	Register a device	சாதனத்தைப் பதிவு செய்	machine-draft
+tvt-home.stage-show	Show	காட்டு	machine-draft
+tvt-home.stage-show-text	Put the readings on a screen people can follow.	அளவீடுகளை அனைவரும் பார்க்கக்கூடிய திரையில் வைக்கவும்.	machine-draft
+tvt-home.stage-show-go	Build a dashboard	டாஷ்போர்டை உருவாக்கு	machine-draft
+tvt-home.stage-guard	Guard	பாதுகா	machine-draft
+tvt-home.stage-guard-text	Set the limits that should raise an alarm.	எந்த வரம்பில் அலாரம் எழ வேண்டும் என்று அமைக்கவும்.	machine-draft
+tvt-home.stage-guard-go	Set a limit	வரம்பை அமை	machine-draft
+tvt-home.stage-share	Share	பகிர்	machine-draft
+tvt-home.stage-share-text	Give a customer access to their own devices.	வாடிக்கையாளருக்கு அவருடைய சாதனங்களைப் பார்க்க அனுமதி கொடுக்கவும்.	machine-draft
+tvt-home.stage-share-go	Open customers	வாடிக்கையாளர்களைத் திற	machine-draft
+tvt-home.screens	Your screens	உங்கள் திரைகள்	machine-draft
+tvt-home.screens-empty	Dashboards you open or star are kept here.	நீங்கள் திறக்கும் அல்லது நட்சத்திரமிடும் டாஷ்போர்டுகள் இங்கே இருக்கும்.	machine-draft
+tvt-home.all-screens	All dashboards	எல்லா டாஷ்போர்டுகள்	machine-draft
+tvt-system.cpu	CPU	CPU	machine-draft
+tvt-system.memory	Memory	நினைவகம்	machine-draft
+tvt-system.disk	Disk	வட்டு	machine-draft
+tvt-system.tenants	Tenants	டெனன்ட்கள்	machine-draft
+tvt-system.tenant-profiles	Tenant profiles	டெனன்ட் சுயவிவரங்கள்	machine-draft
+tvt-system.customers	Customers	வாடிக்கையாளர்கள்	machine-draft
+tvt-system.users	Users	பயனர்கள்	machine-draft
+tvt-system.devices	Devices	சாதனங்கள்	machine-draft
+tvt-system.assets	Assets	சொத்துகள்	machine-draft
+tvt-system.email	Email	மின்னஞ்சல்	machine-draft
+tvt-system.two-factor	Two-factor sign-in	இரு-காரணி உள்நுழைவு	machine-draft
+tvt-system.headline-busy	The server is busy	சர்வரில் சுமை அதிகம்	machine-draft
+tvt-system.headline-fine	The server is running well	சர்வர் நன்றாக இயங்குகிறது	machine-draft
+tvt-system.headline-unknown	Waiting for the first server values	சர்வரின் முதல் அளவீடுகளுக்குக் காத்திருக்கிறது	machine-draft
+tvt-system.last-hour	Last hour	கடந்த ஒரு மணி நேரம்	machine-draft
+tvt-system.on-server	On this server	இந்த சர்வரில்	machine-draft
+tvt-system.messages	Messages from devices, last 30 days	சாதனங்களின் செய்திகள், கடந்த 30 நாட்கள்	machine-draft
+tvt-system.messages-total	{{total}} messages	{{total}} செய்திகள்	machine-draft
+tvt-system.messages-none	No device has sent a message in the last 30 days.	கடந்த 30 நாட்களில் எந்தச் சாதனமும் செய்தி அனுப்பவில்லை.	machine-draft
+tvt-system.today	Today	இன்று	machine-draft
+tvt-system.newest	Newest tenants	புதிய டெனன்ட்கள்	machine-draft
+tvt-system.newest-none	There are no tenants yet.	இன்னும் டெனன்ட்கள் இல்லை.	machine-draft
+tvt-system.all-tenants	All tenants	எல்லா டெனன்ட்கள்	machine-draft
+tvt-system.add-tenant	Add a tenant	டெனன்ட்டைச் சேர்	machine-draft
+tvt-system.features	Optional features	விருப்ப அம்சங்கள்	machine-draft
+tvt-system.on	On	இயக்கத்தில்	machine-draft
+tvt-system.off	Off	அணைக்கப்பட்டது	machine-draft
+tvt-system.two-factor-open	Two-factor settings	இரு-காரணி அமைப்புகள்	machine-draft
+tvt-nav.monitor	Monitor	கண்காணிப்பு	machine-draft
+tvt-nav.equipment	Equipment	கருவிகள்	machine-draft
+tvt-nav.people	People	நபர்கள்	machine-draft
+tvt-nav.automation	Automation	தானியக்கம்	machine-draft
+tvt-nav.manage	Manage	நிர்வாகம்	machine-draft
+tvt-nav.show-table	Show as table	அட்டவணையாகக் காட்டு	machine-draft
+tvt-nav.show-cards	Show as cards	அட்டைகளாகக் காட்டு	machine-draft

@@ -137,6 +137,7 @@
     "typescript-eslint": "^8.72.0"
   },
   "resolutions": {
+    "@nghedgehog/core": "file:./vendor/resize-observable",
     "esbuild": "0.28.1",
     "rollup": "4.59.0",
     "js-beautify/**/minimatch": "^9.0.7"

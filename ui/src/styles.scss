@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: the application design (scss/tvt-design.scss) is included last.
 /* You can add global styles to this file, and also import other style files */
 @import 'typeface-roboto/index.css';
 @import 'typeface-roboto-mono/index.css';
@@ -1384,3 +1385,5 @@ pre.tb-highlight {
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@import './scss/tvt-design';

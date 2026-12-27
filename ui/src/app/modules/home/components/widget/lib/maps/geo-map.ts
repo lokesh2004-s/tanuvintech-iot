@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: a map whose layers are all switched off shows the default OpenStreetMap layer.
 import {
   DEFAULT_ZOOM_LEVEL,
   defaultGeoMapSettings,
+  defaultOpenStreetMapLayerSettings,
   GeoMapSettings,
   latLngPointToBounds, MapControlsPosition,
   MapZoomAction,
@@ -21,7 +23,7 @@ import { WidgetContext } from '@home/models/widget-component.models';
 import { DeepPartial } from '@shared/models/common';
 import { forkJoin, Observable, of } from 'rxjs';
 import L from 'leaflet';
-import { map, tap } from 'rxjs/operators';
+import { map, switchMap, tap } from 'rxjs/operators';
 import { TbMapLayer } from '@home/components/widget/lib/maps/map-layer';
 import { TbMap } from '@home/components/widget/lib/maps/map';
 
@@ -118,7 +120,9 @@ export class TbGeoMap extends TbMap<GeoMapSettings> {
     return forkJoin(layers.map(layer => layer.loadLayer(this.map))).pipe(
       map((layersData) => {
         return layersData.filter(l => l !== null);
-      })
+      }),
+      switchMap((available) => available.length || !layers.length ? of(available) :
+        TbMapLayer.fromSettings(this.ctx, defaultOpenStreetMapLayerSettings).loadLayer(this.map).pipe(map(l => [l])))
     );
   }
 

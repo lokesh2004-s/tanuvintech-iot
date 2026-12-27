@@ -75,6 +75,10 @@ Replace every `<placeholder>`:
 - `TVT_SEED_SYSADMIN_EMAIL` and `TVT_SEED_SYSADMIN_PASSWORD`: the first system administrator. The server refuses the
   local demo account from `deploy/seed/demo.env` in production, and production never reads that file.
 
+- `TVT_MAP_TILE_URL` and `TVT_MAP_TILE_ATTRIBUTION`, if dashboards use maps: your own tile server or a paid tile
+  provider. Without them map widgets load tiles from the public `tile.openstreetmap.org`, which is not for commercial
+  or heavy use and may block the site ([WIDGETS.md](WIDGETS.md) "Map tiles").
+
 For a first dry run, set `TVT_LETSENCRYPT_STAGING=true`. You get an untrusted certificate, but the Let's Encrypt
 production rate limits (5 failed validations per hour, 5 duplicate certificates per week) stay untouched. Then follow
 §3.3 to switch to a real certificate.

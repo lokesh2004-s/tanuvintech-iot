@@ -4,7 +4,7 @@
 //
 // M8 Tamil locale: the language switch in the profile persists per user; Home, Devices, Dashboards, Alarms,
 // Rule chains and Calculated fields show no raw keys, no untranslated en_US strings and no clipped controls.
-// The Home page cards (N1, LEDGER L001) are checked in English and in Tamil, with their empty states.
+// The Home page (docs/HOME.md) is checked in English and in Tamil, with its empty and error states.
 // Runs against `docker compose up` (deploy/docker-compose.yml).
 import { expect, Page, test } from '@playwright/test';
 import { Api, createTenantWithAdmin, runTag, TenantAdmin, uiLogin } from '../lib/api';
@@ -17,7 +17,7 @@ let admin: TenantAdmin;
 const tag = runTag();
 
 const WALK: { name: string; path: string; ready: (p: Page) => Promise<void> }[] = [
-  { name: 'Home', path: '/home', ready: async (p) => { await expect(p.getByTestId('tvt-home')).toBeVisible(); await waitCards(p); } },
+  { name: 'Home', path: '/home', ready: async (p) => { await expect(p.getByTestId('tvt-home')).toBeVisible(); await sectionsLoaded(p); } },
   { name: 'Devices', path: '/entities/devices', ready: tableLoaded },
   { name: 'Dashboards', path: '/dashboards', ready: tableLoaded },
   { name: 'Alarms', path: '/alarms/alarms', ready: headerRow('tb-alarm-table') },
@@ -32,8 +32,8 @@ function headerRow(host: string): (p: Page) => Promise<void> {
   };
 }
 
-async function waitCards(page: Page): Promise<void> {
-  await expect(page.getByTestId('card-loading')).toHaveCount(0, { timeout: 30_000 });
+async function sectionsLoaded(page: Page): Promise<void> {
+  await expect(page.getByTestId('section-loading')).toHaveCount(0, { timeout: 30_000 });
 }
 
 function report(findings: LocaleFinding[]): string {
@@ -44,52 +44,72 @@ test.beforeAll(async () => {
   admin = await createTenantWithAdmin(tag);
 });
 
-test('Home page in English: every in-scope card with its empty state (N1, L001)', async ({ page }) => {
+test('Home page in English: a new tenant sees the setup path and the empty states', async ({ page }) => {
   await uiLogin(page, admin.email, admin.password);
   await expect(page.getByTestId('tvt-home')).toBeVisible();
-  await waitCards(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), E2E$/);
-  for (const card of ['alarms', 'dashboards', 'devices', 'activity', 'get-started', 'notifications', 'quick-links', 'usage']) {
-    await expect(page.getByTestId(`card-${card}`), card).toBeVisible();
-  }
-  await expect(page.getByTestId('card-error')).toHaveCount(0);
+  await sectionsLoaded(page);
+  await expect(page.getByTestId('board-headline')).toHaveText('Ready for your first device');
+  await expect(page.getByTestId('board-reporting')).toHaveText('0 of 0 devices are sending data');
+  await expect(page.getByTestId('board-queue')).toContainText('Alarms and devices that stop sending data will show up here.');
+  await expect(page.getByTestId('board-screens')).toContainText('Dashboards you open or star are kept here.');
   // control for the Tamil walk below: in English the same detector must find en_US strings on this page
   const control = await localeFindings(page, 'Home (English control)');
   expect(control.filter((f) => f.kind === 'english').length, 'detector finds en_US text').toBeGreaterThan(10);
   expect(control.filter((f) => f.kind !== 'english'), report(control)).toEqual([]);
-  // a new tenant: empty states, nothing done yet
-  await expect(page.getByTestId('card-devices')).toContainText('No devices yet. Add a device to start collecting data.');
-  await expect(page.getByTestId('card-alarms')).toContainText('No alarm rules yet. Add a rule to see its alarms here.');
-  await expect(page.getByTestId('card-dashboards')).toContainText('You have not opened a dashboard yet.');
-  await expect(page.getByTestId('card-get-started')).toContainText('0 of 6 done');
-  await expect(page.getByText('No active alarms').first()).toBeVisible();
-  // the add buttons open the right pages
-  await expect(page.getByTestId('card-devices').getByRole('link', { name: 'Add device' })).toHaveAttribute('href', /\/entities\/devices\/all\?action=add/);
-  await expect(page.getByTestId('card-dashboards').getByRole('link', { name: 'Add dashboard' })).toHaveAttribute('href', /\/dashboards\/all\?action=add/);
-  // marking a step done persists for the user (reload)
-  await page.locator('[data-step="customer"] mat-checkbox input').check();
-  await expect(page.getByTestId('card-get-started')).toContainText('1 of 6 done');
-  await page.reload();
-  await waitCards(page);
-  await expect(page.getByTestId('card-get-started')).toContainText('1 of 6 done');
+  // the first stage is next and has the only button; it opens the Add device dialog
+  const setup = page.getByTestId('board-setup');
+  await expect(setup.locator('li')).toHaveCount(4);
+  await expect(setup.locator('[data-state="next"]')).toHaveAttribute('data-stage', 'connect');
+  await expect(setup.getByRole('link')).toHaveCount(1);
+  await setup.getByRole('link', { name: 'Register a device' }).click();
+  await expect(page).toHaveURL(/\/entities\/devices/);
+  await expect(page.locator('mat-dialog-container').last()).toBeVisible();
 });
 
-test('Home page with data: device counts, active filter and the device table', async ({ page }) => {
+test('Home page with data: ranked queue, share of devices, setup progress and screens', async ({ page }) => {
   const api = await Api.login(admin.email, admin.password);
-  await api.post('/api/device', { name: `m8-device-a-${tag}`, type: 'default' });
+  const quiet = await api.post('/api/device', { name: `m8-device-a-${tag}`, type: 'default' });
   await api.post('/api/device', { name: `m8-device-b-${tag}`, type: 'default' });
-  await api.dispose();
+  for (const severity of ['WARNING', 'CRITICAL']) {
+    await api.post('/api/alarm', { originator: quiet.id, type: `${severity} ${tag}`, severity, acknowledged: false, cleared: false });
+  }
+  const dash = await api.post('/api/dashboard', { title: `m8-screen-${tag}`, configuration: {} });
+  await api.get(`/api/user/dashboards/${dash.id.id}/STAR`);
   await uiLogin(page, admin.email, admin.password);
-  await waitCards(page);
-  const devices = page.getByTestId('card-devices');
-  await expect(devices.locator('.tvt-count')).toHaveText('2');
-  await expect(devices.locator('table tr[mat-row], table tr.mat-mdc-row')).toHaveCount(2);
-  await expect(devices).toContainText(`m8-device-a-${tag}`);
-  await devices.getByRole('button', { name: /Active\s+0/ }).click();
-  await expect(devices).toContainText('No devices in this state.');
-  // marks are kept per browser (tvt_m8_home_skipped): a new browser context sees only what the data proves
-  await expect(page.getByTestId('card-get-started')).toContainText('1 of 6 done');
-  await expect(page.getByTestId('card-usage')).toContainText('Devices');
+  await sectionsLoaded(page);
+  await expect(page.getByTestId('board-headline')).toHaveText('4 things need a look');
+  await expect(page.getByTestId('board-reporting')).toHaveText('0 of 2 devices are sending data');
+  const rows = page.getByTestId('board-queue').locator('li');
+  await expect(rows).toHaveCount(4);
+  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-urgency')))).toEqual(['CRITICAL', 'QUIET', 'QUIET', 'WARNING']);
+  await expect(rows.nth(1)).toContainText(`m8-device-a-${tag}`);
+  await expect(page.getByTestId('board-setup').locator('[data-stage="show"]')).toHaveAttribute('data-state', 'done');
+  await expect(page.getByTestId('board-screens').getByRole('link', { name: `m8-screen-${tag}` })).toHaveAttribute('href', `/dashboards/${dash.id.id}`);
+  await rows.nth(1).getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`/entities/devices/(all/)?${quiet.id.id}`));
+  await api.dispose();
+});
+
+test('Home page: a part that fails says so and can be loaded again', async ({ page }) => {
+  let broken = true;
+  await page.route('**/api/user/dashboards', (r) => broken ? r.fulfill({ status: 500, body: '{}' }) : r.continue());
+  await uiLogin(page, admin.email, admin.password);
+  const screens = page.getByTestId('board-screens');
+  await expect(screens.getByTestId('section-error')).toContainText('This part could not be loaded.');
+  await expect(page.getByTestId('board-headline')).toBeVisible();
+  broken = false;
+  await screens.getByRole('button', { name: 'Try again' }).click();
+  await expect(screens.getByTestId('section-error')).toHaveCount(0);
+  await expect(screens).toContainText(`m8-screen-${tag}`);
+});
+
+test('a browser set to Tamil still gets English until the user chooses Tamil', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'ta-IN' });
+  const page = await context.newPage();
+  await uiLogin(page, admin.email, admin.password);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await expect(page.getByTestId('board-queue')).toContainText('Look at these first');
+  await context.close();
 });
 
 test('language switch: Tamil is chosen in the profile and persists for the user', async ({ page }) => {
@@ -109,7 +129,7 @@ test('language switch: Tamil is chosen in the profile and persists for the user'
   await page.evaluate(() => localStorage.clear());
   await uiLogin(page, admin.email, admin.password);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ta-IN');
-  await expect(page.locator('tb-side-menu')).toContainText('முகப்பு');
+  await expect(page.locator('tvt-nav')).toContainText('முகப்பு');
 });
 
 test('Tamil walk: no raw keys, no English leftovers, nothing clipped', async ({ page }) => {
@@ -118,6 +138,8 @@ test('Tamil walk: no raw keys, no English leftovers, nothing clipped', async ({ 
   for (const step of WALK) {
     await page.goto(step.path);
     await step.ready(page);
+    // the page shows English until the Tamil file has arrived
+    await expect(page.locator('tvt-nav')).toContainText('முகப்பு');
     await page.waitForTimeout(500);
     all.push(...await localeFindings(page, step.name));
   }
@@ -137,14 +159,13 @@ test('Tamil walk: no raw keys, no English leftovers, nothing clipped', async ({ 
   expect(all, report(all)).toEqual([]);
 });
 
-test('Tamil Home: greeting, cards and dates in Tamil', async ({ page }) => {
+test('Tamil Home: headline, setup path and time in Tamil', async ({ page }) => {
   await uiLogin(page, admin.email, admin.password);
-  await waitCards(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/வணக்கம், E2E/);
-  const date = await page.locator('.tvt-home-date').innerText();
-  expect(hasTamil(date), `date in Tamil: ${date}`).toBeTruthy();
-  await expect(page.getByTestId('card-get-started')).toContainText('6-இல் 1 முடிந்தது');
-  await expect(page.getByTestId('card-dashboards')).toContainText('நீங்கள் இன்னும் எந்த டாஷ்போர்டையும் திறக்கவில்லை.');
+  await sectionsLoaded(page);
+  await expect(page.getByTestId('board-headline')).toHaveText('4 விஷயங்களைக் கவனிக்க வேண்டும்');
+  await expect(page.getByTestId('board-setup')).toContainText('அடுத்து இதைச் செய்யவும்');
+  const readAt = await page.locator('.tvt-read-at').innerText();
+  expect(hasTamil(readAt), `time line in Tamil: ${readAt}`).toBeTruthy();
 });
 
 test.afterAll(async () => {

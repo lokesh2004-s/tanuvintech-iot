@@ -232,7 +232,7 @@ test('settings: only the Home tab; a home dashboard replaces the Home page (L037
   await page.goto('/settings');
   await page.waitForURL(/\/settings\/home/);
   for (const out of ['Repository', 'Auto-commit', 'AI models', 'Mail server', 'Trendz']) {
-    await expect(page.locator('tb-side-menu, tb-router-tabs').getByText(out)).toHaveCount(0);
+    await expect(page.locator('tvt-nav, tb-router-tabs').getByText(out)).toHaveCount(0);
   }
   const input = page.locator('tb-dashboard-autocomplete input');
   await input.click();
@@ -246,6 +246,25 @@ test('settings: only the Home tab; a home dashboard replaces the Home page (L037
   await api.post('/api/tenant/dashboard/home/info', { dashboardId: null, hideDashboardToolbar: true });
   await page.goto('/home');
   await expect(page.getByTestId('tvt-home')).toBeVisible();
+});
+
+test('system administrator: own Home page with server load, counts and newest tenants', async ({ page }) => {
+  const s = sysadmin();
+  await uiLogin(page, s.email, s.password);
+  await page.goto('/home');
+  const home = page.getByTestId('tvt-system-home');
+  await expect(home).toBeVisible();
+  await expect(home.getByTestId('section-loading')).toHaveCount(0);
+  await expect(home.getByTestId('section-error')).toHaveCount(0);
+  await expect(home.getByTestId('system-server')).toContainText(/Memory\s*\d+%/);
+  await expect(home.getByTestId('system-counts')).toContainText('Tenant profiles');
+  await expect(home.getByTestId('system-messages').locator('.tvt-days span')).toHaveCount(30);
+  await expect(page.locator('body')).not.toContainText(/thingsboard|community grant|switch to pe/i);
+  await home.getByTestId('system-tenants').locator('li a').first().click();
+  await page.waitForURL(/\/tenants\/[0-9a-f-]{36}/);
+  await page.goto('/home');
+  await home.getByRole('link', { name: 'Add a tenant' }).click();
+  await expect(dialog(page)).toContainText('Add tenant');
 });
 
 test('editors offer no version control (D9)', async ({ page }) => {
@@ -279,6 +298,46 @@ test('two-factor settings offer authenticator apps only (L029)', async ({ page }
   });
   expect(refused.status(), 'the server refuses SMS').toBe(400);
   await sys.dispose();
+});
+
+test('top menu and card lists: keyboard, sorting, selection, table switch', async ({ page }) => {
+  await uiLogin(page, admin.email, admin.password);
+  const area = page.locator('tvt-nav button.tvt-area').filter({ hasText: 'Equipment' });
+  await area.focus();
+  await page.keyboard.press('Enter');
+  await expect(area).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(area).toHaveAttribute('aria-expanded', 'false');
+  await area.click();
+  await page.locator('tvt-nav .tvt-panel a').filter({ hasText: 'Devices' }).click();
+  await page.waitForURL(/\/entities\/devices/);
+  await expect(page.locator('tvt-nav .tvt-panel')).toHaveCount(0);
+  await expect(area).toHaveClass(/active/);
+
+  const cards = page.locator('tb-entities-table .tvt-cards');
+  await expect(cards).toBeVisible();
+  const card = tableRow(page, deviceName);
+  await expect(card.locator('.mat-column-deviceProfileName')).toHaveText('default');
+  await expect(card.locator('.mat-column-deviceProfileName')).toHaveAttribute('data-label', 'Device profile');
+  await page.locator('mat-header-cell.mat-column-name').click();
+  await expect(page.locator('mat-header-cell.mat-column-name')).toHaveAttribute('aria-sort', 'ascending');
+  await card.locator('mat-checkbox').click();
+  await expect(page.getByText('1 device selected')).toBeVisible();
+  await card.locator('mat-checkbox').click();
+
+  await page.getByRole('button', { name: 'Show as table' }).click();
+  await expect(cards).toHaveCount(0);
+  await page.reload();
+  await expect(tableRow(page, deviceName)).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show as cards' }).click();
+  await expect(cards).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('button#main').click();
+  await page.locator('tvt-nav .tvt-stacked a').filter({ hasText: 'Assets' }).click();
+  await page.waitForURL(/\/entities\/assets/);
+  await expect(page.locator('tvt-nav')).toBeHidden();
 });
 
 test('user menu: account and log out (L046)', async ({ page }) => {

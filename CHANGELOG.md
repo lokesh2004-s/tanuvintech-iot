@@ -2,6 +2,53 @@
 
 All notable changes to the Tanuvintech IoT Platform. One entry per milestone (docs/ARCHITECTURE.md §11).
 
+## New design for every page (2026-12-26)
+
+### Changed
+
+- Navigation: a navy bar on top instead of the CE side menu. The pages are sorted into areas (Home, Monitor, Equipment,
+  People, Automation, Manage), each opening a drop-down; phones have them in a drawer. Pages and rights are the same.
+  Notifications and account sit in the same bar.
+- Lists of devices, customers, dashboards and so on are shown as cards. A button switches to the table; the browser
+  remembers the choice. Logs, alarms and other lists without a details view stay tables.
+- Details open over the whole page with their tabs as a list on the left. Add forms open as a sheet on the right.
+  Input fields are white boxes with a line around them.
+- Sign-in pages show an illustration beside the form (above it on phones).
+- The page is white; tables and lists are one card with a line between the rows. Dialogs and details have a light header without a colour bar.
+- The system administrator has an own Home page too (docs/HOME.md): server load, what is on the server, messages of the
+  last 30 days, newest tenants, optional features.
+
+### Fixed
+
+- In Tamil some labels (device filter, items per page) could stay English on the first page opened.
+
+### Removed
+
+- The CE side-menu components and the three CE home dashboards (JSON). With the system administrator's dashboard went its
+  upstream parts: the release and Community Grant card, the list of paid functions, the documentation links and the QR code
+  of the upstream mobile app. A home dashboard chosen in Settings still replaces the Home page.
+
+## Own Home page, no Cloud-style API paths (2026-12-24)
+
+### Changed
+
+- The Home page is a new design, the attention board (docs/HOME.md): one queue of alarms and devices that send no data,
+  a setup path and your screens. It replaces the card page of M8, whose layout followed the reference tenant.
+- The UI is in English until a user chooses another language in the profile. It used to follow the browser's language.
+
+### Fixed
+
+- The Add device and Add dashboard buttons of Home opened a page with the error "Invalid UUID string: all". They now open
+  the add dialog.
+
+### Removed
+
+- Seven API aliases that copied paths of the reference: `/api/deviceInfos/all`, `/api/assetInfos/all`,
+  `/api/customerInfos/all`, `/api/userInfos/all`, `/api/dashboards/all`, `/api/customer/info/{id}` and
+  `/api/user/info/{id}`. Nothing in the UI or the mobile app used them. Use `/api/tenant/deviceInfos`,
+  `/api/tenant/assetInfos`, `/api/customers`, `/api/users`, `/api/tenant/dashboards`, `/api/customer/{id}` and
+  `/api/user/{id}`.
+
 ## Upstream name and logo in pictures (2026-12-13)
 
 ### Fixed

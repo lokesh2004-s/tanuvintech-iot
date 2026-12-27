@@ -1443,12 +1443,8 @@
     "@napi-rs/nice-win32-ia32-msvc" "1.1.1"
     "@napi-rs/nice-win32-x64-msvc" "1.1.1"
 
-"@nghedgehog/core@^0.0.4":
-  version "0.0.4"
-  resolved "https://registry.yarnpkg.com/@nghedgehog/core/-/core-0.0.4.tgz#4e3231847d0dac557a2e2dbdf1e3a52b106dd57c"
-  integrity sha512-5yl2ji0nBG/J8cI57ewxgE5Fl2pCXKL+QOCKUghvbfIgRZJ0sSA4TMQtt57x3/U6ymFoVHFw4vEPe3Vk2DABIg==
-  dependencies:
-    tslib "^2.3.0"
+"@nghedgehog/core@^0.0.4", "@nghedgehog/core@file:./vendor/resize-observable":
+  version "0.0.4-tanuvintech.1"
 
 "@ngrx/effects@^20.1.0":
   version "20.1.0"

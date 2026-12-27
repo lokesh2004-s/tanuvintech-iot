@@ -252,7 +252,8 @@ paths:
       tags: [asset]
       summary: "GET /api/assetInfos/all"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/entities/assets/all"]
       x-evidence: ["ev_62a4f053156d883b","ev_909dce565837ad23"]
       parameters:
@@ -509,7 +510,8 @@ paths:
       tags: [customer]
       summary: "GET /api/customer/info/{id}"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/customers/all"]
       x-evidence: ["ev_909dce565837ad23"]
       parameters:
@@ -527,7 +529,8 @@ paths:
       tags: [customer]
       summary: "GET /api/customerInfos/all"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/customers/all"]
       x-evidence: ["ev_3449161ca885ed82","ev_909dce565837ad23"]
       parameters:
@@ -629,7 +632,8 @@ paths:
       tags: [dashboard]
       summary: "GET /api/dashboards/all"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/dashboards/all","/dashboards/all/{id}"]
       x-evidence: ["ev_bc4cc018415ceab0","ev_0d6c14ec07e74abc","ev_de32e3ca9feffcc5","ev_d52e584c743463f4"]
       parameters:
@@ -798,7 +802,8 @@ paths:
       tags: [device]
       summary: "GET /api/deviceInfos/all"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/entities/devices/all"]
       x-evidence: ["ev_54d904cf6d7ad5cb","ev_5e3075196a33e35a","ev_f47f9b48b988273e","ev_146bc4f15fe64056"]
       parameters:
@@ -1542,7 +1547,8 @@ paths:
       tags: [user]
       summary: "GET /api/user/info/{id}"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/users/all"]
       x-evidence: ["ev_909dce565837ad23"]
       parameters:
@@ -1613,7 +1619,8 @@ paths:
       tags: [user]
       summary: "GET /api/userInfos/all"
       x-provenance: observed
-      x-tvt-served: true
+      x-tvt-served: false
+      x-tvt-reason: "not provided: use the CE lists of the caller's own scope"
       x-seen-on: ["/users/all"]
       x-evidence: ["ev_3d527ab205f5bfd2","ev_909dce565837ad23"]
       parameters:

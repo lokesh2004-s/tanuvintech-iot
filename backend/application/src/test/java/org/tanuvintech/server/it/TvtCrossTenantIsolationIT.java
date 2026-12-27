@@ -517,6 +517,17 @@ public class TvtCrossTenantIsolationIT extends TvtIntegrationTestBase {
 
             int unassign = send(HttpMethod.DELETE, "/api/customer/device/" + d, null, a.token(), null).andReturn().getResponse().getStatus();
             extra("Unassign victim device from its customer as " + a.name(), DENIED.contains(unassign), unassign);
+
+            // The CE lists that the UI and API clients use for devices, assets, customers, users and dashboards.
+            Map<String, String> markers = a.sameTenant() ? customerMarkers : tenantMarkers;
+            for (String url : List.of("/api/tenant/deviceInfos", "/api/tenant/assetInfos", "/api/tenant/dashboards", "/api/customers", "/api/users",
+                    "/api/customer/" + customerId.getId() + "/deviceInfos", "/api/customer/" + customerId.getId() + "/assetInfos",
+                    "/api/customer/" + customerId.getId() + "/dashboards", "/api/customer/" + customerId.getId() + "/users")) {
+                var resp = send(HttpMethod.GET, url + "?" + PAGE, null, a.token(), null).andReturn().getResponse();
+                boolean clean = findLeak(resp.getContentAsString(), markers, url) == null;
+                extra("GET " + url.replace(customerId.getId().toString(), "{victim customer}") + " as " + a.name(),
+                        clean && (resp.getStatus() == 200 || DENIED.contains(resp.getStatus())), resp.getStatus());
+            }
         }
 
         // Tenant id in a create body is ignored: the entity lands in the caller's own tenant.

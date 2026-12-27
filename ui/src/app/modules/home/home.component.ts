@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech: Tanuvintech logo.
-import { TVT_BRAND } from '@app/tvt/brand';
+// Modified by Tanuvintech: the logo is drawn by <tvt-nav>.
 import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { skip, startWith, Subject } from 'rxjs';
 import { Store } from '@ngrx/store';
@@ -38,10 +37,8 @@ export class HomeComponent extends PageComponent implements AfterViewInit, OnIni
   activeComponent: any;
   searchableComponent: ISearchableComponent;
 
-  sidenavMode: 'over' | 'push' | 'side' = 'side';
-  sidenavOpened = true;
-
-  logo = TVT_BRAND.logoTitle;
+  /** Wide screens have the menu on top, small ones in a drawer. */
+  topMenu = true;
 
   @ViewChild('sidenav')
   sidenav: MatSidenav;
@@ -69,24 +66,15 @@ export class HomeComponent extends PageComponent implements AfterViewInit, OnIni
   }
 
   ngOnInit() {
-
-    const isGtSm = this.breakpointObserver.isMatched(MediaBreakpoints['gt-sm']);
-    this.sidenavMode = isGtSm ? 'side' : 'over';
-    this.sidenavOpened = isGtSm;
-
     this.breakpointObserver
       .observe(MediaBreakpoints['gt-sm'])
       .pipe(takeUntil(this.destroy$))
       .subscribe((state: BreakpointState) => {
-          if (state.matches) {
-            this.sidenavMode = 'side';
-            this.sidenavOpened = true;
-          } else {
-            this.sidenavMode = 'over';
-            this.sidenavOpened = false;
-          }
+        this.topMenu = state.matches;
+        if (state.matches) {
+          this.sidenav?.close();
         }
-      );
+      });
   }
 
   ngOnDestroy() {
@@ -105,9 +93,7 @@ export class HomeComponent extends PageComponent implements AfterViewInit, OnIni
   }
 
   sidenavClicked() {
-    if (this.sidenavMode === 'over') {
-      this.sidenav.toggle();
-    }
+    this.sidenav.close();
   }
 
   toggleFullscreen() {

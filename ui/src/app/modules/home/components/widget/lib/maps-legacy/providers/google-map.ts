@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech 2026: no shared upstream Google key; the widget's key, then the operator's, else OpenStreetMap.
+// Modified by Tanuvintech 2026: no shared upstream Google key; the widget's key, then the operator's, else OpenStreetMap
+// (from the operator's tile server when set).
 import L from 'leaflet';
-import { tvtMapKey } from '@app/tvt/map-keys';
+import { tvtMapKey, tvtTileLayer } from '@app/tvt/map-keys';
 import LeafletMap from '../leaflet-map';
 import { DEFAULT_ZOOM_LEVEL, WidgetUnitedMapSettings } from '../map-models';
 import 'leaflet.gridlayer.googlemutant';
@@ -28,7 +29,7 @@ export class GoogleMap extends LeafletMap {
           doubleClickZoom: !this.options.disableDoubleClickZooming,
           zoomControl: !this.options.disableZoomControl
         }).setView(options?.parsedDefaultCenterPosition, options?.defaultZoomLevel || DEFAULT_ZOOM_LEVEL);
-        L.tileLayer.provider('OpenStreetMap.Mapnik').addTo(osm);
+        tvtTileLayer(ctx.http, 'OpenStreetMap.Mapnik').subscribe(layer => layer.addTo(osm));
         super.setMap(osm);
         return;
       }

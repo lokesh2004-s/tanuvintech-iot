@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Tanuvintech: showTvtHome for tenant administrators and customer users (M8).
+// Modified by Tanuvintech: showTvtHome and showSystemHome select the Tanuvintech Home pages (docs/HOME.md).
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MenuService } from '@core/services/menu.service';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
@@ -30,6 +30,8 @@ export class HomeLinksComponent implements OnInit {
 
   showTvtHome = [Authority.TENANT_ADMIN, Authority.CUSTOMER_USER].includes(getCurrentAuthUser(this.store)?.authority);
 
+  showSystemHome = getCurrentAuthUser(this.store)?.authority === Authority.SYS_ADMIN;
+
   constructor(private menuService: MenuService,
               public breakpointObserver: BreakpointObserver,
               private cd: ChangeDetectorRef,
@@ -38,7 +40,7 @@ export class HomeLinksComponent implements OnInit {
   }
 
   ngOnInit() {
-    if (!this.homeDashboard && !this.showTvtHome) {
+    if (!this.homeDashboard && !this.showTvtHome && !this.showSystemHome) {
       this.updateColumnCount();
       this.breakpointObserver
         .observe([MediaBreakpoints.lg, MediaBreakpoints['gt-lg']])

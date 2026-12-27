@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: Copyright The Thingsboard Authors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Tanuvintech 2026: <tvt-nav> replaces the side-menu components.
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { HomeRoutingModule } from './home-routing.module';
 import { HomeComponent } from './home.component';
 import { SharedModule } from '@app/shared/shared.module';
-import { MenuLinkComponent } from '@modules/home/menu/menu-link.component';
-import { MenuToggleComponent } from '@modules/home/menu/menu-toggle.component';
-import { SideMenuComponent } from '@modules/home/menu/side-menu.component';
+import { TvtNavComponent } from '@app/tvt/nav/tvt-nav.component';
 import { GithubBadgeComponent } from '@home/components/github-badge/github-badge.component';
 import { NotificationBellComponent } from '@home/components/notification/notification-bell.component';
 import { ShowNotificationPopoverComponent } from '@home/components/notification/show-notification-popover.component';
@@ -17,9 +16,7 @@ import { ShowNotificationPopoverComponent } from '@home/components/notification/
   declarations:
     [
       HomeComponent,
-      MenuLinkComponent,
-      MenuToggleComponent,
-      SideMenuComponent,
+      TvtNavComponent,
       GithubBadgeComponent,
       NotificationBellComponent,
       ShowNotificationPopoverComponent

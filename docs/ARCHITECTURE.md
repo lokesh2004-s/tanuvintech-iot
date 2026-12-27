@@ -192,13 +192,12 @@ LEDGER `tvt_m4_sizing_revised` and `tvt_m1_backup_disk`.
 
 - **Fork base:** `ui/` is ui-ngx at the CE tag matching the backend. Its LICENSE and NOTICE are kept. A `ui/PROVENANCE.md` table lists every changed CE file.
 - **New code** goes under `ui/src/app/tvt/`, with Tanuvintech headers. Changed CE files get a `// Modified by Tanuvintech: <reason>` comment.
-- **Rebuilt screens** (from observed behaviour, using CE components):
-  - The alarm-rules tab and dialog, with the condition and argument-filter editors
-  - The calculated-field dialog where CE differs
-  - The Home page cards
-  - The emulator page (DECIDE)
-
-  Every rebuilt screen links to its LEDGER obligation ids.
+- **Screens** (as built; checked against CE 4.3.1.9 on 2026-12-24):
+  - The menu, the entity screens, the alarm-rule and calculated-field dialogs are CE's own components, trimmed by
+    `tvt/features.ts`.
+  - The Home page is Tanuvintech's own design (docs/HOME.md). The M8 version followed the reference's card layout and
+    was replaced on 2026-12-24.
+  - The emulator page was not built.
 - **Branding:**
   - The name "Tanuvintech", logo, favicon and colours are set in one theme file plus `assets/`.
   - The "Powered by" footer is removed.

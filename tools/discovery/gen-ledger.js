@@ -14,6 +14,10 @@ OUT_PREFIX.push(/^\/api\/(secret|noauth\/signup|signup|selfRegistration|noauth\/
 // M3 applied D3 (OTA OUT), D10 (white labeling OUT), D11 (Tenant -> Customer only, no owner/groups) and N30 (OAuth 2.0 OUT, SECURITY.md).
 OUT_PREFIX.push(/^\/api\/(oauth2|otaPackage)/, /^\/api\/ownerInfo/, /^\/api\/whiteLabel/);
 
+// 2026-12-24: the "all" lists and two info paths of the reference are not provided; clients use the CE endpoints (tvt_m3_info_endpoints).
+const NOT_PROVIDED = /^\/api\/((asset|customer|device|user)Infos\/all|dashboards\/all|(customer|user)\/info\/\{id\})$/;
+OUT_PREFIX.push(NOT_PROVIDED);
+
 const DECIDE_PREFIX = [];
 const scopeOf = p => OUT_PREFIX.some(r => r.test(p)) ? 'OUT' : DECIDE_PREFIX.some(r => r.test(p)) ? 'DECIDE' : 'IN';
 
@@ -103,21 +107,20 @@ const F6 = 'tests/e2e/specs/f6-customer-user.spec.ts';
 const m3 = t => ['closed (M3)', ENT_IT + '#' + t];
 Object.assign(CLOSED, {
   'POST /api/asset': m3('devicesProfilesAndAssets'), 'GET /api/asset/info/{id}': m3('devicesProfilesAndAssets'),
-  'GET /api/assetInfos/all': m3('devicesProfilesAndAssets'), 'GET /api/assetProfileInfo/{id}': m3('devicesProfilesAndAssets'),
+  'GET /api/assetProfileInfo/{id}': m3('devicesProfilesAndAssets'),
   'GET /api/assetProfileInfo/default': m3('devicesProfilesAndAssets'),
-  'POST /api/customer': m3('customersAndUsers'), 'GET /api/customer/info/{id}': m3('customersAndUsers'), 'GET /api/customerInfos/all': m3('customersAndUsers'),
+  'POST /api/customer': m3('customersAndUsers'),
   'POST /api/device': m3('generatedTokenIsHashedAtRestAndShownOnlyToItsCreator'),
   'GET /api/device-connectivity/{id}': m3('tokenIsShownOnceUntilAcknowledged'),
   'POST /api/device-with-credentials': m3('deviceWithCredentialsHashesTheChosenToken'),
   'GET /api/device/{id}/credentials': m3('generatedTokenIsHashedAtRestAndShownOnlyToItsCreator'),
-  'GET /api/device/info/{id}': m3('devicesProfilesAndAssets'), 'GET /api/deviceInfos/all': m3('devicesProfilesAndAssets'),
+  'GET /api/device/info/{id}': m3('devicesProfilesAndAssets'),
   'POST /api/deviceProfile': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfile/{id}': m3('devicesProfilesAndAssets'),
   'GET /api/deviceProfileInfo/{id}': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfileInfo/default': m3('devicesProfilesAndAssets'),
   'GET /api/deviceProfileInfos': m3('devicesProfilesAndAssets'), 'GET /api/deviceProfiles': m3('devicesProfilesAndAssets'),
   'GET /api/relations/info': m3('relationsAndAttributes'), '/api/relation': m3('relationsAndAttributes'),
   'POST /api/user': m3('customersAndUsers'), 'GET /api/user/{id}': m3('customersAndUsers'),
-  'GET /api/user/{id}/activationLinkInfo': m3('customersAndUsers'), 'GET /api/user/info/{id}': m3('customersAndUsers'),
-  'GET /api/userInfos/all': m3('customersAndUsers'),
+  'GET /api/user/{id}/activationLinkInfo': m3('customersAndUsers'),
   'Customer': m3('customersAndUsers'), 'User (TENANT_ADMIN, CUSTOMER_USER)': m3('customersAndUsers'), 'Device': m3('devicesProfilesAndAssets'),
   'Device credentials (access token)': ['closed (M3)', ENT_IT + ' (hashed at rest, shown once, migration, provisioning)'],
   'Device profile': m3('devicesProfilesAndAssets'), 'Asset': m3('devicesProfilesAndAssets'), 'Asset profile': m3('devicesProfilesAndAssets'),
@@ -244,20 +247,19 @@ Object.assign(NOTES_M6, {
   'Calculated field dialog + argument popover': 'M7: CE 4.3 dialog; differences from the reference in FLOWS.md F4',
   'Alarm rule dialog + condition + argument filter editors': 'M7: CE 4.3 editors; differences from the reference in FLOWS.md F3',
 });
-// M8: Tamil locale, branding pass 2 and the Tanuvintech Home page (D: designed from N1, not a copy of the reference page).
+// M8: Tamil locale, branding pass 2 and the Tanuvintech Home page (own design since 2026-12-24, docs/HOME.md).
 const M8_TA = 'tests/e2e/specs/m8-tamil.spec.ts';
 const M8_BRAND = 'tests/e2e/specs/m8-brand-runtime.spec.ts';
 const M8_UNIT = 'ui/src/app/tvt/home/tvt-home-core.test.mjs';
 Object.assign(CLOSED, {
-  'N1 Home (/home)': ['closed (M8)', M8_TA + ' (cards, empty and loaded states, English and Tamil); ' + M8_UNIT],
+  'N1 Home (/home)': ['closed (M8)', M8_TA + ' (empty and loaded states, English and Tamil); ' + M8_UNIT],
   'GET /api/dashboard/home': ['closed (M8)', M8_TA + ' (no home dashboard: the Tanuvintech Home page is shown)'],
-  'GET /api/user/dashboards': ['closed (M8)', M8_TA + ' (Dashboards card, last viewed and starred)'],
+  'GET /api/user/dashboards': ['closed (M8)', M8_TA + ' (the "Your screens" list, starred and recent)'],
 });
 Object.assign(NOTES_M6, {
-  'N1 Home (/home)': 'M8: cards Alarms, Dashboards, Devices, Activity, Get started, Notifications, Quick links, Usage; AI prompt, IoT Hub, mobile app, billing and Customize home left out (tvt_m8_home_skipped)',
-  'GET /api/user/settings/GETTING_STARTED': 'M8: Get started marks are kept in the browser (localStorage), not in user settings (tvt_m8_home_skipped)',
-  'GET /api/user/settings/QUICK_LINKS': 'M8: fixed quick links, not editable (tvt_m8_home_skipped)',
-  'GET /api/usage': 'M8: the Home Usage card counts entities with the list endpoints; /api/usage not used',
+  'N1 Home (/home)': 'Tanuvintech has a Home page of its own design, the attention board (docs/HOME.md). The M8 page followed the card layout of the reference and was replaced on 2026-12-24 (tvt_m8_home_skipped)',
+  'GET /api/user/settings/GETTING_STARTED': 'served by CE; not used by the Home page',
+  'GET /api/user/settings/QUICK_LINKS': 'served by CE; not used by the Home page',
 });
 // M9: operations and security hardening (audit log, API usage, metrics, rate limits, retention).
 const OPS_IT = 'backend/application/src/test/java/org/tanuvintech/server/it/TvtOpsSecurityIT.java';
@@ -281,7 +283,6 @@ const NOTES_M5 = ({
   'Advanced analytics bundle': 'no such bundle in the CE base',
   'Device Emulator': 'no such bundle in the CE base',
   'GET /api/dashboard/home': 'served by CE; a configured home dashboard replaces the Tanuvintech Home page (M8)',
-  'GET /api/dashboards/all': 'served by CE (tenant dashboards list); not exercised by an M5 test',
   'F5 Dashboard build (O) + public share (D)': 'public share designed, not observed (unk_edb4f1ce); see SECURITY.md §4b',
 });
 // M10: ledger closure. Every IN row ends as closed (test) or deferred (reason, owner decision); the generator fails otherwise.
@@ -307,7 +308,6 @@ Object.assign(CLOSED, {
   'User details drawer (7 tabs)': ['closed (M10)', M10_E2E + ' (every tab opens its content); ' + F6],
   'Settings tabs (Home, Mail server, Notifications, Repository, Auto-commit, AI models)': m10e('Home tab; the OUT tabs are gone'),
   'GET /api/resource/dashboard/system/gateways_dashboard.json': m10e('the Gateways page loads it'),
-  'GET /api/dashboards/all': m10('dashboardListVisitsAndHomeDashboard'),
   'GET /api/tenant/dashboard/home/info': ['closed (M10)', M10_IT + '#dashboardListVisitsAndHomeDashboard; ' + M10_E2E],
   'GET /api/user/dashboards/{id}/VISIT': m10('dashboardListVisitsAndHomeDashboard'),
   'POST /api/events/{entityType}/{id}': m10('eventsAreListedFilteredAndCleared'),
@@ -329,8 +329,8 @@ Object.assign(CLOSED, {
 });
 // Deferred: in scope, not built, listed for the owner with the reason and what covers the need today.
 const DEFERRED = {
-  'N17 Users (/users)': 'tenant-wide Users page not built: CE 4.3 has none and no flow (F1-F6) needs it. Today: Customers > Manage users per customer (F6 E2E), Tenants > Manage tenant admins, and GET /api/userInfos/all for the API (TvtEntitiesParityIT). Needs a new list page; owner decision (tvt_m3_users_page)',
-  'N45 Search / "Go to..." combobox': 'global command palette not built: CE 4.3 has none (only the search field of each table) and no flow (F1-F6) needs it. Today: side menu plus the search field of every table. Needs a new component; owner decision (tvt_m10_goto_search)',
+  'N17 Users (/users)': 'tenant-wide Users page not built: CE 4.3 has none and no flow (F1-F6) needs it. Today: Customers > Manage users per customer (F6 E2E), Tenants > Manage tenant admins, and GET /api/users for the API (TvtEntitiesParityIT). Needs a new list page; owner decision (tvt_m3_users_page)',
+  'N45 Search / "Go to..." combobox': 'global command palette not built: CE 4.3 has none (only the search field of each table) and no flow (F1-F6) needs it. Today: top menu plus the search field of every table. Needs a new component; owner decision (tvt_m10_goto_search)',
   'GPIO widgets': 'owner decision: in the CE base but hidden by tvt.widgets.excluded-bundles; removing "gpio_widgets" from that list turns them on',
   'Files': 'owner decision: no such bundle in the CE base, so it would be new work; files can be uploaded under Resources > Files',
 };
@@ -347,11 +347,10 @@ const NOTES_M10 = {
   'Asset details drawer (9 tabs)': 'M10: the Version control tab is left out (D9)',
   'Customer details drawer (9 tabs, Hierarchy)': 'M10: no Hierarchy tab or button (D11: Tenant -> Customer only) and no Version control tab (D9)',
   'User details drawer (7 tabs)': '5 of the 6 tabs of CE 4.3; API keys are not provided (docs/SECURITY.md section 7)',
-  'GET /api/dashboards/all': 'M10: alias over the CE list of the caller\'s own scope, like the other /all endpoints (tvt_m3_info_endpoints)',
   '/api/uiSettings/helpBaseUrl': 'M10: the default is /assets; it was the upstream GitHub address (tvt_m10_help_url)',
 };
 // Notes written before a row was finished; M10 closes the rows, so these would mislead.
-const STALE = new Set(['N29 Two-factor authentication (/security-settings/2fa)', 'GET /api/dashboards/all', 'GET /api/permissions/allowedPermissions',
+const STALE = new Set(['N29 Two-factor authentication (/security-settings/2fa)', 'GET /api/permissions/allowedPermissions',
   'Device details drawer (10 tabs)', 'Customer details drawer (9 tabs, Hierarchy)', 'User details drawer (7 tabs)', 'N17 Users (/users)', 'GPIO widgets', 'Files']);
 // Backend parts done; the screen or the rest of the obligation stays open.
 const NOTES = {
@@ -429,12 +428,12 @@ const unknowns = [
   // Found in M7 (designed, not observed).
   ['tvt_m7_cf_types', 'low', 'CE 4.3 has seven calculated-field types. ARCHITECTURE.md §4 scopes calc-fields to Simple and Script; Alarm (alarm rules) is the third type kept. Geofencing, Propagation, Related entities aggregation and Time series data aggregation are not offered and are refused on save (400). Owner decision if any of them should be IN.', 'TvtCalculatedFieldScope.java; ' + CF_IT + '#outOfScopeTypesAndInvalidBodiesAreRefused; ui/src/app/tvt/features.ts'],
   ['tvt_m7_dialogs_vs_reference', 'low', 'The calculated-field and alarm-rule dialogs are the CE 4.3 components. Every label observed on the reference (bundle-07/08: Create new calculated field, argument pop-up fields, Process right away, Use latest timestamp; Create new alarm rule, Trigger conditions, Active all the time, Clear condition, Advanced settings, Argument filters) exists in them. Not compared: field order, the entity picker (the reference shows Entity type + Device profile, CE a combined entity selector), Add from IoT Hub (hidden, IoT Hub OUT), and the four out-of-scope calculated-field types (hidden).', 'FLOWS.md F3, F4; ' + F4 + '; ' + AR_E2E],
-  ['tvt_m3_info_endpoints', 'medium', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all and /user/info/{id}, which the CE 4.3 base does not have. M3 adds them as aliases over the CE lists of the caller\'s own scope (tenant, or a customer user\'s customer; D11) returning the CE models: no owner-name or entity-group fields. Response shapes beyond those were not compared with the reference.', 'TvtEntityInfoController.java; TvtEntitiesParityIT#devicesProfilesAndAssets, #customersAndUsers'],
+  ['tvt_m3_info_endpoints', 'low', 'The reference calls GET /api/deviceInfos/all, /assetInfos/all, /customerInfos/all, /customer/info/{id}, /userInfos/all, /user/info/{id} and /dashboards/all, which the CE 4.3 base does not have. M3 and M10 added them as aliases; nothing in the UI or the mobile app called them. They were removed on 2026-12-24, so that the API is the CE API plus our own paths. API clients use /api/tenant/deviceInfos, /api/tenant/assetInfos, /api/tenant/dashboards, /api/customers and /api/users, or the /api/customer/{id}/... lists.', 'TvtEntitiesParityIT; TvtLedgerClosureIT; TvtCrossTenantIsolationIT (extra probes)'],
   // Found in M8 (designed, not observed).
-  ['tvt_m8_ta_review', 'high', 'All ta_IN strings (4,505 keys) are machine drafts and NOT reviewed. The UI must not present them as reviewed; the owner (a Tamil reader) or a translator reviews them with docs/i18n/ta_IN-review.tsv.', 'docs/i18n/ta_IN-review.md; tools/i18n/ta-in-check.mjs (CI missing-key check)'],
+  ['tvt_m8_ta_review', 'high', 'All ta_IN strings (4,500 keys) are machine drafts and NOT reviewed. The UI must not present them as reviewed; the owner (a Tamil reader) or a translator reviews them with docs/i18n/ta_IN-review.tsv.', 'docs/i18n/ta_IN-review.md; tools/i18n/ta-in-check.mjs (CI missing-key check)'],
   ['tvt_m8_ta_scope', 'medium', 'Which en_US keys need Tamil: ui/i18n/ta_IN.scope.json leaves out keys of OUT features (Edge, SCADA, PE, mobile app and others) and values that stay the same in Tamil (protocol, product and language names). Out-of-scope screens fall back to English.', 'ui/i18n/ta_IN.scope.json; tools/i18n/ta-in-check.mjs'],
-  ['tvt_m8_ta_phase2', 'low', 'Not translated in M8: widget settings help (src/assets/help/*), server-side mail templates and notification texts, rule-node descriptions from the server, and CE JSON home dashboards (sysadmin). They stay English.', 'docs/i18n/ta_IN-review.md'],
-  ['tvt_m8_home_skipped', 'low', 'Home cards on the reference that Tanuvintech leaves out: AI prompt, IoT Hub, Mobile app, billing / Upgrade, Customize home, the Usage card API-call toggle and limits. Get started marks are kept per browser (localStorage), not per user on the server. The Devices table shows Added (created time) because DeviceInfo has no last-activity field.', 'ui/src/app/tvt/home/'],
+  ['tvt_m8_ta_phase2', 'low', 'Not translated in M8: widget settings help (src/assets/help/*), server-side mail templates and notification texts, and rule-node descriptions from the server. They stay English.', 'docs/i18n/ta_IN-review.md'],
+  ['tvt_m8_home_skipped', 'low', 'The Home page of M8 followed the card layout observed on the reference. It was replaced on 2026-12-24 by the attention board, with a layout, contents and texts of its own (docs/HOME.md). Quiet devices show no last-seen time because DeviceInfo has no last-activity field.', 'ui/src/app/tvt/home/; docs/HOME.md'],
   ['tvt_m8_api_identifiers', 'low', 'Upstream names that are identifiers, not branding, remain in API responses: org.thingsboard.* Java class names (rule-node clazz), the service types TB-CORE, TB-RULE-ENGINE and TB-TRANSPORT, the SCADA XML namespace and upstream source links in the code-editor completions (widget and script editors). Renaming them would break the API and stored rule chains.', 'tests/e2e/specs/m8-brand-runtime.spec.ts (excluded explicitly); tools/brand-check/allowlist.txt'],
   ['tvt_m8_datepicker_locale', 'low', 'The Material date picker keeps MAT_DATE_LOCALE en-GB; dates and numbers in tables, cards and pipes follow the UI language (Tamil month and day names, Western digits).', 'ui/src/app/tvt/i18n/tvt-locale.ts'],
   ['tvt_m8_gateway_sync_off', 'medium', 'CE downloads the gateway widgets, the gateway extension module and the gateways dashboard from the upstream GitHub repository at start and every 24 h (DashboardSyncService), replacing the local copies and bringing back the upstream product name. Tanuvintech turns it off by default; gateway widget updates now come with Tanuvintech releases. Turning it on (TB_GATEWAY_DASHBOARD_SYNC_ENABLED=true) restores upstream texts.', 'backend/application/src/main/resources/thingsboard.yml; tests/e2e/specs/m8-brand-runtime.spec.ts'],
@@ -456,6 +455,8 @@ const unknowns = [
   ['tvt_m9_spring_cves', 'medium', 'Spring Framework 6.2.19 has CVE-2026-47884, CVE-2026-47890 and CVE-2026-47892 (rated critical by Trivy). The fix is only in 7.0.9, which needs Spring Boot 4 and does not fit CE 4.3.1.9. Not reachable: the server source uses no XsltView, no server-sent events with view fragments and no WebFlux functional endpoints. Check again when those are added or when CE moves to Spring 7.', 'SECURITY.md §8.2'],
   ['tvt_m9_image_cves', 'low', 'High and critical findings left in pinned upstream images after the M9 updates: the Go standard library in gosu (postgres and backup), busybox (postgres, Grafana), OpenSSL, tempo and openfga (Grafana, optional, loopback only) and the setuptools copy inside pip (certbot). None is reachable from outside. Re-scan and raise the pins at each release.', 'SECURITY.md §8.2'],
   ['tvt_m9_hugerte_dompurify', 'low', 'The HugeRTE editor bundles DOMPurify 3.4.14, affected by CVE-2026-144292 only with SAFE_FOR_TEMPLATES, which neither HugeRTE nor the shipped bundle sets. Update HugeRTE when a release carries a newer copy. A lockfile scan does not see this copy.', 'SECURITY.md §8.2'],
+  // Found in the licence review (2026-12-18, designed).
+  ['tvt_osm_tiles', 'medium', 'OpenStreetMap map layers load tiles from the public tile.openstreetmap.org unless TVT_MAP_TILE_URL names another tile server. Its usage policy does not allow heavy or commercial use and may block a busy site. Owner decision: pick a tile provider (self-hosted or paid) and its credit text before go-live. Esri, CARTO and Tencent layers are off until the owner lists the provider in TVT_MAP_EXTRA_PROVIDERS.', 'WIDGETS.md "Map tiles"; OPERATIONS.md §2.3'],
 ];
 
 // Done when no row in scope is left without a test or a reason.

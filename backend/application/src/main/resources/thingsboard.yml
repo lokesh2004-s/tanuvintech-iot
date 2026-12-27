@@ -2375,6 +2375,13 @@ tvt:
   map:
     google-api-key: "${TVT_MAP_GOOGLE_API_KEY:}"
     here-api-key: "${TVT_MAP_HERE_API_KEY:}"
+    # Tile server for OpenStreetMap layers (docs/WIDGETS.md "Map tiles"). Empty = the public tile.openstreetmap.org,
+    # which does not allow heavy or commercial use. https only, with {z}, {x} and {y}.
+    tile-url: "${TVT_MAP_TILE_URL:}"
+    # Credit shown on the map for TVT_MAP_TILE_URL (plain text). Empty = "(c) OpenStreetMap contributors".
+    tile-attribution: "${TVT_MAP_TILE_ATTRIBUTION:}"
+    # Providers you have an agreement with (comma-separated: esri, carto, tencent). Empty = their layers are off.
+    extra-providers: "${TVT_MAP_EXTRA_PROVIDERS:}"
   # Rule engine scripts (M6, D13, docs/RULE_NODES.md "Scripts"). TBEL only; the TBEL time and memory limits are
   # TVT_SCRIPT_TIMEOUT_MS / TVT_SCRIPT_MAX_MEMORY_MB / TVT_SCRIPT_MAX_ERRORS in the tbel section above.
   scripts:

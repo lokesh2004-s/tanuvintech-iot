@@ -174,7 +174,8 @@ Results of the M2 run are below; the full table is written to `backend/applicati
 
 **M2 run (2026-12-09): 0 failures.** M3 re-run (2026-12-10): 0 failures over the same 219 probes; the fork now serves
 58 operations, because M3 added the six `*/all` and `*/info/{id}` aliases (`TvtEntityInfoController`). Those answer
-200 with the caller's own data only, or 403/404.
+200 with the caller's own data only, or 403/404. These aliases, and `/api/dashboards/all` of M10, were removed on
+2026-12-24; the same suite now probes the CE lists that clients use instead.
 
 | | Count |
 |---|---|

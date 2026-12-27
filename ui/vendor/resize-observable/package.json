@@ -1,0 +1,21 @@
+{
+  "name": "@nghedgehog/core",
+  "version": "0.0.4-tanuvintech.1",
+  "description": "Tanuvintech's own implementation of the one function ngx-hm-carousel imports. Contains no code from the npm package of the same name, which states no licence.",
+  "license": "Apache-2.0",
+  "author": "Tanuvintech",
+  "type": "module",
+  "module": "index.mjs",
+  "typings": "index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "sideEffects": false,
+  "peerDependencies": {
+    "rxjs": "^7.8.0"
+  }
+}
